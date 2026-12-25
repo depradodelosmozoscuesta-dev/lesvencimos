@@ -23,7 +23,11 @@
     return r;
   }
   function mover(dx, dy) {
-    const act = document.activeElement, hay = act && act !== document.body && sirve(act);
+    const act = document.activeElement;
+    // Si lo enfocado es la pantalla entera (tabindex -1), se empieza por lo primero que tiene dentro.
+    if (act && act !== document.body && act.getAttribute("tabindex") === "-1" && !act.matches("a,button,input"))
+      for (const e of act.querySelectorAll(QUE)) if (sirve(e)) return e;
+    const hay = act && act !== document.body && sirve(act);
     const o = hay || { left: dx < 0 ? innerWidth : 0, right: dx < 0 ? innerWidth : 0, top: dy < 0 ? innerHeight : 0, bottom: dy < 0 ? innerHeight : 0 };
     let mejor = null, nota = Infinity;
     for (const e of document.querySelectorAll(QUE)) {

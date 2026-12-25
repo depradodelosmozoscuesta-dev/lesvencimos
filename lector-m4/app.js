@@ -5,7 +5,7 @@
  * Codigo propio de dominio publico (CC0).
  */
 'use strict';
-var VERSION = '0.1', POR_HOJA = 120;
+var VERSION = '0.2', POR_HOJA = 120;
 var A = { archivos: [], proyecto: '', paso: 0, carga: null, clave: '', propuestas: true, hasta: '', res: null };
 var $ = function (id) { return document.getElementById(id); };
 
@@ -159,12 +159,28 @@ function pantallaMensajes(p) {
     p.append(boton(A.archivos.length ? 'Añadir archivos' : 'Elegir archivos', c, function () { $('elegirArchivos').click(); }));
     if ('webkitdirectory' in document.createElement('input')) p.append(boton('Elegir una carpeta', 'grande', function () { $('elegirCarpeta').click(); }));
     p.append(boton('Pegar la respuesta de una IA', 'grande', pegar));
+    p.append(boton('Probar con un ejemplo', 'grande', ejemplo));
     if (A.archivos.length) {
         p.append(e('div', { class: 'fila' }, boton('Ver los mensajes', 'chico', verMensajes), boton('Guardar una copia', 'chico', function () {
             compartir(comoArchivo(A.archivos.map(function (a) { return { nombre: a.ruta, datos: a.datos }; }), 'mensajes-m4.zip'));
         })));
     }
-    p.append(e('p', { class: 'suave' }, 'Todo se queda en este teléfono. Guarda también tus .m4 en Archivos: el iPhone puede borrar lo que guarda una web que no se usa.'));
+    p.append(e('p', { class: 'suave' }, 'Todo se queda en este aparato. Guarda también tus .m4 en Archivos: el iPhone puede borrar lo que guarda una web que no se usa.'));
+}
+
+/** El juego «De Bree a Rivendel» en M4, para probar el Lector sin tener archivos (en la tele, por ejemplo). */
+var EJEMPLO = { proyecto: 'JUEGO_BREE_RIVENDEL', archivos: ['261221-19-C-JuegoBree.m4', '261221-20-C-JuegoBree.m4'] };
+async function ejemplo() {
+    try {
+        await anadir(await Promise.all(EJEMPLO.archivos.map(async function (n) {
+            var r = await fetch('ejemplos/' + n);
+            if (!r.ok) throw new Error('No se ha podido bajar ' + n);
+            return { ruta: n, datos: new Uint8Array(await r.arrayBuffer()) };
+        })));
+        A.proyecto = EJEMPLO.proyecto;
+        recordar('proyecto', A.proyecto);
+        ir(1);
+    } catch (x) { decir('No se ha podido abrir el ejemplo', String(x && x.message || x)); }
 }
 
 async function alElegir(ev) {
@@ -344,7 +360,14 @@ function probar(webs, elegida) {
     var m = doc.createElement('script');
     m.textContent = memoria;
     doc.head.prepend(m);
-    var marco = e('iframe', { sandbox: 'allow-scripts', title: elegida.nombre });
+    // Las flechas del mando tambien valen dentro; desde lo mas alto, Arriba devuelve el foco al boton Cerrar.
+    var mando = doc.createElement('script');
+    mando.textContent = '(' + mandoM4 + ')();addEventListener("keydown",function(v){if(v.key==="ArrowUp"&&window.scrollY<1&&v.defaultPrevented&&document.activeElement===window.__antes)parent.postMessage("m4-salir","*");window.__antes=document.activeElement});';
+    doc.body.append(mando);
+    var marco = e('iframe', { sandbox: 'allow-scripts', title: elegida.nombre, tabindex: '0' });
+    var cerrarPrueba = boton('Cerrar', 'grande primero', function () { marco.remove(); cerrar(); });
+    window.onmessage = function (v) { if (v.source === marco.contentWindow && v.data === 'm4-salir') cerrarPrueba.focus(); };
+    marco.addEventListener('load', function () { marco.focus(); });
     marco.srcdoc = '<!DOCTYPE html>' + doc.documentElement.outerHTML;
     var s = null;
     if (webs.length > 1) {
@@ -352,7 +375,7 @@ function probar(webs, elegida) {
         webs.forEach(function (a) { s.append(e('option', { value: a.nombre }, a.nombre)); });
         s.value = elegida.nombre;
     }
-    ventana(elegida.nombre, s, marco, e('p', { class: 'suave' }, 'Es una prueba aislada: sin internet, y lo que guarde se pierde al cerrar.'), boton('Cerrar', 'grande primero', function () { marco.remove(); cerrar(); }));
+    ventana(elegida.nombre, s, marco, e('p', { class: 'suave' }, 'Es una prueba aislada: sin internet, y lo que guarde se pierde al cerrar.'), cerrarPrueba);
 }
 
 // ---- leer por hojas
@@ -402,7 +425,7 @@ function ir(n) {
 }
 function ayuda() {
     var u = e('ul');
-    ['Elige tus archivos .m4, o pega la respuesta de una IA.', 'Verificar mira que estén bien escritos.', 'Montar junta las piezas y hace el programa.',
+    ['Elige tus archivos .m4, pega la respuesta de una IA o prueba con el ejemplo.', 'Verificar mira que estén bien escritos.', 'Montar junta las piezas y hace el programa.',
         'Guardar o enviar abre el menú del iPhone. Elige «Guardar en Archivos» para quedártelo.',
         'Para tenerlo como una app: en Safari, botón Compartir y «Añadir a pantalla de inicio». Elige allí tus mensajes: el icono y Safari no comparten lo guardado.',
         'El iPhone no compila programas (C, Java o Android). Eso se hace en un ordenador o en un Android.'].forEach(function (t) { u.append(e('li', {}, t)); });

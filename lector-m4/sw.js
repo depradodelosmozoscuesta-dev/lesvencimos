@@ -4,8 +4,8 @@
  * Codigo propio de dominio publico (CC0).
  */
 'use strict';
-var CAJA = 'lector-m4-0.1';
-var ARCHIVOS = ['./', 'estilo.css', 'nucleo.js', 'hojas.js', 'app.js', 'manifest.webmanifest', 'icono-180.png', 'icono-512.png'];
+var CAJA = 'lector-m4-0.2';
+var ARCHIVOS = ['./', 'estilo.css', 'nucleo.js', 'hojas.js', 'mando.js', 'app.js', 'ejemplos/261221-19-C-JuegoBree.m4', 'ejemplos/261221-20-C-JuegoBree.m4', 'manifest.webmanifest', 'icono-180.png', 'icono-512.png'];
 self.addEventListener('install', function (ev) {
     ev.waitUntil(caches.open(CAJA).then(function (c) {
         return c.addAll(ARCHIVOS.map(function (a) { return new Request(a, { cache: 'reload' }); }));
