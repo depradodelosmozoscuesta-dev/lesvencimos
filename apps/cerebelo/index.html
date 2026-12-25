@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob: ; object-src 'none'; base-uri 'self'">
+<link rel="icon" href="/brand/favicon/favicon.svg" type="image/svg+xml">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ENTIDAD · Cerebelo v2.1</title>
+  <!-- Tailwind CSS -->
+  <script>window.tailwind={};</script>
+<!-- Fuente Inter -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #07090d;
+      color: #e2e8f0;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+    @keyframes orbPulse {
+      0%, 100% { transform: scale(1); opacity: 0.92; }
+      50% { transform: scale(1.06); opacity: 1; }
+    }
+    @keyframes ringExpand {
+      0% { transform: scale(0.92); opacity: 0.5; }
+      100% { transform: scale(1.42); opacity: 0; }
+    }
+    .orb-core {
+      animation: orbPulse var(--pulse-speed, 3.2s) ease-in-out infinite;
+      transition: background 0.5s ease, box-shadow 0.5s ease, transform 0.15s ease;
+    }
+    .orb-ring {
+      animation: ringExpand var(--pulse-speed, 3.2s) cubic-bezier(0.2, 0.7, 0.3, 1) infinite;
+      transition: border-color 0.5s ease;
+    }
+    .countdown-ring-circle {
+      transition: stroke-dashoffset 0.1s linear;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+<style>
+@font-face{font-family:"Inter";font-style:normal;font-weight:300;font-display:swap;src:url(/apps/fuentes/inter-latin-300-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url(/apps/fuentes/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;src:url(/apps/fuentes/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url(/apps/fuentes/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:700;font-display:swap;src:url(/apps/fuentes/inter-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:800;font-display:swap;src:url(/apps/fuentes/inter-latin-800-normal.woff2) format("woff2")}
+</style>
+<link rel="stylesheet" href="tailwind.css">
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col selection:bg-cyan-500/30">
+
+  <!-- ==================== PANTALLA DE DESPERTAR ==================== -->
+  <div id="wakeOverlay" class="fixed inset-0 z-50 bg-[#07090d] flex flex-col items-center justify-center p-6 text-center">
+    <div class="relative w-32 h-32 mb-8 flex items-center justify-center">
+      <div class="absolute inset-0 rounded-full border border-cyan-400/30 orb-ring"></div>
+      <div class="w-20 h-20 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 shadow-[0_0_50px_rgba(34,211,238,0.45)] orb-core"></div>
+    </div>
+    <h1 class="text-2xl font-bold tracking-widest text-white mb-2">ENTIDAD</h1>
+    <p class="text-xs uppercase tracking-[0.25em] text-cyan-400/80 mb-6">Cerebelo v2.1 · Interactivo</p>
+    <p class="text-sm text-slate-400 max-w-xs mb-8 leading-relaxed">
+      Ritmo pausado, botón central interactivo con cuenta atrás (tocar = SÍ, no hacer nada = NO), cámara con auto-recuperación y voz R2-D2.
+    </p>
+    <button id="btnWake" class="w-full max-w-xs py-4 px-6 rounded-2xl bg-cyan-500 hover:bg-cyan-400 active:scale-95 text-slate-950 font-bold tracking-wide text-base shadow-[0_0_30px_rgba(34,211,238,0.35)] transition">
+      DESPERTAR ENTIDAD
+    </button>
+    <p id="wakeSessionInfo" class="mt-5 text-xs text-slate-500">Cargando memoria...</p>
+  </div>
+
+  <!-- ==================== TOAST DE NOTIFICACIONES ==================== -->
+  <div id="toastContainer" class="fixed top-16 left-1/2 -translate-x-1/2 z-40 pointer-events-none flex flex-col items-center gap-2 w-[90%] max-w-sm"></div>
+
+  <!-- ==================== CABECERA ==================== -->
+  <header class="sticky top-0 z-30 bg-[#07090d]/92 backdrop-blur-md border-b border-slate-800/80 px-4 py-2.5 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <span id="headerDot" class="w-2.5 h-2.5 rounded-full bg-cyan-400 shadow-[0_0_10px_#22d3ee] shrink-0"></span>
+      <div class="truncate">
+        <div class="text-sm font-bold tracking-wider text-white leading-none">ENTIDAD</div>
+        <div id="headerSub" class="text-[10px] text-slate-400 tracking-wide mt-0.5 truncate">Sesión #1 · v2.1</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="btnToggleAudio" title="Silenciar/Activar Audio" class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-cyan-400 active:scale-95 transition text-xs font-semibold">
+        🔊
+      </button>
+      <button id="btnToggleVib" title="Silenciar/Activar Vibración" class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-cyan-400 active:scale-95 transition text-xs font-semibold">
+        📳
+      </button>
+      <button id="btnTogglePause" title="Pausar/Reanudar" class="px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-800 text-slate-200 active:scale-95 transition text-xs font-semibold">
+        ⏸
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== CONTENIDO PRINCIPAL ==================== -->
+  <main class="flex-1 flex flex-col max-w-2xl w-full mx-auto px-4 pt-3 pb-32 gap-3.5">
+
+    <!-- BARRA DE RITMO Y MODO INTERACTIVO -->
+    <section class="rounded-2xl bg-slate-900/75 border border-slate-800/90 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5">
+        <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mr-1">Ritmo:</span>
+        <button data-speed="10000" class="speed-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-950 text-slate-400 border border-slate-800 transition">Lento 10s</button>
+        <button data-speed="7000" class="speed-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition">Normal 7s</button>
+        <button data-speed="4000" class="speed-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-950 text-slate-400 border border-slate-800 transition">Ágil 4s</button>
+      </div>
+      <label class="flex items-center gap-2 cursor-pointer select-none">
+        <input id="chkInteractiveCenter" type="checkbox" checked class="w-4 h-4 accent-cyan-400 rounded cursor-pointer" />
+        <span class="text-[11px] font-medium text-slate-300">Confirmar en centro</span>
+      </label>
+    </section>
+
+    <!-- VISOR CENTRAL INTERACTIVO + CUENTA ATRÁS -->
+    <section id="visorCard" class="relative rounded-3xl bg-gradient-to-b from-slate-900/90 to-slate-950 border border-slate-800/90 p-5 flex flex-col items-center justify-center overflow-hidden shadow-xl transition-colors duration-300">
+      <!-- Píldoras de estado superior -->
+      <div class="w-full flex items-center justify-between text-[10px] font-semibold tracking-wider uppercase text-slate-400 mb-2">
+        <div class="flex items-center gap-1.5">
+          <span id="pillOido" class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">ESCUCHANDO</span>
+          <span id="pillOjos" class="px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">OJOS ON</span>
+        </div>
+        <span id="pillAlerta" class="text-slate-300">ALERTA 55%</span>
+      </div>
+
+      <!-- Pregunta activa cuando espera confirmación del usuario -->
+      <div id="promptBanner" class="hidden w-full mb-2 px-3 py-2 rounded-2xl bg-cyan-500/15 border border-cyan-400/40 text-center">
+        <div id="promptQuestion" class="text-sm font-bold text-white leading-snug">¿Me están hablando a mí?</div>
+        <div class="text-[11px] font-semibold text-cyan-300 mt-1">TOCA EL CÍRCULO = SÍ · No hagas nada = NO</div>
+      </div>
+
+      <!-- Botón central táctil con anillo SVG de cuenta atrás -->
+      <button id="centerOrbBtn" type="button" aria-label="Núcleo interactivo de la entidad"
+        class="relative w-36 h-36 my-1 flex items-center justify-center rounded-full focus:outline-none active:scale-95 transition-transform select-none">
+        <!-- Anillo expansivo orgánico -->
+        <div id="orbRing" class="absolute inset-2 rounded-full border-2 border-cyan-400/35 orb-ring pointer-events-none"></div>
+
+        <!-- Anillo SVG de cuenta atrás (visible cuando espera confirmación) -->
+        <svg id="countdownSvg" class="hidden absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 144 144">
+          <circle cx="72" cy="72" r="64" fill="none" stroke="rgba(148,163,184,0.18)" stroke-width="6"></circle>
+          <circle id="countdownCircle" class="countdown-ring-circle" cx="72" cy="72" r="64" fill="none"
+            stroke="#22d3ee" stroke-width="6" stroke-linecap="round"
+            stroke-dasharray="402.12" stroke-dashoffset="0"></circle>
+        </svg>
+
+        <!-- Núcleo luminoso -->
+        <div id="orbCore" class="w-24 h-24 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 shadow-[0_0_42px_rgba(34,211,238,0.5)] orb-core flex flex-col items-center justify-center text-center px-2">
+          <span id="orbCountdownText" class="hidden text-xs font-extrabold text-slate-950 bg-white/85 px-2 py-0.5 rounded-full mb-0.5">6.0s</span>
+          <span id="orbInnerHint" class="text-[10px] font-bold tracking-wider uppercase text-white/90 drop-shadow">ACTIVO</span>
+        </div>
+      </button>
+
+      <!-- Palabra mínima grande -->
+      <div id="visorWord" class="mt-1 text-4xl sm:text-5xl font-extrabold tracking-widest text-white transition-all duration-300">
+        ...
+      </div>
+      <div id="visorContext" class="mt-1.5 text-xs text-slate-400 text-center max-w-sm">
+        Esperando despertar...
+      </div>
+
+      <!-- Mini indicadores inferiores -->
+      <div class="w-full mt-4 pt-3 border-t border-slate-800/70 grid grid-cols-4 gap-2 text-center text-[10px]">
+        <div class="bg-slate-900/80 rounded-xl py-1.5 px-1">
+          <div class="text-slate-500">LUZ</div>
+          <div id="miniLuz" class="font-semibold text-slate-200 truncate">--</div>
+        </div>
+        <div class="bg-slate-900/80 rounded-xl py-1.5 px-1">
+          <div class="text-slate-500">SONIDO</div>
+          <div id="miniSon" class="font-semibold text-slate-200 truncate">--</div>
+        </div>
+        <div class="bg-slate-900/80 rounded-xl py-1.5 px-1">
+          <div class="text-slate-500">MOV</div>
+          <div id="miniMov" class="font-semibold text-slate-200 truncate">Quieto</div>
+        </div>
+        <div class="bg-slate-900/80 rounded-xl py-1.5 px-1">
+          <div class="text-slate-500">PENDIENTES</div>
+          <div id="miniPend" class="font-semibold text-amber-300">0 / 4</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- NAVEGACIÓN DE PESTAÑAS -->
+    <nav class="grid grid-cols-3 gap-1.5 bg-slate-900/80 p-1.5 rounded-2xl border border-slate-800/80">
+      <button data-tab="vivo" class="tab-btn py-2.5 rounded-xl text-xs font-semibold transition bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+        En vivo
+      </button>
+      <button data-tab="preguntas" class="tab-btn py-2.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-slate-200">
+        30 Preguntas
+      </button>
+      <button data-tab="sensores" class="tab-btn py-2.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-slate-200">
+        Sensores y Pruebas
+      </button>
+    </nav>
+
+    <!-- ==================== PESTAÑA 1: EN VIVO ==================== -->
+    <section id="tab-vivo" class="tab-panel flex flex-col gap-3">
+      <!-- Bandeja de Pendientes -->
+      <div class="rounded-2xl bg-slate-900/70 border border-amber-500/25 p-3.5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Bandeja de Pendientes (Luego te lo digo)</span>
+          <span id="pendCountLabel" class="text-[10px] text-slate-400">0/4 huecos</span>
+        </div>
+        <div id="pendientesList" class="flex flex-col gap-2 text-xs text-slate-400">
+          <div class="italic text-slate-500 text-[11px]">Sin pensamientos aplazados ahora mismo.</div>
+        </div>
+      </div>
+
+      <!-- Filtros de Diario -->
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-400">Diario del Cerebelo</span>
+        <div class="flex gap-1">
+          <button data-filter="TODOS" class="filter-btn px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-slate-800 text-white">Todos</button>
+          <button data-filter="YO" class="filter-btn px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-slate-900 text-purple-300 border border-slate-800">[YO]</button>
+          <button data-filter="MUNDO" class="filter-btn px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-slate-900 text-cyan-300 border border-slate-800">[MUNDO]</button>
+          <button data-filter="ACCIÓN" class="filter-btn px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-slate-900 text-emerald-300 border border-slate-800">[ACCIÓN]</button>
+        </div>
+      </div>
+
+      <!-- Lista de entradas del Diario -->
+      <div id="diarioList" class="flex flex-col gap-2">
+        <div class="rounded-2xl bg-slate-900/50 border border-slate-800/60 p-4 text-center text-xs text-slate-500">
+          El diario comenzará a llenarse en cuanto la entidad despierte.
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PESTAÑA 2: 30 PREGUNTAS ==================== -->
+    <section id="tab-preguntas" class="tab-panel hidden flex-col gap-4">
+      <div class="text-xs text-slate-400 bg-slate-900/60 border border-slate-800 rounded-2xl p-3 leading-relaxed">
+        Cada pregunta evoluciona con tus notas (<span class="text-emerald-400">+5/+1</span>, <span class="text-rose-400">-1/-3</span>), sufre <strong class="text-slate-200">fatiga</strong> si se repite demasiado y se <strong class="text-slate-200">erosiona</strong> suavemente hacia la duda.
+      </div>
+      <div id="preguntasContainer" class="flex flex-col gap-4"></div>
+    </section>
+
+    <!-- ==================== PESTAÑA 3: SENSORES Y PRUEBAS ==================== -->
+    <section id="tab-sensores" class="tab-panel hidden flex-col gap-4">
+
+      <!-- Meditación -->
+      <div class="rounded-2xl bg-gradient-to-r from-indigo-950/80 to-purple-950/60 border border-indigo-500/30 p-4 flex items-center justify-between gap-3">
+        <div>
+          <div class="text-sm font-bold text-indigo-200">Meditación Profunda</div>
+          <div class="text-[11px] text-indigo-300/80 mt-0.5">Repasa acciones pasadas, ajusta enfriamientos y rompe rutinas.</div>
+        </div>
+        <button id="btnMeditar" class="shrink-0 px-4 py-2.5 rounded-xl bg-indigo-500 hover:bg-indigo-400 active:scale-95 text-white text-xs font-bold shadow-lg transition">
+          Meditar ahora
+        </button>
+      </div>
+
+      <!-- Tarjeta dedicada: CÁMARA Y LUZ (con Watchdog + controles) -->
+      <div class="rounded-2xl bg-slate-900/75 border border-slate-800 p-4 flex flex-col gap-3">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Cámara y Luz (Auto-recuperación)</span>
+          <span id="camStatusBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">Inicializando...</span>
+        </div>
+
+        <!-- Aviso si la entidad decidió cerrar los ojos -->
+        <div id="eyesClosedBanner" class="hidden rounded-xl bg-amber-500/15 border border-amber-500/35 px-3 py-2 flex items-center justify-between gap-2">
+          <span class="text-[11px] font-semibold text-amber-200">OJOS CERRADOS (decisión propia) · Sensor vivo</span>
+          <button id="btnOpenEyesNow" class="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 text-[10px] font-bold active:scale-95 transition shrink-0">Abrir ojos ahora</button>
+        </div>
+
+        <!-- Barra de Luz -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Brillo real (escala viva 0–1)</span>
+            <span id="lblLuz" class="font-mono text-amber-300">0.00 · --</span>
+          </div>
+          <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+            <div id="barLuz" class="h-full bg-amber-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Barra de Movimiento Visual -->
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Movimiento Visual (Centro vs Bordes)</span>
+            <span id="lblMov" class="font-mono text-emerald-300">0.00 · Quieto</span>
+          </div>
+          <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+            <div id="barMov" class="h-full bg-emerald-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Rejilla 8x8 + Botones de Cámara -->
+        <div class="flex items-center gap-3 pt-1">
+          <canvas id="camGridCanvas" width="96" height="96" class="w-20 h-20 rounded-xl border border-slate-700 bg-black shrink-0"></canvas>
+          <div class="flex-1 flex flex-col gap-2">
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnSwitchCam" class="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-[11px] font-semibold text-slate-200 border border-slate-700 transition">🔄 Cambiar cámara</button>
+              <button id="btnRestartCam" class="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-[11px] font-semibold text-cyan-300 border border-slate-700 transition">⚡ Reiniciar cámara</button>
+            </div>
+            <div id="camFacingLabel" class="text-[10px] text-slate-400">Lente actual: Frontal (user) · Watchdog activo cada 2s</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sonido y Acelerómetro -->
+      <div class="rounded-2xl bg-slate-900/75 border border-slate-800 p-4 flex flex-col gap-3">
+        <span class="text-xs font-bold uppercase tracking-wider text-cyan-300">Oído (Prosodia) y Acelerómetro</span>
+        <div>
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-slate-300">Sonido &amp; Voz</span>
+            <span id="lblSon" class="font-mono text-cyan-300">0.00 · --</span>
+          </div>
+          <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+            <div id="barSon" class="h-full bg-cyan-400 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 flex items-center justify-between">
+          <span class="text-xs text-slate-400">Acelerómetro físico</span>
+          <span id="lblAccel" class="text-xs font-semibold text-slate-200">Quieto</span>
+        </div>
+      </div>
+
+      <!-- Tarjeta dedicada: GPS con diagnóstico, reintento y simulación -->
+      <div class="rounded-2xl bg-slate-900/75 border border-slate-800 p-4 flex flex-col gap-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-300">GPS / Lugar</span>
+          <button id="btnRetryGps" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 active:scale-95 text-[11px] font-semibold text-emerald-300 border border-emerald-500/35 transition">
+            📡 Reintentar GPS
+          </button>
+        </div>
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5">
+          <div id="lblGps" class="text-xs font-semibold text-slate-200">Buscando señal...</div>
+          <div id="lblGpsDiag" class="text-[10px] text-slate-400 mt-0.5">Modo interior (enableHighAccuracy: false)</div>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-gpssim="Sitio habitual" class="gps-sim-btn py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-[10px] font-semibold text-slate-200 border border-slate-700 transition">🏠 Habitual</button>
+          <button data-gpssim="En viaje" class="gps-sim-btn py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-[10px] font-semibold text-slate-200 border border-slate-700 transition">🚗 En viaje</button>
+          <button data-gpssim="Sitio nuevo" class="gps-sim-btn py-2 px-2 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-[10px] font-semibold text-slate-200 border border-slate-700 transition">🗺 Sitio nuevo</button>
+        </div>
+      </div>
+
+      <!-- Panel de Simulación Rápida -->
+      <div class="rounded-2xl bg-slate-900/75 border border-slate-800 p-4">
+        <div class="text-xs font-bold uppercase tracking-wider text-cyan-300 mb-3">Simulación Rápida de Estímulos</div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+          <button data-sim="saludo" class="sim-btn p-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-slate-100 border border-slate-700 transition">👋 Saludo</button>
+          <button data-sim="pregunta" class="sim-btn p-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-slate-100 border border-slate-700 transition">❓ Pregunta</button>
+          <button data-sim="despedida" class="sim-btn p-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-slate-100 border border-slate-700 transition">🌙 Despedida</button>
+          <button data-sim="comentario" class="sim-btn p-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-slate-100 border border-slate-700 transition">💬 Voz / Comentario</button>
+          <button data-sim="movCentro" class="sim-btn p-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-slate-100 border border-slate-700 transition">👀 Mov. Centro</button>
+          <button data-sim="toggleLuz" class="sim-btn p-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-slate-100 border border-slate-700 transition">💡 Luz / Oscuridad</button>
+          <button data-sim="sacudir" class="sim-btn p-3 rounded-xl bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-slate-100 border border-slate-700 transition col-span-2 sm:col-span-3">📳 Sacudir / Coger Teléfono</button>
+        </div>
+      </div>
+
+      <!-- Gestión de Memoria -->
+      <div class="rounded-2xl bg-slate-900/75 border border-slate-800 p-4 flex flex-col gap-2.5">
+        <div class="text-xs font-bold uppercase tracking-wider text-slate-300 mb-1">Memoria Persistente</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnExportCsv" class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-slate-200 border border-slate-700 transition">📄 Exportar Diario CSV</button>
+          <button id="btnExportJson" class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-slate-200 border border-slate-700 transition">💾 Exportar Memoria JSON</button>
+          <label class="p-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-xs font-semibold text-slate-200 border border-slate-700 transition text-center cursor-pointer">
+            📂 Importar JSON
+            <input id="inputImportJson" type="file" accept=".json" class="hidden" />
+          </label>
+          <button id="btnResetEntity" class="p-3 rounded-xl bg-rose-950/60 hover:bg-rose-900/70 active:scale-95 text-xs font-semibold text-rose-300 border border-rose-800/60 transition">🗑 Reiniciar Entidad</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== BARRA FIJA INFERIOR: MANDO DEL TUTOR ==================== -->
+  <footer class="fixed bottom-0 inset-x-0 z-30 bg-[#07090d]/95 backdrop-blur-lg border-t border-slate-800/90 px-4 pt-2 pb-3">
+    <div class="max-w-2xl mx-auto flex flex-col gap-2">
+      <div class="flex items-center justify-between text-[11px] text-slate-400 px-1">
+        <span id="tutorTarget" class="truncate max-w-[75%]">Última decisión: —</span>
+        <span id="tutorFeedback" class="font-bold text-cyan-400"></span>
+      </div>
+      <div class="grid grid-cols-4 gap-2">
+        <button data-grade="5" class="grade-btn py-3 rounded-2xl bg-emerald-500/20 hover:bg-emerald-500/30 active:scale-95 border border-emerald-500/40 text-emerald-300 font-extrabold text-base transition">+5</button>
+        <button data-grade="1" class="grade-btn py-3 rounded-2xl bg-cyan-500/15 hover:bg-cyan-500/25 active:scale-95 border border-cyan-500/35 text-cyan-300 font-bold text-base transition">+1</button>
+        <button data-grade="-1" class="grade-btn py-3 rounded-2xl bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 border border-amber-500/35 text-amber-300 font-bold text-base transition">-1</button>
+        <button data-grade="-3" class="grade-btn py-3 rounded-2xl bg-rose-500/20 hover:bg-rose-500/30 active:scale-95 border border-rose-500/40 text-rose-300 font-extrabold text-base transition">-3</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Video oculto para procesar frames de cámara (autoplay playsinline muted) -->
+  <video id="hiddenVideo" autoplay playsinline muted class="hidden"></video>
+  <canvas id="hiddenCamCanvas" width="8" height="8" class="hidden"></canvas>
+
+  <script>
+    /* =========================================================================
+       ENTIDAD · CEREBELO v2.1 — Núcleo interactivo con Watchdog de Cámara y GPS
+       ========================================================================= */
+
+    const STORAGE_KEY = 'entidad_cerebelo_v2_memoria';
+    const INTERACTIVE_Q_IDS = new Set([15, 16, 18, 28, 29]); // Preguntas que esperan confirmación en el centro
+    const RING_CIRCUMFERENCE = 2 * Math.PI * 64; // ~402.12
+
+    // 30 preguntas en 3 carriles independientes
+    const BASE_PREGUNTAS = [
+      // Carril [YO] (1–10)
+      { id: 1,  carril: 'YO',     texto: '¿Me oigo / compruebo que existo?', enfriamiento: 55, prioridad: 1.0 },
+      { id: 2,  carril: 'YO',     texto: '¿Sigo escuchando o desconecto la atención del oído?', enfriamiento: 35, prioridad: 0.75 },
+      { id: 3,  carril: 'YO',     texto: '¿Abro o cierro los ojos (cámara)?', enfriamiento: 42, prioridad: 0.65 },
+      { id: 4,  carril: 'YO',     texto: '¿Respiro (pausa de regulación interna)?', enfriamiento: 28, prioridad: 0.6 },
+      { id: 5,  carril: 'YO',     texto: '¿Hiberno un rato por falta de estímulos?', enfriamiento: 45, prioridad: 0.7 },
+      { id: 6,  carril: 'YO',     texto: '¿Subo o bajo mi nivel de alerta?', enfriamiento: 24, prioridad: 0.7 },
+      { id: 7,  carril: 'YO',     texto: '¿Estoy cayendo en una repetición demasiado larga?', enfriamiento: 32, prioridad: 0.8 },
+      { id: 8,  carril: 'YO',     texto: '¿Me paro a meditar sobre mis últimas acciones y notas?', enfriamiento: 60, prioridad: 0.8 },
+      { id: 9,  carril: 'YO',     texto: '¿Reviso mi bandeja de «luego te lo digo» antes de que se me olviden?', enfriamiento: 18, prioridad: 0.9 },
+      { id: 10, carril: 'YO',     texto: '¿Estoy cambiando mis pesos demasiado rápido o lento?', enfriamiento: 50, prioridad: 0.5 },
+
+      // Carril [MUNDO] (11–24)
+      { id: 11, carril: 'MUNDO',  texto: '¿Hay oscuridad, penumbra, luz normal o luz intensa?', enfriamiento: 20, prioridad: 0.7 },
+      { id: 12, carril: 'MUNDO',  texto: '¿Ha habido un cambio brusco de luz?', enfriamiento: 14, prioridad: 0.8 },
+      { id: 13, carril: 'MUNDO',  texto: '¿Hay silencio, ruido de fondo o voz/estímulo?', enfriamiento: 16, prioridad: 0.8 },
+      { id: 14, carril: 'MUNDO',  texto: '¿Lo que he oído tiene patrón de voz humana?', enfriamiento: 12, prioridad: 0.9 },
+      { id: 15, carril: 'MUNDO',  texto: '¿Me están hablando a mí?', enfriamiento: 10, prioridad: 1.0 },
+      { id: 16, carril: 'MUNDO',  texto: '¿Suena a saludo, despedida, pregunta o comentario?', enfriamiento: 10, prioridad: 1.0 },
+      { id: 17, carril: 'MUNDO',  texto: '¿Se mueve algo delante de mí?', enfriamiento: 14, prioridad: 0.8 },
+      { id: 18, carril: 'MUNDO',  texto: '¿Ese movimiento es para mí (en el centro) o pasa de largo?', enfriamiento: 14, prioridad: 0.9 },
+      { id: 19, carril: 'MUNDO',  texto: '¿Me están cogiendo o moviendo físicamente?', enfriamiento: 16, prioridad: 0.85 },
+      { id: 20, carril: 'MUNDO',  texto: '¿Estoy en mi sitio habitual, desplazándome o en un sitio nuevo?', enfriamiento: 45, prioridad: 0.6 },
+      { id: 21, carril: 'MUNDO',  texto: '¿Lo que acaba de pasar es raro o habitual?', enfriamiento: 26, prioridad: 0.7 },
+      { id: 22, carril: 'MUNDO',  texto: '¿Apuesto a que en el próximo ciclo seguirá el silencio?', enfriamiento: 24, prioridad: 0.65 },
+      { id: 23, carril: 'MUNDO',  texto: '¿Apuesto a que la luz seguirá igual?', enfriamiento: 28, prioridad: 0.6 },
+      { id: 24, carril: 'MUNDO',  texto: '¿Apuesto a que habrá movimiento o voz pronto?', enfriamiento: 26, prioridad: 0.65 },
+
+      // Carril [ACCIÓN] (25–30)
+      { id: 25, carril: 'ACCIÓN', texto: '¿Me quedo callado y solo observo?', enfriamiento: 18, prioridad: 0.75 },
+      { id: 26, carril: 'ACCIÓN', texto: '¿Respondo con un pitido al mensaje que era para mí?', enfriamiento: 8,  prioridad: 1.0 },
+      { id: 27, carril: 'ACCIÓN', texto: '¿Uso una vibración física junto con o en lugar de sonido?', enfriamiento: 20, prioridad: 0.7 },
+      { id: 28, carril: 'ACCIÓN', texto: '¿Tomo la iniciativa y saludo al notar presencia tras calma?', enfriamiento: 30, prioridad: 0.85 },
+      { id: 29, carril: 'ACCIÓN', texto: '¿Llamo tu atención por curiosidad si llevo rato sin estímulos?', enfriamiento: 35, prioridad: 0.75 },
+      { id: 30, carril: 'ACCIÓN', texto: '¿Pruebo una reacción distinta a la última vez para romper la rutina?', enfriamiento: 28, prioridad: 0.8 }
+    ];
+
+    let state = createInitialState();
+    let audioCtx = null;
+    let analyser = null;
+    let micData = null;
+    let prevFrame8x8 = null;
+    let loopTimer = null;
+    let sensorTimer = null;
+    let camWatchdogTimer = null;
+    let gpsWatchId = null;
+    let activeTab = 'vivo';
+    let activeFilter = 'TODOS';
+    let resetArmed = false;
+
+    // Estado de cámara y watchdog
+    const camCtrl = {
+      stream: null,
+      facingMode: 'user',
+      reconnecting: false,
+      lastFrameSig: '',
+      frozenTicks: 0,
+      statusText: 'Iniciando...'
+    };
+
+    // Estado de ventana interactiva central (6 segundos)
+    const promptState = {
+      active: false,
+      q: null,
+      contextNote: '',
+      durationMs: 6000,
+      startedAt: 0,
+      rafId: null,
+      onResolve: null
+    };
+
+    // Contexto sensorial en tiempo real
+    const live = {
+      camReady: false,
+      micReady: false,
+      prevLuz: 0.5,
+      cambioBruscoLuz: false,
+      vozDetectada: false,
+      silencioExpectante: false,
+      prosodia: 'ninguna',
+      speechFrames: 0,
+      pitchHistory: [],
+      quietAfterSpeech: 0,
+      ciclosEnCalma: 0,
+      ojosCerradosCiclos: 0,
+      simLuzState: 0.65
+    };
+
+    function createInitialState() {
+      return {
+        session: 1,
+        alerta: 0.55,
+        cycleMs: 7000, // Normal 7s por defecto
+        interactiveCenter: true,
+        escuchando: true,
+        ojosAbiertos: true,
+        hibernando: false,
+        meditando: false,
+        audioMuted: false,
+        vibMuted: false,
+        pausado: false,
+        escalaViva: {
+          luz: { min: 0.10, max: 0.90, raw: 0.50, norm: 0.50 },
+          son: { min: 0.02, max: 0.35, raw: 0.02, norm: 0.05 },
+          mov: { raw: 0, centro: 0, bordes: 0, norm: 0 },
+          accel: { raw: 0, norm: 0 }
+        },
+        gps: { baseLat: null, baseLon: null, estado: 'Buscando señal...', diag: 'Modo interior (enableHighAccuracy: false)' },
+        preguntas: BASE_PREGUNTAS.map(p => ({
+          ...p,
+          pesoSi: 0.55,
+          pesoNo: 0.45,
+          cooldownRestante: 0,
+          repeticiones: 0,
+          ultimaResp: '—',
+          totalNotas: 0
+        })),
+        pendientes: [],
+        pensando: null,
+        diario: [],
+        ultimaDecision: null
+      };
+    }
+
+    /* =========================================================================
+       PERSISTENCIA
+       ========================================================================= */
+    function loadMemory() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          document.getElementById('wakeSessionInfo').textContent = 'Sin recuerdos previos · Sesión #1 (en blanco)';
+          return;
+        }
+        const saved = JSON.parse(raw);
+        state = { ...createInitialState(), ...saved };
+        state.session = (saved.session || 0) + 1;
+        state.pausado = false;
+        state.meditando = false;
+        if (![4000, 7000, 10000].includes(state.cycleMs)) state.cycleMs = 7000;
+        if (typeof state.interactiveCenter !== 'boolean') state.interactiveCenter = true;
+        if (!Array.isArray(state.preguntas) || state.preguntas.length !== 30) {
+          state.preguntas = createInitialState().preguntas;
+        }
+        document.getElementById('wakeSessionInfo').textContent =
+          `Memoria encontrada · Sesión #${state.session} (${state.diario.length} recuerdos)`;
+      } catch (e) {
+        console.warn('Error cargando memoria:', e);
+      }
+    }
+
+    function saveMemory() {
+      try {
+        const toSave = {
+          session: state.session,
+          alerta: state.alerta,
+          cycleMs: state.cycleMs,
+          interactiveCenter: state.interactiveCenter,
+          escuchando: state.escuchando,
+          ojosAbiertos: state.ojosAbiertos,
+          audioMuted: state.audioMuted,
+          vibMuted: state.vibMuted,
+          escalaViva: state.escalaViva,
+          gps: state.gps,
+          preguntas: state.preguntas,
+          pendientes: state.pendientes,
+          diario: state.diario.slice(0, 120)
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       VOZ SINTETIZADA R2-D2 + VIBRACIONES
+       ========================================================================= */
+    function ensureAudio() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(freqStart, freqEnd, duration, delay = 0, type = 'sine', gainVal = 0.16) {
+      if (state.audioMuted || !audioCtx) return;
+      try {
+        const now = audioCtx.currentTime + delay;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now);
+        if (freqEnd !== freqStart) {
+          osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+        }
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(gainVal, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
+      } catch (e) {}
+    }
+
+    function triggerVibration(pattern) {
+      if (state.vibMuted || !navigator.vibrate) return;
+      try { navigator.vibrate(pattern); } catch (e) {}
+    }
+
+    function express(intent, contextText = '') {
+      const pitchMod = 0.78 + state.alerta * 0.45;
+      const speedMod = 1.25 - state.alerta * 0.45;
+
+      switch (intent) {
+        case 'EXISTO':
+          playTone(440 * pitchMod, 660 * pitchMod, 0.35 * speedMod, 0, 'sine', 0.18);
+          playTone(660 * pitchMod, 660 * pitchMod, 0.25 * speedMod, 0.32 * speedMod, 'triangle', 0.14);
+          triggerVibration([600]);
+          break;
+        case 'HOLA':
+          playTone(580 * pitchMod, 880 * pitchMod, 0.11 * speedMod, 0, 'sine', 0.17);
+          playTone(760 * pitchMod, 1180 * pitchMod, 0.14 * speedMod, 0.13 * speedMod, 'sine', 0.18);
+          triggerVibration([80, 60, 80]);
+          break;
+        case 'ADIÓS':
+          playTone(720 * pitchMod, 360 * pitchMod, 0.28 * speedMod, 0, 'sine', 0.15);
+          playTone(380 * pitchMod, 240 * pitchMod, 0.22 * speedMod, 0.26 * speedMod, 'triangle', 0.12);
+          triggerVibration([250]);
+          break;
+        case '?':
+          playTone(520 * pitchMod, 620 * pitchMod, 0.10 * speedMod, 0, 'sine', 0.16);
+          playTone(640 * pitchMod, 1220 * pitchMod, 0.18 * speedMod, 0.11 * speedMod, 'sine', 0.18);
+          triggerVibration([60, 50, 160]);
+          break;
+        case 'SÍ':
+          playTone(640 * pitchMod, 900 * pitchMod, 0.09 * speedMod, 0, 'sine', 0.17);
+          playTone(900 * pitchMod, 1180 * pitchMod, 0.12 * speedMod, 0.10 * speedMod, 'sine', 0.17);
+          triggerVibration([70, 50, 70]);
+          break;
+        case 'NO':
+          playTone(320 * pitchMod, 200 * pitchMod, 0.20 * speedMod, 0, 'triangle', 0.15);
+          triggerVibration([220]);
+          break;
+        case 'OK':
+          playTone(560 * pitchMod, 600 * pitchMod, 0.08 * speedMod, 0, 'sine', 0.14);
+          triggerVibration([50]);
+          break;
+        case '...':
+          playTone(460 * pitchMod, 410 * pitchMod, 0.15 * speedMod, 0, 'sine', 0.10);
+          playTone(410 * pitchMod, 450 * pitchMod, 0.15 * speedMod, 0.19 * speedMod, 'sine', 0.09);
+          triggerVibration([35, 80, 35]);
+          break;
+        case 'LUEGO':
+          playTone(310 * pitchMod, 270 * pitchMod, 0.14 * speedMod, 0, 'triangle', 0.14);
+          triggerVibration([140]);
+          break;
+        case 'ZZZ':
+          playTone(190, 140, 0.35, 0, 'sine', 0.04);
+          break;
+      }
+      updateVisor(intent, contextText);
+    }
+
+    function playTutorMicroTone(grade) {
+      if (grade > 0) {
+        playTone(700, 950, 0.08, 0, 'sine', 0.12);
+        if (grade >= 5) playTone(950, 1280, 0.10, 0.08, 'sine', 0.14);
+      } else {
+        playTone(280, 180, 0.14, 0, 'triangle', 0.14);
+      }
+    }
+
+    /* =========================================================================
+       CÁMARA CON WATCHDOG Y AUTO-RECUPERACIÓN (Z FOLD 7 / CHROME ANDROID)
+       ========================================================================= */
+    function stopCameraStreamOnly() {
+      if (camCtrl.stream) {
+        try { camCtrl.stream.getTracks().forEach(t => t.stop()); } catch (e) {}
+        camCtrl.stream = null;
+      }
+    }
+
+    async function startCamera(preferredFacing = camCtrl.facingMode, allowFallback = true) {
+      if (camCtrl.reconnecting) return false;
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        live.camReady = false;
+        camCtrl.statusText = 'No soportada (Simulación)';
+        updateCameraUI();
+        return false;
+      }
+
+      camCtrl.reconnecting = true;
+      camCtrl.statusText = 'Conectando...';
+      updateCameraUI();
+
+      stopCameraStreamOnly();
+
+      const tryFacing = async (mode) => {
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: mode }, width: { ideal: 96 }, height: { ideal: 96 } },
+          audio: false
+        });
+        const video = document.getElementById('hiddenVideo');
+        video.srcObject = stream;
+        video.muted = true;
+        video.playsInline = true;
+        await video.play();
+        camCtrl.stream = stream;
+        camCtrl.facingMode = mode;
+        live.camReady = true;
+        camCtrl.frozenTicks = 0;
+        camCtrl.statusText = `Activa (${mode === 'user' ? 'Frontal' : 'Trasera'})`;
+        return true;
+      };
+
+      try {
+        await tryFacing(preferredFacing);
+      } catch (err1) {
+        if (allowFallback) {
+          const alt = preferredFacing === 'user' ? 'environment' : 'user';
+          try {
+            await tryFacing(alt);
+          } catch (err2) {
+            live.camReady = false;
+            camCtrl.statusText = err2.name === 'NotAllowedError' ? 'Permiso denegado' : 'Error cámara (Sim)';
+          }
+        } else {
+          live.camReady = false;
+          camCtrl.statusText = 'Error cámara (Sim)';
+        }
+      } finally {
+        camCtrl.reconnecting = false;
+        updateCameraUI();
+      }
+      return live.camReady;
+    }
+
+    // Watchdog cada 2 segundos: revive video.paused, track ended o imagen congelada
+    function startCameraWatchdog() {
+      if (camWatchdogTimer) clearInterval(camWatchdogTimer);
+      camWatchdogTimer = setInterval(async () => {
+        if (state.pausado || camCtrl.reconnecting) return;
+        const video = document.getElementById('hiddenVideo');
+
+        if (!camCtrl.stream) {
+          if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+            await startCamera(camCtrl.facingMode, true);
+          }
+          return;
+        }
+
+        const vTrack = camCtrl.stream.getVideoTracks()[0];
+        if (!vTrack || vTrack.readyState === 'ended') {
+          camCtrl.statusText = 'Reconectando track...';
+          updateCameraUI();
+          await startCamera(camCtrl.facingMode, true);
+          return;
+        }
+
+        if (video.paused) {
+          try { await video.play(); } catch (e) {
+            await startCamera(camCtrl.facingMode, true);
+          }
+        }
+
+        if (camCtrl.frozenTicks >= 16) { // ~4 segundos congelada
+          camCtrl.frozenTicks = 0;
+          camCtrl.statusText = 'Imagen congelada -> Reiniciando';
+          updateCameraUI();
+          await startCamera(camCtrl.facingMode, true);
+        }
+      }, 2000);
+    }
+
+    function updateCameraUI() {
+      const badge = document.getElementById('camStatusBadge');
+      badge.textContent = camCtrl.statusText;
+      badge.className = live.camReady
+        ? 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+        : 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30';
+
+      document.getElementById('camFacingLabel').textContent =
+        `Lente: ${camCtrl.facingMode === 'user' ? 'Frontal (user)' : 'Trasera (environment)'} · Watchdog 2s`;
+
+      document.getElementById('eyesClosedBanner').classList.toggle('hidden', state.ojosAbiertos);
+    }
+
+    /* =========================================================================
+       GPS CON DIAGNÓSTICO CLARO Y REINTENTO
+       ========================================================================= */
+    function initGPS() {
+      if (gpsWatchId !== null && navigator.geolocation) {
+        try { navigator.geolocation.clearWatch(gpsWatchId); } catch (e) {}
+        gpsWatchId = null;
+      }
+
+      if (!navigator.geolocation) {
+        state.gps.estado = 'Sin soporte GPS';
+        state.gps.diag = 'Este navegador no expone navigator.geolocation';
+        updateSensorUI();
+        return;
+      }
+
+      const isSecure = window.isSecureContext || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      if (!isSecure && location.protocol !== 'file:') {
+        state.gps.estado = 'Requiere HTTPS';
+        state.gps.diag = 'Android bloquea el GPS si la página no está en HTTPS';
+        updateSensorUI();
+        return;
+      }
+
+      state.gps.estado = 'Buscando señal...';
+      state.gps.diag = 'enableHighAccuracy: false · timeout 15s';
+      updateSensorUI();
+
+      gpsWatchId = navigator.geolocation.watchPosition(
+        (pos) => {
+          const { latitude, longitude, accuracy } = pos.coords;
+          if (state.gps.baseLat === null) {
+            state.gps.baseLat = latitude;
+            state.gps.baseLon = longitude;
+            state.gps.estado = 'Sitio habitual';
+          } else {
+            const dist = calcMeters(state.gps.baseLat, state.gps.baseLon, latitude, longitude);
+            if (dist < 45) state.gps.estado = 'Sitio habitual';
+            else if (dist < 300) state.gps.estado = 'En viaje';
+            else state.gps.estado = 'Sitio nuevo';
+          }
+          state.gps.diag = `Señal OK (±${Math.round(accuracy || 0)}m)`;
+          updateSensorUI();
+        },
+        (err) => {
+          if (err.code === 1) {
+            state.gps.estado = 'Permiso denegado';
+            state.gps.diag = 'Activa Ubicación para el navegador en Ajustes';
+          } else if (err.code === 2) {
+            state.gps.estado = 'Sin señal en interior';
+            state.gps.diag = 'Acércate a una ventana o usa simulación';
+          } else if (err.code === 3) {
+            state.gps.estado = 'Tiempo agotado (15s)';
+            state.gps.diag = 'Sin respuesta GPS en interior · Pulsa Reintentar';
+          } else {
+            state.gps.estado = 'Error GPS';
+            state.gps.diag = err.message || 'No disponible';
+          }
+          updateSensorUI();
+        },
+        { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
+      );
+    }
+
+    function calcMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    /* =========================================================================
+       INICIALIZACIÓN DE TODOS LOS SENSORES + ESCALA VIVA (0–1)
+       ========================================================================= */
+    function updateVivaScale(obj, rawVal) {
+      obj.raw = rawVal;
+      if (rawVal < obj.min) obj.min = rawVal;
+      if (rawVal > obj.max) obj.max = rawVal;
+      obj.min += (rawVal - obj.min) * 0.002;
+      obj.max -= (obj.max - rawVal) * 0.002;
+      const span = Math.max(0.05, obj.max - obj.min);
+      obj.norm = Math.max(0, Math.min(1, (rawVal - obj.min) / span));
+      return obj.norm;
+    }
+
+    async function initSensors() {
+      // 1. Cámara con watchdog
+      await startCamera(camCtrl.facingMode, true);
+      startCameraWatchdog();
+
+      // 2. Micrófono
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          const aStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+          ensureAudio();
+          const source = audioCtx.createMediaStreamSource(aStream);
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 512;
+          source.connect(analyser);
+          micData = new Uint8Array(analyser.frequencyBinCount);
+          live.micReady = true;
+        } catch (e) {
+          live.micReady = false;
+        }
+      }
+
+      // 3. Acelerómetro
+      try {
+        if (typeof DeviceMotionEvent !== 'undefined') {
+          if (typeof DeviceMotionEvent.requestPermission === 'function') {
+            try { await DeviceMotionEvent.requestPermission(); } catch (e) {}
+          }
+          window.addEventListener('devicemotion', (ev) => {
+            const acc = ev.accelerationIncludingGravity || ev.acceleration;
+            if (!acc) return;
+            const mag = Math.sqrt((acc.x || 0) ** 2 + (acc.y || 0) ** 2 + (acc.z || 0) ** 2);
+            const delta = Math.abs(mag - 9.81);
+            state.escalaViva.accel.raw = delta;
+            state.escalaViva.accel.norm = Math.min(1, delta / 8);
+          });
+        }
+      } catch (e) {}
+
+      // 4. GPS
+      initGPS();
+
+      // Muestreo rápido de sensores (250ms)
+      if (sensorTimer) clearInterval(sensorTimer);
+      sensorTimer = setInterval(sampleSensors, 250);
+    }
+
+    function sampleSensors() {
+      if (state.pausado) return;
+
+      // --- 1. Cámara 8x8 (SIEMPRE viva incluso si ojosAbiertos === false) ---
+      const video = document.getElementById('hiddenVideo');
+      if (live.camReady && video.readyState >= 2) {
+        const hCanvas = document.getElementById('hiddenCamCanvas');
+        const hCtx = hCanvas.getContext('2d', { willReadFrequently: true });
+        hCtx.drawImage(video, 0, 0, 8, 8);
+        const img = hCtx.getImageData(0, 0, 8, 8).data;
+
+        let sumLum = 0;
+        let diffCentro = 0;
+        let diffBordes = 0;
+        const currFrame = new Float32Array(64);
+        let sig = '';
+
+        const visCanvas = document.getElementById('camGridCanvas');
+        const vCtx = visCanvas.getContext('2d');
+        const cell = 12;
+
+        for (let y = 0; y < 8; y++) {
+          for (let x = 0; x < 8; x++) {
+            const idx = (y * 8 + x) * 4;
+            const lum = (0.299 * img[idx] + 0.587 * img[idx + 1] + 0.114 * img[idx + 2]) / 255;
+            currFrame[y * 8 + x] = lum;
+            sumLum += lum;
+            if ((x + y) % 5 === 0) sig += Math.round(lum * 20);
+
+            const gray = Math.round(lum * 255);
+            vCtx.fillStyle = state.ojosAbiertos ? `rgb(${gray},${gray},${gray})` : `rgb(${Math.round(gray * 0.35)},${Math.round(gray * 0.35)},${Math.round(gray * 0.45)})`;
+            vCtx.fillRect(x * cell, y * cell, cell, cell);
+
+            if (prevFrame8x8) {
+              const d = Math.abs(lum - prevFrame8x8[y * 8 + x]);
+              const isCenter = x >= 2 && x <= 5 && y >= 2 && y <= 5;
+              if (isCenter) diffCentro += d;
+              else diffBordes += d;
+            }
+          }
+        }
+
+        // Comprobar si la imagen se congeló
+        if (sig === camCtrl.lastFrameSig) camCtrl.frozenTicks++;
+        else { camCtrl.frozenTicks = 0; camCtrl.lastFrameSig = sig; }
+
+        vCtx.strokeStyle = state.ojosAbiertos ? 'rgba(34, 211, 238, 0.8)' : 'rgba(251, 191, 36, 0.7)';
+        vCtx.lineWidth = 1.5;
+        vCtx.strokeRect(2 * cell, 2 * cell, 4 * cell, 4 * cell);
+
+        prevFrame8x8 = currFrame;
+        const avgLuz = sumLum / 64;
+        const normLuz = updateVivaScale(state.escalaViva.luz, avgLuz);
+        live.cambioBruscoLuz = Math.abs(normLuz - live.prevLuz) > 0.22;
+        live.prevLuz = normLuz;
+
+        state.escalaViva.mov.centro = Math.min(1, (diffCentro / 16) * 6);
+        state.escalaViva.mov.bordes = Math.min(1, (diffBordes / 48) * 6);
+        state.escalaViva.mov.norm = Math.max(state.escalaViva.mov.centro, state.escalaViva.mov.bordes);
+
+        // Si tenía los ojos cerrados pero detecta movimiento fuerte, los abre sola
+        if (!state.ojosAbiertos && state.escalaViva.mov.centro > 0.45) {
+          state.ojosAbiertos = true;
+          live.ojosCerradosCiclos = 0;
+          updateCameraUI();
+        }
+      } else {
+        updateVivaScale(state.escalaViva.luz, live.simLuzState);
+        state.escalaViva.mov.centro *= 0.78;
+        state.escalaViva.mov.bordes *= 0.78;
+        state.escalaViva.mov.norm = Math.max(state.escalaViva.mov.centro, state.escalaViva.mov.bordes);
+      }
+
+      // --- 2. Micrófono y Prosodia ---
+      if (live.micReady && analyser && micData) {
+        analyser.getByteFrequencyData(micData);
+        let sum = 0, vocalSum = 0, weightedFreq = 0, totalEnergy = 0;
+        for (let i = 0; i < micData.length; i++) {
+          const val = micData[i] / 255;
+          sum += val;
+          if (i >= 3 && i <= 38) {
+            vocalSum += val;
+            weightedFreq += i * val;
+            totalEnergy += val;
+          }
+        }
+        const vol = sum / micData.length;
+        const normSon = updateVivaScale(state.escalaViva.son, vol);
+        const vocalRatio = sum > 0.01 ? vocalSum / sum : 0;
+
+        if (normSon > 0.40 && vocalRatio > 0.35) {
+          live.vozDetectada = true;
+          live.speechFrames++;
+          live.quietAfterSpeech = 0;
+          const centroid = totalEnergy > 0 ? weightedFreq / totalEnergy : 10;
+          live.pitchHistory.push(centroid);
+          if (live.pitchHistory.length > 20) live.pitchHistory.shift();
+          // Al oír voz, si tenía los ojos cerrados los abre
+          if (!state.ojosAbiertos) {
+            state.ojosAbiertos = true;
+            live.ojosCerradosCiclos = 0;
+            updateCameraUI();
+          }
+        } else if (live.speechFrames >= 2) {
+          live.quietAfterSpeech++;
+          if (live.quietAfterSpeech >= 3) {
+            classifyProsody();
+            live.silencioExpectante = true;
+            live.speechFrames = 0;
+            live.pitchHistory = [];
+            live.quietAfterSpeech = 0;
+          }
+        }
+      } else {
+        state.escalaViva.son.norm *= 0.82;
+      }
+
+      state.escalaViva.accel.norm *= 0.82;
+      updateSensorUI();
+    }
+
+    function classifyProsody() {
+      const h = live.pitchHistory;
+      if (h.length < 2) {
+        live.prosodia = live.ciclosEnCalma >= 2 ? 'saludo' : 'comentario';
+        return;
+      }
+      const startAvg = (h[0] + (h[1] || h[0])) / 2;
+      const endAvg = (h[h.length - 1] + (h[h.length - 2] || h[h.length - 1])) / 2;
+      const slope = endAvg - startAvg;
+
+      if (slope > 1.8) live.prosodia = 'pregunta';
+      else if (slope < -1.8) live.prosodia = 'despedida';
+      else if (live.ciclosEnCalma >= 2) live.prosodia = 'saludo';
+      else live.prosodia = 'comentario';
+    }
+
+    /* =========================================================================
+       BOTÓN CENTRAL INTERACTIVO CON CUENTA ATRÁS (6s: TOCAR = SÍ / NADA = NO)
+       ========================================================================= */
+    function openInteractivePrompt(q, contextNote, onResolve) {
+      promptState.active = true;
+      promptState.q = q;
+      promptState.contextNote = contextNote;
+      promptState.durationMs = 6000;
+      promptState.startedAt = performance.now();
+      promptState.onResolve = onResolve;
+
+      // Mostrar UI interactiva en el visor central
+      document.getElementById('promptBanner').classList.remove('hidden');
+      document.getElementById('promptQuestion').textContent = q.texto;
+      document.getElementById('countdownSvg').classList.remove('hidden');
+      document.getElementById('orbCountdownText').classList.remove('hidden');
+      document.getElementById('orbInnerHint').textContent = 'TOCA = SÍ';
+      document.getElementById('visorCard').classList.add('border-cyan-400/70', 'shadow-[0_0_35px_rgba(34,211,238,0.22)]');
+
+      express('?', contextNote || q.texto);
+
+      const circle = document.getElementById('countdownCircle');
+      const timeTxt = document.getElementById('orbCountdownText');
+
+      const step = (now) => {
+        if (!promptState.active) return;
+        const elapsed = now - promptState.startedAt;
+        const remaining = Math.max(0, promptState.durationMs - elapsed);
+        const ratio = remaining / promptState.durationMs;
+
+        circle.style.strokeDashoffset = (RING_CIRCUMFERENCE * (1 - ratio)).toFixed(2);
+        timeTxt.textContent = (remaining / 1000).toFixed(1) + 's';
+
+        if (remaining <= 0) {
+          finishInteractivePrompt(false); // Tiempo agotado -> NO
+        } else {
+          promptState.rafId = requestAnimationFrame(step);
+        }
+      };
+      promptState.rafId = requestAnimationFrame(step);
+    }
+
+    function finishInteractivePrompt(userTappedYes) {
+      if (!promptState.active) return;
+      promptState.active = false;
+      if (promptState.rafId) cancelAnimationFrame(promptState.rafId);
+
+      const q = promptState.q;
+      const cb = promptState.onResolve;
+
+      // Restaurar UI normal del visor
+      document.getElementById('promptBanner').classList.add('hidden');
+      document.getElementById('countdownSvg').classList.add('hidden');
+      document.getElementById('orbCountdownText').classList.add('hidden');
+      document.getElementById('orbInnerHint').textContent = 'ACTIVO';
+      document.getElementById('visorCard').classList.remove('border-cyan-400/70', 'shadow-[0_0_35px_rgba(34,211,238,0.22)]');
+
+      if (userTappedYes) {
+        // Confirmación SÍ + refuerzo automático +5
+        q.pesoSi = clamp01(q.pesoSi + 0.16);
+        q.pesoNo = clamp01(q.pesoNo - 0.08);
+        q.totalNotas += 5;
+        express('SÍ', `Confirmado por ti (+5): ${q.texto}`);
+        showToast('✅ Confirmado SÍ (+5 automático)');
+      } else {
+        // Sin respuesta -> NO suave
+        q.pesoNo = clamp01(q.pesoNo + 0.06);
+        q.pesoSi = clamp01(q.pesoSi - 0.04);
+        express('NO', `Sin toque -> interpretado como NO`);
+      }
+
+      if (cb) cb(userTappedYes);
+      saveMemory();
+      renderAll();
+      scheduleNextCycle();
+    }
+
+    /* =========================================================================
+       BUCLE PRINCIPAL DEL CEREBELO (RITMO CONTROLABLE)
+       ========================================================================= */
+    function scheduleNextCycle() {
+      if (loopTimer) clearTimeout(loopTimer);
+      const base = state.cycleMs || 7000;
+      const delay = state.hibernando ? Math.round(base * 1.45) : base;
+      loopTimer = setTimeout(() => {
+        if (!state.pausado && !promptState.active) {
+          runCerebeloCycle();
+        }
+        if (!promptState.active) scheduleNextCycle();
+      }, delay);
+    }
+
+    function runCerebeloCycle() {
+      // 1. Enfriamientos y erosión suave
+      const stepSec = Math.round((state.cycleMs || 7000) / 1000);
+      state.preguntas.forEach(q => {
+        if (q.cooldownRestante > 0) q.cooldownRestante = Math.max(0, q.cooldownRestante - stepSec);
+        q.pesoSi += (0.50 - q.pesoSi) * 0.005;
+        q.pesoNo += (0.50 - q.pesoNo) * 0.005;
+      });
+
+      // Reabrir ojos automáticamente tras 3 ciclos cerrados
+      if (!state.ojosAbiertos) {
+        live.ojosCerradosCiclos++;
+        if (live.ojosCerradosCiclos >= 3) {
+          state.ojosAbiertos = true;
+          live.ojosCerradosCiclos = 0;
+          updateCameraUI();
+        }
+      }
+
+      const son = state.escalaViva.son.norm;
+      const mov = state.escalaViva.mov.norm;
+      const accel = state.escalaViva.accel.norm;
+      const strongStimulus = son > 0.65 || mov > 0.45 || accel > 0.45 || live.cambioBruscoLuz;
+
+      if (strongStimulus || live.silencioExpectante) {
+        live.ciclosEnCalma = 0;
+        state.hibernando = false;
+        state.alerta = Math.min(1, state.alerta + 0.08);
+      } else {
+        live.ciclosEnCalma++;
+        state.alerta = Math.max(0.15, state.alerta - 0.025);
+      }
+
+      // 2. Pendientes (con olvido natural)
+      processPendientes(strongStimulus);
+
+      // 3. Resolver "Pensar un poco"
+      if (state.pensando) {
+        state.pensando.ciclosRestantes--;
+        if (state.pensando.ciclosRestantes <= 0) {
+          const q = state.preguntas.find(x => x.id === state.pensando.qId);
+          state.pensando = null;
+          if (q) {
+            resolveQuestion(q, true);
+            saveMemory();
+            renderAll();
+            return;
+          }
+        }
+      }
+
+      // 4. Prioridad: voz + silencio expectante
+      if (live.silencioExpectante && state.escuchando) {
+        live.silencioExpectante = false;
+        live.vozDetectada = false;
+        handleSpeechInteraction();
+        saveMemory();
+        renderAll();
+        return;
+      }
+
+      // 5. Elegir siguiente pregunta
+      const candidate = pickNextQuestion(strongStimulus);
+      if (candidate) {
+        resolveQuestion(candidate, false);
+      }
+
+      // Meditación automática en calma
+      if (live.ciclosEnCalma > 0 && live.ciclosEnCalma % 10 === 0 && !state.meditando && !promptState.active) {
+        runMeditation(true);
+      }
+
+      saveMemory();
+      renderAll();
+    }
+
+    function handleSpeechInteraction() {
+      const q15 = state.preguntas.find(q => q.id === 15);
+      const q16 = state.preguntas.find(q => q.id === 16);
+      const q26 = state.preguntas.find(q => q.id === 26);
+      const tipo = live.prosodia === 'ninguna' ? 'comentario' : live.prosodia;
+      live.prosodia = 'ninguna';
+
+      if (state.interactiveCenter) {
+        openInteractivePrompt(q15, `Oí voz (${tipo}). ¿Me hablabas a mí?`, (confirmed) => {
+          if (confirmed) {
+            recordDecision(q15, 'SÍ', `Confirmado por tutor (+5) · Voz: ${tipo}`, 5);
+            recordDecision(q16, 'SÍ', `Interpretado como: ${tipo.toUpperCase()}`);
+            const mapWord = { saludo: 'HOLA', despedida: 'ADIÓS', pregunta: '?', comentario: 'OK' };
+            const word = mapWord[tipo] || 'OK';
+            recordDecision(q26, 'SÍ', `Responde con pitido (${word})`);
+            setTimeout(() => express(word, `Respondiendo a ${tipo}`), 450);
+          } else {
+            recordDecision(q15, 'NO', 'Sin toque -> no era para mí');
+          }
+        });
+        return;
+      }
+
+      // Modo autónomo (sin esperar toque)
+      const isForMe = Math.random() < (q15.pesoSi + 0.25);
+      if (!isForMe) {
+        recordDecision(q15, 'NO CONTESTAR', 'Voz detectada, decidió ignorarla');
+        express('...', 'Ignorando voz externa');
+        return;
+      }
+      recordDecision(q15, 'SÍ', 'Voz + silencio expectante -> era para mí');
+      recordDecision(q16, 'SÍ', `Interpretado como: ${tipo.toUpperCase()}`);
+      const mapWord = { saludo: 'HOLA', despedida: 'ADIÓS', pregunta: '?', comentario: 'OK' };
+      express(mapWord[tipo] || 'OK', `Respondiendo a ${tipo}`);
+    }
+
+    function pickNextQuestion(strongStimulus) {
+      const ready = state.preguntas.filter(q => q.cooldownRestante <= 0);
+      if (ready.length === 0) return null;
+
+      if (live.cambioBruscoLuz) {
+        const q12 = ready.find(q => q.id === 12);
+        if (q12) return q12;
+      }
+      if (state.escalaViva.mov.centro > 0.35 && state.ojosAbiertos) {
+        const q18 = ready.find(q => q.id === 18);
+        if (q18) return q18;
+      }
+      if (state.escalaViva.accel.norm > 0.35) {
+        const q19 = ready.find(q => q.id === 19);
+        if (q19) return q19;
+      }
+      if (live.ciclosEnCalma >= 5 && !state.hibernando) {
+        const q5 = ready.find(q => q.id === 5);
+        if (q5) return q5;
+      }
+
+      const pool = ready.filter(q => !(state.hibernando && q.carril === 'ACCIÓN'));
+      const list = pool.length ? pool : ready;
+      let totalW = 0;
+      const weights = list.map(q => {
+        const w = Math.max(0.1, q.prioridad - q.repeticiones * 0.08);
+        totalW += w;
+        return w;
+      });
+      let r = Math.random() * totalW;
+      for (let i = 0; i < list.length; i++) {
+        r -= weights[i];
+        if (r <= 0) return list[i];
+      }
+      return list[0];
+    }
+
+    function pickSixStateResponse(q) {
+      const fatiguePenalty = Math.min(0.35, q.repeticiones * 0.07);
+      const effSi = Math.max(0.05, q.pesoSi - (q.ultimaResp === 'SÍ' ? fatiguePenalty : 0));
+      const effNo = Math.max(0.05, q.pesoNo - (q.ultimaResp === 'NO' ? fatiguePenalty : 0));
+
+      const r = Math.random();
+      if (r < 0.08) return 'NO CONTESTAR';
+      if (r < 0.16 && !state.pensando) return 'PENSAR UN POCO';
+      if (r < 0.24) return 'LUEGO TE LO DIGO';
+      return Math.random() < (effSi / (effSi + effNo)) ? 'SÍ' : 'NO';
+    }
+
+    function resolveQuestion(q, fromPensando = false) {
+      q.cooldownRestante = q.enfriamiento;
+
+      // Si es una pregunta dirigida al usuario y el modo interactivo está activo -> abrir ventana 6s
+      if (state.interactiveCenter && INTERACTIVE_Q_IDS.has(q.id) && !fromPensando) {
+        openInteractivePrompt(q, 'Esperando tu confirmación en el centro...', (confirmed) => {
+          if (confirmed) {
+            recordDecision(q, 'SÍ', 'Confirmado en el botón central (+5)', 5);
+            if (q.id === 18 || q.id === 28) setTimeout(() => express('HOLA', 'Presencia confirmada'), 400);
+          } else {
+            recordDecision(q, 'NO', 'Sin toque en 6s -> interpretado como NO');
+          }
+        });
+        return;
+      }
+
+      const resp = fromPensando
+        ? (Math.random() < q.pesoSi / (q.pesoSi + q.pesoNo) ? 'SÍ' : 'NO')
+        : pickSixStateResponse(q);
+
+      if (resp === 'PENSAR UN POCO') {
+        state.pensando = { qId: q.id, ciclosRestantes: 1 };
+        recordDecision(q, resp, 'Retiene la pregunta para recoger más contexto');
+        express('...', q.texto);
+        return;
+      }
+
+      if (resp === 'LUEGO TE LO DIGO') {
+        addPendiente(q, q.texto);
+        recordDecision(q, resp, 'Aplazada en bandeja de pendientes');
+        express('LUEGO', 'Pendiente: ' + q.texto);
+        return;
+      }
+
+      if (resp === 'NO CONTESTAR') {
+        recordDecision(q, resp, 'Inhibición activa');
+        return;
+      }
+
+      let detalle = '';
+      if (q.id === 1 && resp === 'SÍ') {
+        detalle = 'Comprobación de existencia OK';
+        express('EXISTO', 'Me oigo -> Existo');
+      } else if (q.id === 2) {
+        state.escuchando = (resp === 'SÍ');
+        detalle = state.escuchando ? 'Atención auditiva ACTIVADA' : 'Atención auditiva EN PAUSA';
+      } else if (q.id === 3) {
+        // NUNCA matamos el stream de cámara; solo marcamos decisión propia
+        state.ojosAbiertos = (resp === 'SÍ');
+        live.ojosCerradosCiclos = 0;
+        detalle = state.ojosAbiertos ? 'Ojos abiertos (cámara activa)' : 'Ojos cerrados (decisión propia · sensor sigue vivo)';
+        updateCameraUI();
+      } else if (q.id === 5 && resp === 'SÍ') {
+        state.hibernando = true;
+        state.alerta = Math.max(0.15, state.alerta - 0.2);
+        detalle = 'Entrando en calma profunda';
+        express('ZZZ', 'Hibernando por calma');
+      } else if (q.id === 7 && resp === 'SÍ') {
+        state.preguntas.forEach(p => { if (p.repeticiones >= 3) p.repeticiones = 0; });
+        detalle = 'Detectó rutina larga y aflojó hábitos';
+        express('?', 'Rompiendo repetición');
+      } else if (q.id === 8 && resp === 'SÍ') {
+        runMeditation(false);
+        return;
+      } else if (q.id === 11) {
+        detalle = `Nivel de luz: ${getLuzLabel(state.escalaViva.luz.norm)}`;
+      } else if (q.id === 13) {
+        detalle = `Nivel sonoro: ${getSonLabel(state.escalaViva.son.norm)}`;
+      } else if (q.id === 19 && resp === 'SÍ') {
+        detalle = 'Movimiento físico detectado';
+        express('?', 'Me están moviendo');
+      } else if (q.id === 20) {
+        detalle = `GPS: ${state.gps.estado}`;
+      } else if (q.carril === 'ACCIÓN' && resp === 'SÍ') {
+        express('SÍ', q.texto);
+      } else if (q.carril === 'ACCIÓN' && resp === 'NO') {
+        express('NO', q.texto);
+      }
+
+      recordDecision(q, resp, detalle || (resp === 'SÍ' ? 'Afirma / ejecuta' : 'Descarta'));
+    }
+
+    function addPendiente(q, label) {
+      if (state.pendientes.length >= 4) {
+        state.pendientes.sort((a, b) => a.fuerza - b.fuerza);
+        const forgotten = state.pendientes.shift();
+        logDiary('YO', forgotten.qId, forgotten.texto, 'LUEGO… Y SE ME OLVIDA', 'Desplazada por bandeja llena');
+      }
+      state.pendientes.push({
+        qId: q.id,
+        carril: q.carril,
+        texto: label,
+        fuerza: 1.0,
+        ciclosRestantes: 3 + Math.floor(Math.random() * 3),
+        importancia: Math.max(0.2, Math.min(1, 0.5 + q.totalNotas * 0.05))
+      });
+    }
+
+    function processPendientes(strongStimulus) {
+      if (state.pendientes.length === 0) return;
+      const keep = [];
+      for (const p of state.pendientes) {
+        p.ciclosRestantes--;
+        const decay = (strongStimulus ? 0.28 : 0.10) * (1.2 - p.importancia * 0.6);
+        p.fuerza = Math.max(0, p.fuerza - decay);
+
+        if (p.fuerza <= 0.05) {
+          logDiary(p.carril, p.qId, p.texto, 'LUEGO… Y SE ME OLVIDA', 'Perdió fuerza por distracción/tiempo');
+          continue;
+        }
+        if (p.ciclosRestantes <= 0) {
+          const q = state.preguntas.find(x => x.id === p.qId);
+          if (q) resolveQuestion(q, true);
+          continue;
+        }
+        keep.push(p);
+      }
+      state.pendientes = keep;
+    }
+
+    function runMeditation(isAuto = false) {
+      state.meditando = true;
+      updateVisor('...', isAuto ? 'Meditando en calma...' : 'Meditando sobre acciones pasadas...');
+      express('...', 'Entrando en meditación');
+
+      let ajustadas = 0;
+      let rutinasRotas = 0;
+      state.preguntas.forEach(q => {
+        if (q.totalNotas >= 3) {
+          q.enfriamiento = Math.max(6, Math.round(q.enfriamiento * 0.88));
+          ajustadas++;
+        } else if (q.totalNotas <= -2) {
+          q.enfriamiento = Math.min(90, Math.round(q.enfriamiento * 1.18));
+          ajustadas++;
+        }
+        if (q.repeticiones >= 3) {
+          q.repeticiones = 0;
+          q.pesoSi += (0.5 - q.pesoSi) * 0.25;
+          q.pesoNo += (0.5 - q.pesoNo) * 0.25;
+          rutinasRotas++;
+        }
+      });
+
+      const resumen = `Ajustó ${ajustadas} enfriamientos y rompió ${rutinasRotas} rutinas.`;
+      logDiary('YO', 8, 'Meditación sobre acciones pasadas', 'SÍ', resumen);
+      showToast('🧘 Meditación: ' + resumen);
+
+      setTimeout(() => {
+        state.meditando = false;
+        renderAll();
+      }, 2200);
+    }
+
+    function recordDecision(q, resp, detalle, autoNota = null) {
+      if (q.ultimaResp === resp) q.repeticiones++;
+      else q.repeticiones = 1;
+      q.ultimaResp = resp;
+
+      const entry = logDiary(q.carril, q.id, q.texto, resp, detalle, autoNota);
+      state.ultimaDecision = { qId: q.id, texto: q.texto, resp, entryId: entry.id };
+      document.getElementById('tutorTarget').textContent = `#${q.id} [${resp}] ${q.texto}`;
+    }
+
+    function logDiary(carril, qId, texto, resp, detalle, nota = null) {
+      const now = new Date();
+      const ts = now.toTimeString().slice(0, 8);
+      const entry = { id: Date.now() + Math.random(), ts, carril, qId, texto, resp, detalle, nota };
+      state.diario.unshift(entry);
+      if (state.diario.length > 120) state.diario.pop();
+      return entry;
+    }
+
+    /* =========================================================================
+       MANDO DEL TUTOR (+5, +1, -1, -3)
+       ========================================================================= */
+    function applyTutorGrade(grade) {
+      if (!state.ultimaDecision) {
+        showToast('Espera a la primera decisión para puntuar.');
+        return;
+      }
+      const { qId, resp, entryId } = state.ultimaDecision;
+      const q = state.preguntas.find(x => x.id === qId);
+      if (!q) return;
+
+      const delta = grade * 0.04;
+      q.totalNotas += grade;
+
+      if (resp === 'SÍ') {
+        q.pesoSi = clamp01(q.pesoSi + delta);
+        q.pesoNo = clamp01(q.pesoNo - delta * 0.5);
+      } else if (resp === 'NO') {
+        q.pesoNo = clamp01(q.pesoNo + delta);
+        q.pesoSi = clamp01(q.pesoSi - delta * 0.5);
+      } else if (grade < 0) {
+        q.pesoSi = clamp01(q.pesoSi + 0.05);
+      }
+
+      const logItem = state.diario.find(d => d.id === entryId);
+      if (logItem) logItem.nota = (logItem.nota || 0) + grade;
+
+      playTutorMicroTone(grade);
+      triggerVibration(grade > 0 ? [40] : [90]);
+
+      const fb = document.getElementById('tutorFeedback');
+      fb.textContent = grade > 0 ? `+${grade} guardado` : `${grade} guardado`;
+      fb.className = grade > 0 ? 'font-bold text-emerald-400' : 'font-bold text-rose-400';
+      setTimeout(() => { fb.textContent = ''; }, 1800);
+
+      saveMemory();
+      renderAll();
+    }
+
+    function clamp01(v) { return Math.max(0.05, Math.min(0.95, v)); }
+
+    /* =========================================================================
+       SIMULACIÓN RÁPIDA
+       ========================================================================= */
+    function triggerSimulation(type) {
+      ensureAudio();
+      if (promptState.active) finishInteractivePrompt(false);
+
+      switch (type) {
+        case 'saludo':
+          state.escalaViva.son.norm = 0.72;
+          live.prosodia = 'saludo';
+          live.silencioExpectante = true;
+          runCerebeloCycle();
+          break;
+        case 'pregunta':
+          state.escalaViva.son.norm = 0.68;
+          live.prosodia = 'pregunta';
+          live.silencioExpectante = true;
+          runCerebeloCycle();
+          break;
+        case 'despedida':
+          state.escalaViva.son.norm = 0.62;
+          live.prosodia = 'despedida';
+          live.silencioExpectante = true;
+          runCerebeloCycle();
+          break;
+        case 'comentario':
+          state.escalaViva.son.norm = 0.58;
+          live.prosodia = 'comentario';
+          live.silencioExpectante = true;
+          runCerebeloCycle();
+          break;
+        case 'movCentro':
+          state.escalaViva.mov.centro = 0.85;
+          state.escalaViva.mov.norm = 0.85;
+          runCerebeloCycle();
+          break;
+        case 'toggleLuz':
+          live.simLuzState = live.simLuzState > 0.4 ? 0.08 : 0.85;
+          state.escalaViva.luz.norm = live.simLuzState;
+          live.cambioBruscoLuz = true;
+          runCerebeloCycle();
+          live.cambioBruscoLuz = false;
+          break;
+        case 'sacudir':
+          state.escalaViva.accel.norm = 0.90;
+          runCerebeloCycle();
+          break;
+      }
+      updateSensorUI();
+    }
+
+    /* =========================================================================
+       INTERFAZ Y RENDERIZADO
+       ========================================================================= */
+    function getLuzLabel(n) {
+      if (n < 0.15) return 'Oscuridad';
+      if (n < 0.40) return 'Penumbra';
+      if (n < 0.75) return 'Luz normal';
+      return 'Luz intensa';
+    }
+
+    function getSonLabel(n) {
+      if (n < 0.15) return 'Silencio';
+      if (n < 0.40) return 'Fondo';
+      if (n < 0.75) return 'Voz / Estímulo';
+      return 'Fuerte';
+    }
+
+    function updateVisor(word, context) {
+      document.getElementById('visorWord').textContent = word;
+      if (context) document.getElementById('visorContext').textContent = context;
+
+      const core = document.getElementById('orbCore');
+      const ring = document.getElementById('orbRing');
+
+      let speed = (3.6 - state.alerta * 1.8).toFixed(2) + 's';
+      if (state.hibernando) speed = '5.0s';
+      core.style.setProperty('--pulse-speed', speed);
+      ring.style.setProperty('--pulse-speed', speed);
+
+      if (promptState.active) {
+        core.className = 'w-24 h-24 rounded-full bg-gradient-to-br from-cyan-300 to-teal-500 shadow-[0_0_50px_rgba(34,211,238,0.75)] orb-core flex flex-col items-center justify-center text-center px-2';
+        ring.style.borderColor = 'rgba(34, 211, 238, 0.7)';
+      } else if (state.meditando) {
+        core.className = 'w-24 h-24 rounded-full bg-gradient-to-br from-indigo-400 to-purple-600 shadow-[0_0_45px_rgba(129,140,248,0.6)] orb-core flex flex-col items-center justify-center text-center px-2';
+        ring.style.borderColor = 'rgba(129, 140, 248, 0.5)';
+      } else if (state.hibernando) {
+        core.className = 'w-24 h-24 rounded-full bg-gradient-to-br from-slate-600 to-slate-800 shadow-[0_0_25px_rgba(100,116,139,0.3)] orb-core flex flex-col items-center justify-center text-center px-2';
+        ring.style.borderColor = 'rgba(100, 116, 139, 0.25)';
+      } else if (word === 'NO') {
+        core.className = 'w-24 h-24 rounded-full bg-gradient-to-br from-rose-500 to-orange-600 shadow-[0_0_40px_rgba(244,63,94,0.5)] orb-core flex flex-col items-center justify-center text-center px-2';
+        ring.style.borderColor = 'rgba(244, 63, 94, 0.45)';
+      } else if (word === 'LUEGO' || word === '...') {
+        core.className = 'w-24 h-24 rounded-full bg-gradient-to-br from-amber-400 to-orange-500 shadow-[0_0_40px_rgba(251,191,36,0.45)] orb-core flex flex-col items-center justify-center text-center px-2';
+        ring.style.borderColor = 'rgba(251, 191, 36, 0.45)';
+      } else {
+        core.className = 'w-24 h-24 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 shadow-[0_0_42px_rgba(34,211,238,0.5)] orb-core flex flex-col items-center justify-center text-center px-2';
+        ring.style.borderColor = 'rgba(34, 211, 238, 0.45)';
+      }
+    }
+
+    function updateSensorUI() {
+      const luz = state.escalaViva.luz.norm;
+      const son = state.escalaViva.son.norm;
+      const mov = state.escalaViva.mov.norm;
+      const acc = state.escalaViva.accel.norm;
+
+      const luzLbl = getLuzLabel(luz);
+      const sonLbl = getSonLabel(son);
+      const movLbl = state.escalaViva.mov.centro > 0.28 ? 'Centro (para mí)'
+        : (state.escalaViva.mov.bordes > 0.25 ? 'Bordes (ajeno)' : 'Quieto');
+
+      document.getElementById('miniLuz').textContent = luzLbl;
+      document.getElementById('miniSon').textContent = sonLbl;
+      document.getElementById('miniMov').textContent = movLbl;
+      document.getElementById('miniPend').textContent = `${state.pendientes.length} / 4`;
+
+      document.getElementById('lblLuz').textContent = `${luz.toFixed(2)} · ${luzLbl}`;
+      document.getElementById('barLuz').style.width = `${Math.round(luz * 100)}%`;
+
+      document.getElementById('lblSon').textContent = `${son.toFixed(2)} · ${sonLbl}`;
+      document.getElementById('barSon').style.width = `${Math.round(son * 100)}%`;
+
+      document.getElementById('lblMov').textContent = `${mov.toFixed(2)} · ${movLbl}`;
+      document.getElementById('barMov').style.width = `${Math.round(mov * 100)}%`;
+
+      document.getElementById('lblAccel').textContent = acc > 0.30 ? 'En movimiento / cogido' : 'Quieto';
+      document.getElementById('lblGps').textContent = state.gps.estado;
+      document.getElementById('lblGpsDiag').textContent = state.gps.diag || '';
+    }
+
+    function renderSpeedUI() {
+      document.querySelectorAll('.speed-btn').forEach(b => {
+        const active = Number(b.dataset.speed) === state.cycleMs;
+        b.className = active
+          ? 'speed-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 transition'
+          : 'speed-btn px-2.5 py-1.5 rounded-xl text-[11px] font-semibold bg-slate-950 text-slate-400 border border-slate-800 transition';
+      });
+      document.getElementById('chkInteractiveCenter').checked = state.interactiveCenter;
+    }
+
+    function renderAll() {
+      document.getElementById('headerSub').textContent = `Sesión #${state.session} · v2.1`;
+      document.getElementById('pillAlerta').textContent = `ALERTA ${Math.round(state.alerta * 100)}%`;
+
+      const pOido = document.getElementById('pillOido');
+      pOido.textContent = state.escuchando ? 'ESCUCHANDO' : 'OÍDO PAUSA';
+      pOido.className = state.escuchando
+        ? 'px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+        : 'px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700';
+
+      const pOjos = document.getElementById('pillOjos');
+      pOjos.textContent = state.ojosAbiertos ? 'OJOS ON' : 'OJOS CERRADOS';
+      pOjos.className = state.ojosAbiertos
+        ? 'px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30'
+        : 'px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30';
+
+      renderSpeedUI();
+      updateCameraUI();
+      renderPendientes();
+      renderDiario();
+      if (activeTab === 'preguntas') renderPreguntas();
+      updateSensorUI();
+    }
+
+    function renderPendientes() {
+      const container = document.getElementById('pendientesList');
+      document.getElementById('pendCountLabel').textContent = `${state.pendientes.length}/4 huecos`;
+      if (state.pendientes.length === 0) {
+        container.innerHTML = '<div class="italic text-slate-500 text-[11px]">Sin pensamientos aplazados ahora mismo.</div>';
+        return;
+      }
+      container.innerHTML = state.pendientes.map(p => `
+        <div class="bg-slate-950/80 border border-amber-500/20 rounded-xl p-2.5 flex flex-col gap-1">
+          <div class="flex justify-between items-center gap-2">
+            <span class="text-slate-200 font-medium truncate">#${p.qId} ${p.texto}</span>
+            <span class="text-[10px] text-amber-300 shrink-0">${p.ciclosRestantes}c</span>
+          </div>
+          <div class="h-1.5 rounded-full bg-slate-800 overflow-hidden">
+            <div class="h-full bg-amber-400" style="width:${Math.round(p.fuerza * 100)}%"></div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderDiario() {
+      const container = document.getElementById('diarioList');
+      const items = activeFilter === 'TODOS'
+        ? state.diario.slice(0, 35)
+        : state.diario.filter(d => d.carril === activeFilter).slice(0, 35);
+
+      if (items.length === 0) {
+        container.innerHTML = '<div class="rounded-2xl bg-slate-900/50 border border-slate-800/60 p-4 text-center text-xs text-slate-500">Sin registros en este filtro todavía.</div>';
+        return;
+      }
+
+      const badgeColor = {
+        'YO': 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+        'MUNDO': 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+        'ACCIÓN': 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+      };
+
+      container.innerHTML = items.map(d => `
+        <div class="rounded-2xl bg-slate-900/70 border border-slate-800/80 p-3 flex flex-col gap-1">
+          <div class="flex items-center justify-between gap-2 text-[10px]">
+            <div class="flex items-center gap-1.5">
+              <span class="px-1.5 py-0.5 rounded border font-bold ${badgeColor[d.carril] || ''}">[${d.carril}]</span>
+              <span class="text-slate-500 font-mono">${d.ts}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              ${d.nota !== null ? `<span class="px-1.5 py-0.5 rounded font-bold ${d.nota > 0 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}">${d.nota > 0 ? '+' + d.nota : d.nota}</span>` : ''}
+              <span class="font-bold text-slate-200">${d.resp}</span>
+            </div>
+          </div>
+          <div class="text-xs text-slate-200 font-medium">#${d.qId} ${d.texto}</div>
+          ${d.detalle ? `<div class="text-[11px] text-slate-400">${d.detalle}</div>` : ''}
+        </div>
+      `).join('');
+    }
+
+    function renderPreguntas() {
+      const container = document.getElementById('preguntasContainer');
+      const carriles = [
+        { key: 'YO', title: 'Carril [YO] · Autoconciencia (1–10)', color: 'text-purple-300 border-purple-500/30' },
+        { key: 'MUNDO', title: 'Carril [MUNDO] · Entorno y Predicción (11–24)', color: 'text-cyan-300 border-cyan-500/30' },
+        { key: 'ACCIÓN', title: 'Carril [ACCIÓN] · Comunicación e Iniciativa (25–30)', color: 'text-emerald-300 border-emerald-500/30' }
+      ];
+
+      container.innerHTML = carriles.map(c => {
+        const list = state.preguntas.filter(q => q.carril === c.key);
+        return `
+          <div class="flex flex-col gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider pb-1 border-b ${c.color}">${c.title}</h3>
+            ${list.map(q => `
+              <div class="rounded-2xl bg-slate-900/70 border border-slate-800/80 p-3 flex flex-col gap-1.5">
+                <div class="flex justify-between items-start gap-2">
+                  <span class="text-xs font-medium text-slate-200">#${q.id} ${q.texto}</span>
+                  <span class="text-[10px] px-2 py-0.5 rounded-lg bg-slate-800 text-slate-300 shrink-0">${q.ultimaResp}</span>
+                </div>
+                <div class="grid grid-cols-4 gap-1.5 text-[10px] text-slate-400 font-mono">
+                  <span class="text-emerald-300">SÍ ${(q.pesoSi * 100).toFixed(0)}%</span>
+                  <span class="text-rose-300">NO ${(q.pesoNo * 100).toFixed(0)}%</span>
+                  <span>CD ${q.enfriamiento}s</span>
+                  <span class="${q.repeticiones >= 3 ? 'text-amber-300' : ''}">Fatiga ${q.repeticiones}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'px-4 py-2.5 rounded-2xl bg-slate-900/95 border border-cyan-500/40 text-xs text-slate-100 shadow-2xl backdrop-blur-md transition-opacity duration-300';
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 2800);
+    }
+
+    /* =========================================================================
+       EXPORTAR / IMPORTAR
+       ========================================================================= */
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportCSV() {
+      const header = 'hora,carril,id_pregunta,pregunta,respuesta,detalle,nota\n';
+      const rows = state.diario.map(d =>
+        `"${d.ts}","${d.carril}",${d.qId},"${d.texto.replace(/"/g, '""')}","${d.resp}","${(d.detalle || '').replace(/"/g, '""')}",${d.nota ?? ''}`
+      ).join('\n');
+      downloadFile(`diario_entidad_s${state.session}.csv`, header + rows, 'text/csv;charset=utf-8;');
+      showToast('Diario CSV exportado.');
+    }
+
+    function exportJSON() {
+      downloadFile(`memoria_entidad_s${state.session}.json`, JSON.stringify(state, null, 2), 'application/json');
+      showToast('Memoria JSON exportada.');
+    }
+
+    /* =========================================================================
+       EVENTOS DE INTERFAZ
+       ========================================================================= */
+    document.getElementById('btnWake').addEventListener('click', async () => {
+      ensureAudio();
+      document.getElementById('wakeOverlay').classList.add('hidden');
+      express('EXISTO', 'Comprobación inicial: Me oigo -> Existo');
+      logDiary('YO', 1, '¿Me oigo / compruebo que existo?', 'SÍ', `Sesión #${state.session} despertada`);
+      await initSensors();
+      renderAll();
+      scheduleNextCycle();
+    });
+
+    // Botón central táctil: si hay pregunta activa -> SÍ inmediato; si no -> saludo táctil
+    document.getElementById('centerOrbBtn').addEventListener('click', () => {
+      ensureAudio();
+      if (promptState.active) {
+        finishInteractivePrompt(true);
+      } else {
+        express('OK', 'Toque sentido en el núcleo');
+        showToast('Te ha sentido en el núcleo.');
+      }
+    });
+
+    // Selector de velocidad
+    document.querySelectorAll('.speed-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.cycleMs = Number(btn.dataset.speed);
+        renderSpeedUI();
+        saveMemory();
+        if (!promptState.active) scheduleNextCycle();
+        showToast(`Ritmo ajustado a ${state.cycleMs / 1000}s`);
+      });
+    });
+
+    // Interruptor de confirmación en el centro
+    document.getElementById('chkInteractiveCenter').addEventListener('change', (e) => {
+      state.interactiveCenter = e.target.checked;
+      saveMemory();
+      showToast(state.interactiveCenter ? 'Confirmación en el centro ACTIVADA' : 'Modo autónomo sin espera');
+    });
+
+    document.getElementById('btnToggleAudio').addEventListener('click', (e) => {
+      state.audioMuted = !state.audioMuted;
+      e.currentTarget.textContent = state.audioMuted ? '🔇' : '🔊';
+      e.currentTarget.classList.toggle('text-slate-500', state.audioMuted);
+      saveMemory();
+    });
+
+    document.getElementById('btnToggleVib').addEventListener('click', (e) => {
+      state.vibMuted = !state.vibMuted;
+      e.currentTarget.textContent = state.vibMuted ? '🔕' : '📳';
+      e.currentTarget.classList.toggle('text-slate-500', state.vibMuted);
+      saveMemory();
+    });
+
+    document.getElementById('btnTogglePause').addEventListener('click', (e) => {
+      state.pausado = !state.pausado;
+      e.currentTarget.textContent = state.pausado ? '▶' : '⏸';
+      showToast(state.pausado ? 'Cerebelo en pausa' : 'Cerebelo reanudado');
+    });
+
+    // Controles de Cámara
+    document.getElementById('btnOpenEyesNow').addEventListener('click', () => {
+      state.ojosAbiertos = true;
+      live.ojosCerradosCiclos = 0;
+      updateCameraUI();
+      renderAll();
+      showToast('Ojos abiertos.');
+    });
+
+    document.getElementById('btnSwitchCam').addEventListener('click', async () => {
+      const nextMode = camCtrl.facingMode === 'user' ? 'environment' : 'user';
+      showToast(`Cambiando a cámara ${nextMode === 'user' ? 'frontal' : 'trasera'}...`);
+      await startCamera(nextMode, true);
+    });
+
+    document.getElementById('btnRestartCam').addEventListener('click', async () => {
+      showToast('Reiniciando cámara...');
+      await startCamera(camCtrl.facingMode, true);
+    });
+
+    // Controles de GPS
+    document.getElementById('btnRetryGps').addEventListener('click', () => {
+      showToast('Reintentando señal GPS...');
+      initGPS();
+    });
+
+    document.querySelectorAll('.gps-sim-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.gps.estado = btn.dataset.gpssim;
+        state.gps.diag = 'Simulado manualmente';
+        updateSensorUI();
+        showToast(`GPS simulado: ${state.gps.estado}`);
+      });
+    });
+
+    // Pestañas
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          const isAct = b.dataset.tab === activeTab;
+          b.className = isAct
+            ? 'tab-btn py-2.5 rounded-xl text-xs font-semibold transition bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+            : 'tab-btn py-2.5 rounded-xl text-xs font-semibold transition text-slate-400 hover:text-slate-200';
+        });
+        document.querySelectorAll('.tab-panel').forEach(p => {
+          p.classList.toggle('hidden', p.id !== `tab-${activeTab}`);
+          p.classList.toggle('flex', p.id === `tab-${activeTab}`);
+        });
+        if (activeTab === 'preguntas') renderPreguntas();
+      });
+    });
+
+    // Filtros de diario
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => {
+          b.classList.toggle('bg-slate-800', b.dataset.filter === activeFilter);
+          b.classList.toggle('bg-slate-900', b.dataset.filter !== activeFilter);
+        });
+        renderDiario();
+      });
+    });
+
+    document.querySelectorAll('.grade-btn').forEach(btn => {
+      btn.addEventListener('click', () => applyTutorGrade(Number(btn.dataset.grade)));
+    });
+
+    document.querySelectorAll('.sim-btn').forEach(btn => {
+      btn.addEventListener('click', () => triggerSimulation(btn.dataset.sim));
+    });
+
+    document.getElementById('btnMeditar').addEventListener('click', () => {
+      ensureAudio();
+      runMeditation(false);
+    });
+
+    document.getElementById('btnExportCsv').addEventListener('click', exportCSV);
+    document.getElementById('btnExportJson').addEventListener('click', exportJSON);
+
+    document.getElementById('inputImportJson').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && Array.isArray(parsed.preguntas)) {
+            state = { ...createInitialState(), ...parsed };
+            saveMemory();
+            renderAll();
+            showToast('Memoria JSON importada correctamente.');
+          } else {
+            showToast('El archivo JSON no tiene un formato válido.');
+          }
+        } catch (err) {
+          showToast('Error leyendo el archivo JSON.');
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById('btnResetEntity').addEventListener('click', (e) => {
+      const btn = e.currentTarget;
+      if (!resetArmed) {
+        resetArmed = true;
+        btn.textContent = '⚠ Pulsa otra vez para borrar todo';
+        setTimeout(() => {
+          resetArmed = false;
+          btn.textContent = '🗑 Reiniciar Entidad';
+        }, 3500);
+        return;
+      }
+      resetArmed = false;
+      localStorage.removeItem(STORAGE_KEY);
+      state = createInitialState();
+      btn.textContent = '🗑 Reiniciar Entidad';
+      renderAll();
+      express('EXISTO', 'Memoria borrada -> Sesión #1');
+      showToast('Entidad reiniciada en blanco.');
+    });
+
+    // Cargar memoria al iniciar
+    loadMemory();
+    renderSpeedUI();
+  </script>
+<script src="/apps/mando.js"></script>
+</body>
+</html>

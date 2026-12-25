@@ -1,0 +1,1014 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob: ; object-src 'none'; base-uri 'self'">
+<link rel="icon" href="/brand/favicon/favicon.svg" type="image/svg+xml">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Colmena 2.0 - Comunidades Anónimas</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #000000;
+            color: #ffffff;
+            overflow: hidden;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* PANTALLA DE ENTRADA */
+        #enterScreen {
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: #000000;
+        }
+
+        .enter-title {
+            font-size: 64px;
+            font-weight: 900;
+            margin-bottom: 30px;
+            background: linear-gradient(90deg, #0066ff, #ff0000);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 3px;
+            animation: glitch 2s infinite;
+        }
+
+        @keyframes glitch {
+            0%, 100% { text-shadow: -2px 0 #0066ff, 2px 0 #ff0000; }
+            50% { text-shadow: 2px 0 #0066ff, -2px 0 #ff0000; }
+        }
+
+        .enter-button {
+            padding: 20px 60px;
+            font-size: 32px;
+            font-weight: 700;
+            background: linear-gradient(90deg, #0066ff, #ff0000);
+            color: #000000;
+            border: none;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            letter-spacing: 2px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .enter-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px rgba(0, 102, 255, 0.8), 0 0 30px rgba(255, 0, 0, 0.8);
+        }
+
+        .enter-subtitle {
+            position: absolute;
+            bottom: 50px;
+            font-size: 14px;
+            color: #666666;
+            letter-spacing: 2px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.5; }
+            50% { opacity: 1; }
+        }
+
+        /* PANTALLA PRINCIPAL */
+        #mainScreen {
+            flex-direction: column;
+            background: #000000;
+        }
+
+        .header {
+            padding: 30px;
+            border-bottom: 2px solid #0066ff;
+            text-align: center;
+        }
+
+        .header-title {
+            font-size: 40px;
+            color: #0066ff;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        .header-subtitle {
+            font-size: 12px;
+            color: #ff0000;
+            letter-spacing: 1px;
+        }
+
+        .doors-grid {
+            flex: 1;
+            overflow-y: auto;
+            padding: 40px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 25px;
+            align-content: start;
+        }
+
+        .door {
+            aspect-ratio: 1;
+            position: relative;
+            cursor: pointer;
+            animation: doorSlide 0.6s ease-out backwards;
+        }
+
+        .door:nth-child(1) { animation-delay: 0.05s; }
+        .door:nth-child(2) { animation-delay: 0.1s; }
+        .door:nth-child(3) { animation-delay: 0.15s; }
+        .door:nth-child(4) { animation-delay: 0.2s; }
+        .door:nth-child(5) { animation-delay: 0.25s; }
+        .door:nth-child(6) { animation-delay: 0.3s; }
+
+        @keyframes doorSlide {
+            from {
+                opacity: 0;
+                transform: translateY(-30px) scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .door-content {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a1a, #0a0a0a);
+            border: 3px solid #0066ff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .door-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 0, 0, 0.2), transparent);
+            transition: left 0.5s;
+        }
+
+        .door:hover .door-content {
+            background: linear-gradient(135deg, #0066ff, #ff0000);
+            color: #000000;
+            transform: scale(1.08);
+            box-shadow: 0 0 30px rgba(0, 102, 255, 0.6), inset 0 0 20px rgba(255, 0, 0, 0.3);
+        }
+
+        .door:hover .door-content::before {
+            left: 100%;
+        }
+
+        .door-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            z-index: 1;
+        }
+
+        .door-title {
+            font-size: 18px;
+            font-weight: 900;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+            z-index: 1;
+        }
+
+        .door-count {
+            font-size: 12px;
+            color: #ff0000;
+            z-index: 1;
+        }
+
+        /* PANTALLA COLMENA */
+        #hiveScreen {
+            flex-direction: column;
+            background: #000000;
+        }
+
+        .hive-header {
+            padding: 25px;
+            border-bottom: 2px solid #0066ff;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .hive-title-section h2 {
+            font-size: 28px;
+            color: #0066ff;
+            letter-spacing: 2px;
+            margin-bottom: 5px;
+        }
+
+        .hive-title-section p {
+            font-size: 12px;
+            color: #ff0000;
+            letter-spacing: 1px;
+        }
+
+        .hive-back-button {
+            padding: 10px 20px;
+            background: #ff0000;
+            color: #000000;
+            border: none;
+            cursor: pointer;
+            font-weight: 700;
+            font-family: 'Courier New', monospace;
+            text-transform: uppercase;
+            transition: all 0.3s;
+        }
+
+        .hive-back-button:hover {
+            background: #0066ff;
+            transform: scale(1.05);
+        }
+
+        .hexagon-grid {
+            flex: 1;
+            overflow-y: auto;
+            padding: 30px 20px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 20px;
+            align-content: start;
+        }
+
+        .hexagon {
+            aspect-ratio: 1;
+            position: relative;
+            cursor: pointer;
+            animation: popIn 0.6s ease-out backwards;
+        }
+
+        .hexagon:nth-child(-n+6) { animation-delay: calc(0.05s * var(--index, 1)); }
+
+        @keyframes popIn {
+            from {
+                opacity: 0;
+                transform: scale(0.3) rotate(-180deg);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) rotate(0deg);
+            }
+        }
+
+        .hex-content {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a1a, #0a0a0a);
+            clip-path: polygon(50% 0%, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%);
+            border: 2px solid #0066ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s ease;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .hex-text {
+            font-size: 12px;
+            line-height: 1.4;
+            word-break: break-word;
+            color: #ffffff;
+            max-height: 100%;
+            overflow-y: auto;
+            z-index: 2;
+            position: relative;
+        }
+
+        .hexagon:hover .hex-content {
+            border-color: #00ffaa;
+            background: linear-gradient(135deg, #0066ff, #ff0000);
+            color: #000000;
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(0, 102, 255, 0.6), inset 0 0 20px rgba(255, 0, 0, 0.3);
+        }
+
+        .hex-content::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255, 0, 0, 0.3), transparent);
+            animation: pulseHex 3s infinite;
+            z-index: 1;
+        }
+
+        @keyframes pulseHex {
+            0%, 100% { transform: scale(1); opacity: 0; }
+            50% { opacity: 0.5; }
+        }
+
+        .hexagon.empty .hex-content {
+            border: 2px dashed #ff0000;
+        }
+
+        .hexagon.empty .hex-text::before {
+            content: '+';
+            font-size: 48px;
+            font-weight: 900;
+            color: #ff0000;
+        }
+
+        /* MODAL */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: #1a1a1a;
+            border: 3px solid #0066ff;
+            padding: 40px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+            animation: slideUp 0.4s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .modal-header {
+            font-size: 24px;
+            font-weight: 900;
+            margin-bottom: 30px;
+            color: #0066ff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .close-button {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: #ff0000;
+            color: #000000;
+            border: none;
+            width: 40px;
+            height: 40px;
+            font-size: 24px;
+            cursor: pointer;
+            font-weight: 900;
+            transition: all 0.3s;
+        }
+
+        .close-button:hover {
+            background: #0066ff;
+            transform: scale(1.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            color: #0066ff;
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+            font-weight: 700;
+        }
+
+        .form-select, .form-textarea {
+            width: 100%;
+            padding: 12px;
+            background: #000000;
+            border: 2px solid #0066ff;
+            color: #ffffff;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .form-select:hover,
+        .form-select:focus,
+        .form-textarea:focus {
+            border-color: #ff0000;
+            outline: none;
+        }
+
+        .form-select option {
+            background: #1a1a1a;
+            color: #ffffff;
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 200px;
+        }
+
+        .categories {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .category-btn {
+            padding: 12px;
+            background: #1a1a1a;
+            border: 2px solid #0066ff;
+            color: #0066ff;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            transition: all 0.3s;
+            font-family: 'Courier New', monospace;
+        }
+
+        .category-btn:hover,
+        .category-btn.selected {
+            background: #0066ff;
+            color: #000000;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 0;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+        }
+
+        .btn-submit {
+            background: linear-gradient(90deg, #0066ff, #ff0000);
+            color: #000000;
+        }
+
+        .btn-submit:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(0, 102, 255, 0.8);
+        }
+
+        .btn-cancel {
+            background: #333333;
+            color: #ffffff;
+        }
+
+        .btn-cancel:hover {
+            background: #555555;
+        }
+
+        .message-text {
+            font-size: 16px;
+            line-height: 1.8;
+            color: #ffffff;
+            margin-bottom: 20px;
+            word-break: break-word;
+            white-space: pre-wrap;
+        }
+
+        .message-footer {
+            font-size: 11px;
+            color: #666666;
+            letter-spacing: 1px;
+            margin-top: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #333333;
+        }
+
+        .counter {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            padding: 15px 25px;
+            background: #0066ff;
+            color: #000000;
+            font-weight: 700;
+            font-size: 14px;
+            letter-spacing: 1px;
+        }
+
+        .scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .scrollbar::-webkit-scrollbar-track {
+            background: rgba(0, 102, 255, 0.05);
+        }
+
+        .scrollbar::-webkit-scrollbar-thumb {
+            background: #0066ff;
+        }
+
+        .success-message {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(90deg, #0066ff, #ff0000);
+            color: #000000;
+            padding: 30px 50px;
+            font-size: 20px;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            z-index: 3000;
+            animation: successPulse 0.8s ease-out;
+        }
+
+        @keyframes successPulse {
+            0% {
+                transform: translate(-50%, -50%) scale(0.5);
+                opacity: 0;
+            }
+            50% {
+                opacity: 1;
+            }
+            100% {
+                transform: translate(-50%, -50%) scale(1);
+                opacity: 0;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .enter-title { font-size: 42px; }
+            .header-title { font-size: 28px; }
+            .doors-grid { grid-template-columns: repeat(2, 1fr); gap: 15px; }
+            .hexagon-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+            .modal-content { width: 95%; padding: 25px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- PANTALLA DE ENTRADA -->
+    <div id="enterScreen" class="screen active">
+        <div class="enter-title">LA COLMENA</div>
+        <button class="enter-button" onclick="enterHive()">ENTRAR</button>
+        <div class="enter-subtitle">COMUNIDADES ANÓNIMAS • SIN FILTROS</div>
+    </div>
+
+    <!-- PANTALLA PRINCIPAL (PUERTAS) -->
+    <div id="mainScreen" class="screen">
+        <div class="header">
+            <div class="header-title">LA COLMENA</div>
+            <div class="header-subtitle">Elige una comunidad</div>
+        </div>
+        <div class="doors-grid" id="doorsGrid"></div>
+        <div class="counter" id="totalCounter">0 VOCES</div>
+    </div>
+
+    <!-- PANTALLA COLMENA -->
+    <div id="hiveScreen" class="screen">
+        <div class="hive-header">
+            <div class="hive-title-section">
+                <h2 id="currentHiveTitle">COLMENA</h2>
+                <p id="currentHiveSubtitle">Comunidad</p>
+            </div>
+            <button class="hive-back-button" onclick="backToDoors()">← VOLVER</button>
+        </div>
+        <div class="hexagon-grid scrollbar" id="hexagonGrid"></div>
+    </div>
+
+    <!-- MODAL PARA CREAR/VER MENSAJE -->
+    <div id="messageModal" class="modal">
+        <div class="modal-content">
+            <button class="close-button" onclick="closeModal()">×</button>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <!-- MENSAJE DE ÉXITO -->
+    <div class="success-message" id="successMessage">✓ MENSAJE GUARDADO</div>
+
+    <script>
+        const STORAGE_KEY = 'colmena_communities';
+        const MAX_HEXAGONS = 42;
+
+        let communities = {};
+        let currentCommunity = null;
+        let selectedCategory = null;
+
+        const categories = {
+            reflection: { name: 'REFLEXIÓN', emoji: '🧠' },
+            complaint: { name: 'QUEJA', emoji: '✊' },
+            help: { name: 'AYUDA', emoji: '🤝' },
+            gratitude: { name: 'AGRADECIMIENTO', emoji: '❤️' },
+            idea: { name: 'IDEA', emoji: '💡' },
+            rebel: { name: 'REBELIÓN', emoji: '⚡' }
+        };
+
+        const doors = {
+            ages: {
+                title: 'POR EDADES',
+                icon: '🎂',
+                subcategories: [
+                    { id: 'age-16-17', name: '16-17 años' },
+                    { id: 'age-18-19', name: '18-19 años' },
+                    { id: 'age-20-21', name: '20-21 años' },
+                    { id: 'age-22plus', name: 'Más de 22' }
+                ]
+            },
+            gender: {
+                title: 'POR GÉNERO',
+                icon: '👥',
+                subcategories: [
+                    { id: 'gender-women', name: 'Mujeres' },
+                    { id: 'gender-men', name: 'Hombres' },
+                    { id: 'gender-trans', name: 'Trans' },
+                    { id: 'gender-other', name: 'Otro' },
+                    { id: 'gender-lgbtq', name: 'LGBTQ+' }
+                ]
+            },
+            city: {
+                title: 'POR CIUDAD',
+                icon: '🏙️',
+                subcategories: [
+                    { id: 'city-madrid', name: 'Madrid' },
+                    { id: 'city-barcelona', name: 'Barcelona' },
+                    { id: 'city-valencia', name: 'Valencia' },
+                    { id: 'city-bilbao', name: 'Bilbao' },
+                    { id: 'city-sevilla', name: 'Sevilla' }
+                ]
+            },
+            citySize: {
+                title: 'POR TAMAÑO DE CIUDAD',
+                icon: '📍',
+                subcategories: [
+                    { id: 'size-capital', name: 'Capital' },
+                    { id: 'size-large', name: 'Gran ciudad' },
+                    { id: 'size-medium', name: 'Ciudad mediana' },
+                    { id: 'size-small', name: 'Pueblo' }
+                ]
+            }
+        };
+
+        function initializeCommunities() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                communities = JSON.parse(saved);
+            } else {
+                Object.keys(doors).forEach(doorKey => {
+                    doors[doorKey].subcategories.forEach(sub => {
+                        communities[sub.id] = {
+                            name: sub.name,
+                            door: doorKey,
+                            messages: []
+                        };
+                    });
+                });
+                saveCommunities();
+            }
+        }
+
+        function saveCommunities() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(communities));
+        }
+
+        function enterHive() {
+            document.getElementById('enterScreen').classList.remove('active');
+            document.getElementById('mainScreen').classList.add('active');
+            renderDoors();
+        }
+
+        function renderDoors() {
+            const grid = document.getElementById('doorsGrid');
+            grid.innerHTML = '';
+
+            Object.entries(doors).forEach(([key, door]) => {
+                const doorEl = document.createElement('div');
+                doorEl.className = 'door';
+                const subcatCount = door.subcategories.reduce((sum, sub) => {
+                    return sum + (communities[sub.id]?.messages.length || 0);
+                }, 0);
+
+                doorEl.innerHTML = `
+                    <div class="door-content">
+                        <div class="door-icon">${door.icon}</div>
+                        <div class="door-title">${door.title}</div>
+                        <div class="door-count">${subcatCount} VOCES</div>
+                    </div>
+                `;
+                doorEl.onclick = () => openDoorMenu(key, door);
+                grid.appendChild(doorEl);
+            });
+
+            updateTotalCounter();
+        }
+
+        function openDoorMenu(doorKey, door) {
+            const menuHtml = `
+                <div style="width: 100%; max-width: 600px;">
+                    <div style="text-align: center; margin-bottom: 30px;">
+                        <div style="font-size: 48px; margin-bottom: 15px;">${door.icon}</div>
+                        <div style="font-size: 24px; color: #0066ff; font-weight: 900; letter-spacing: 1px; margin-bottom: 15px;">
+                            ${door.title}
+                        </div>
+                        <div style="font-size: 12px; color: #ff0000; letter-spacing: 1px;">
+                            Elige una subcategoría
+                        </div>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+                        ${door.subcategories.map(sub => {
+                            const count = communities[sub.id]?.messages.length || 0;
+                            return `
+                                <button class="category-btn" onclick="enterCommunity('${sub.id}', '${door.icon} ${sub.name}')" style="padding: 18px; font-size: 13px;">
+                                    ${sub.name}
+                                    <br>
+                                    <span style="font-size: 10px; color: #00ffaa;">(${count})</span>
+                                </button>
+                            `;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('modalBody').innerHTML = menuHtml;
+            document.getElementById('messageModal').classList.add('active');
+        }
+
+        function enterCommunity(communityId, title) {
+            currentCommunity = communityId;
+            document.getElementById('currentHiveTitle').textContent = title.split(' ').slice(1).join(' ');
+            document.getElementById('currentHiveSubtitle').textContent = title.split(' ')[0];
+            
+            document.getElementById('mainScreen').classList.remove('active');
+            document.getElementById('hiveScreen').classList.add('active');
+            
+            closeModal();
+            renderHexagons();
+        }
+
+        function renderHexagons() {
+            const grid = document.getElementById('hexagonGrid');
+            grid.innerHTML = '';
+
+            const comm = communities[currentCommunity];
+            const messages = comm.messages || [];
+
+            messages.forEach((msg, index) => {
+                const cat = categories[msg.category];
+                const hex = document.createElement('div');
+                hex.className = 'hexagon';
+                hex.style.setProperty('--index', index % 6 + 1);
+
+                const hex_content = document.createElement('div');
+                hex_content.className = 'hex-content';
+                hex_content.innerHTML = `<div class="hex-text">${cat.emoji} ${msg.text.substring(0, 50)}${msg.text.length > 50 ? '...' : ''}</div>`;
+
+                hex.appendChild(hex_content);
+                hex.onclick = () => viewMessage(index);
+                grid.appendChild(hex);
+            });
+
+            for (let i = messages.length; i < MAX_HEXAGONS; i++) {
+                const hex = document.createElement('div');
+                hex.className = 'hexagon empty';
+                hex.style.setProperty('--index', i % 6 + 1);
+
+                const hex_content = document.createElement('div');
+                hex_content.className = 'hex-content';
+                hex_content.innerHTML = '<div class="hex-text"></div>';
+
+                hex.appendChild(hex_content);
+                hex.onclick = () => openNewMessageModal();
+                grid.appendChild(hex);
+            }
+
+            updateCounter();
+        }
+
+        function openNewMessageModal() {
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = `
+                <div class="modal-header">DEJAR TU VOZ</div>
+                
+                <div class="form-group">
+                    <label class="form-label">¿Qué tipo de mensaje?</label>
+                    <div class="categories">
+                        ${Object.entries(categories).map(([key, cat]) => `
+                            <button class="category-btn ${selectedCategory === key ? 'selected' : ''}" 
+                                    onclick="selectCategory('${key}')">
+                                ${cat.emoji} ${cat.name}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Tu mensaje</label>
+                    <textarea class="form-textarea" id="messageInput" placeholder="Escribe lo que sientas...
+Sin vergüenza.
+Sin filtros.
+Solo la verdad."></textarea>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-submit" onclick="saveMessage()">PUBLICAR</button>
+                    <button class="btn btn-cancel" onclick="closeModal()">CANCELAR</button>
+                </div>
+            `;
+
+            document.getElementById('messageModal').classList.add('active');
+            selectedCategory = 'reflection';
+            selectCategory('reflection');
+        }
+
+        function selectCategory(key) {
+            selectedCategory = key;
+            document.querySelectorAll('.category-btn').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            event.target.classList.add('selected');
+        }
+
+        function saveMessage() {
+            const text = document.getElementById('messageInput').value.trim();
+
+            if (!text) {
+                alert('Tu voz merece ser escuchada. Escribe algo.');
+                return;
+            }
+
+            if (!selectedCategory) {
+                alert('Selecciona una categoría.');
+                return;
+            }
+
+            communities[currentCommunity].messages.push({
+                text: text,
+                category: selectedCategory,
+                timestamp: new Date().toISOString()
+            });
+
+            saveCommunities();
+            closeModal();
+            renderHexagons();
+            renderDoors();
+            showSuccessMessage();
+        }
+
+        function viewMessage(index) {
+            const comm = communities[currentCommunity];
+            const msg = comm.messages[index];
+            const cat = categories[msg.category];
+            const date = new Date(msg.timestamp).toLocaleDateString('es-ES', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            const modalBody = document.getElementById('modalBody');
+            modalBody.innerHTML = `
+                <div class="modal-header">${cat.emoji} ${cat.name}</div>
+                <div class="message-text">${msg.text}</div>
+                <div class="message-footer">Publicado: ${date}</div>
+                <div class="button-group">
+                    <button class="btn btn-cancel" style="flex: 1;" onclick="closeModal()">CERRAR</button>
+                    <button class="btn btn-submit" style="background: #ff0000; flex: 1;" onclick="deleteMessage(${index})">ELIMINAR</button>
+                </div>
+            `;
+
+            document.getElementById('messageModal').classList.add('active');
+        }
+
+        function deleteMessage(index) {
+            if (confirm('¿Eliminar este mensaje?')) {
+                communities[currentCommunity].messages.splice(index, 1);
+                saveCommunities();
+                closeModal();
+                renderHexagons();
+                renderDoors();
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('messageModal').classList.remove('active');
+            selectedCategory = null;
+        }
+
+        function backToDoors() {
+            document.getElementById('hiveScreen').classList.remove('active');
+            document.getElementById('mainScreen').classList.add('active');
+            currentCommunity = null;
+        }
+
+        function updateCounter() {
+            const count = communities[currentCommunity]?.messages.length || 0;
+            document.querySelector('.counter').textContent = `${count} VOCES`;
+        }
+
+        function updateTotalCounter() {
+            const total = Object.values(communities).reduce((sum, comm) => sum + (comm.messages?.length || 0), 0);
+            document.getElementById('totalCounter').textContent = `${total} VOCES`;
+        }
+
+        function showSuccessMessage() {
+            const msg = document.getElementById('successMessage');
+            msg.style.display = 'block';
+            setTimeout(() => {
+                msg.style.display = 'none';
+            }, 1200);
+        }
+
+        // Inicializar
+        initializeCommunities();
+
+        // Eventos
+        document.getElementById('messageModal').addEventListener('click', (e) => {
+            if (e.target.id === 'messageModal') {
+                closeModal();
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+        });
+    </script>
+<script src="/apps/mando.js"></script>
+</body>
+</html>

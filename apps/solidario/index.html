@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob: ; object-src 'none'; base-uri 'self'">
+<link rel="icon" href="/brand/favicon/favicon.svg" type="image/svg+xml">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#173a2d">
+<title>Asistente Solidario</title>
+<style>
+:root{
+  --verde:#173a2d; --verde2:#256b50; --acento:#e8b84b;
+  --fondo:#f5f2ea; --tarjeta:#ffffff; --texto:#1f241f; --suave:#67706a;
+  --peligro:#b03024; --tamano:1;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html{font-size:calc(16px * var(--tamano));}
+body{font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fondo);color:var(--texto);min-height:100vh;display:flex;flex-direction:column;}
+body.contraste{--fondo:#000;--tarjeta:#111;--texto:#fff;--suave:#bbb;--verde:#000;--verde2:#0f5;--acento:#ff0;}
+header{background:var(--verde);color:#fff;padding:1rem 1.25rem;padding-top:calc(1rem + env(safe-area-inset-top));}
+header h1{font-size:1.3rem;font-weight:700;}
+header p{font-size:.85rem;opacity:.8;margin-top:.15rem;}
+main{flex:1;padding:1rem;max-width:680px;width:100%;margin:0 auto;}
+.rejilla{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.8rem;}
+.modulo{background:var(--tarjeta);border-radius:14px;padding:1.2rem 1rem;box-shadow:0 1px 3px rgba(0,0,0,.12);cursor:pointer;border:none;text-align:left;font:inherit;color:inherit;width:100%;display:flex;flex-direction:column;gap:.4rem;}
+.modulo:active{transform:scale(.97);}
+.modulo .icono{font-size:1.9rem;}
+.modulo .nombre{font-weight:700;font-size:1rem;}
+.modulo .desc{font-size:.8rem;color:var(--suave);}
+.modulo.sos{background:var(--peligro);color:#fff;}
+.modulo.sos .desc{color:#ffd9d4;}
+.vista{display:none;}
+.vista.activa{display:block;}
+.barra{display:flex;align-items:center;gap:.5rem;margin-bottom:1rem;flex-wrap:wrap;}
+.btn-volver{background:none;border:none;font-size:1rem;color:var(--verde2);font-weight:700;cursor:pointer;padding:.5rem .5rem .5rem 0;}
+.barra h2{font-size:1.2rem;flex:1;}
+.btn-escuchar{background:none;border:2px solid var(--verde2);color:var(--verde2);border-radius:10px;padding:.45rem .8rem;font:inherit;font-weight:600;cursor:pointer;}
+.tarjeta{background:var(--tarjeta);border-radius:14px;padding:1.1rem;box-shadow:0 1px 3px rgba(0,0,0,.12);margin-bottom:.8rem;}
+.tarjeta h3{font-size:1.05rem;margin-bottom:.4rem;}
+.tarjeta p,.tarjeta li{font-size:.95rem;line-height:1.55;}
+.tarjeta ul,.tarjeta ol{padding-left:1.3rem;margin-top:.4rem;}
+.tarjeta li{margin-bottom:.35rem;}
+.tarjeta .nota-alerta{background:#fdf3e3;border-left:4px solid var(--acento);padding:.6rem .8rem;border-radius:8px;margin-top:.6rem;font-size:.88rem;}
+body.contraste .tarjeta .nota-alerta{background:#221f00;color:#ff0;}
+.tel{display:flex;align-items:center;gap:.8rem;background:var(--tarjeta);border-radius:12px;padding:.9rem 1rem;margin-bottom:.6rem;text-decoration:none;color:inherit;box-shadow:0 1px 3px rgba(0,0,0,.12);}
+.tel .num{font-weight:800;font-size:1.2rem;color:var(--verde2);}
+.tel .que{font-size:.85rem;color:var(--suave);}
+.tel .ico{font-size:1.4rem;}
+.tel.sos{background:var(--peligro);}
+.tel.sos .num,.tel.sos .que{color:#fff;}
+.btn{background:var(--verde2);color:#fff;border:none;border-radius:10px;padding:.8rem 1.3rem;font:inherit;font-weight:700;cursor:pointer;margin-top:.6rem;font-size:1rem;}
+.btn.sec{background:none;border:2px solid var(--verde2);color:var(--verde2);}
+.btn:active{opacity:.85;}
+label{display:block;font-weight:600;font-size:.9rem;margin:.8rem 0 .3rem;}
+input[type=text],input[type=number],input[type=tel],select,textarea{width:100%;padding:.75rem .8rem;border:1px solid #ccc;border-radius:10px;font:inherit;font-size:1rem;background:var(--tarjeta);color:var(--texto);}
+body.contraste input,body.contraste select,body.contraste textarea{border-color:#666;}
+textarea{min-height:90px;resize:vertical;}
+.fila{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;}
+.lista-item{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.6rem 0;border-bottom:1px solid #e4e0d5;}
+body.contraste .lista-item{border-color:#333;}
+.btn-borrar{background:none;border:none;color:var(--peligro);font-size:1.2rem;cursor:pointer;padding:.3rem;}
+.vacio{color:var(--suave);text-align:center;padding:2rem 1rem;font-size:.92rem;}
+.sello{font-size:.72rem;color:var(--suave);margin-top:.8rem;text-align:center;}
+.total{font-size:1.5rem;font-weight:800;}
+.ok{color:var(--verde2);} .mal{color:var(--peligro);}
+details{margin-bottom:.7rem;background:var(--tarjeta);border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.1);overflow:hidden;}
+summary{padding:.95rem 1rem;font-weight:700;cursor:pointer;list-style:none;font-size:1rem;}
+summary::after{content:"▸";float:right;color:var(--suave);}
+details[open] summary::after{content:"▾";}
+.detalle-cuerpo{padding:0 1rem 1rem;font-size:.95rem;line-height:1.55;}
+.detalle-cuerpo ul{padding-left:1.2rem;margin-top:.4rem;}
+.detalle-cuerpo li{margin-bottom:.35rem;}
+footer{text-align:center;font-size:.72rem;color:var(--suave);padding:.8rem .8rem calc(.8rem + env(safe-area-inset-bottom));}
+#salida-cv{white-space:pre-wrap;background:#fff;color:#222;border-radius:10px;padding:1rem;font-size:.9rem;border:1px solid #ddd;margin-top:.8rem;}
+.aviso-privacidad{background:#e8f3ec;border-radius:10px;padding:.7rem .9rem;font-size:.82rem;margin-top:.8rem;color:#2c5544;}
+body.contraste .aviso-privacidad{background:#020;color:#8f8;}
+</style>
+</head>
+<body>
+<header>
+  <h1>🤝 Asistente Solidario</h1>
+  <p>Funciona sin internet · sin cuenta · gratis · tus datos no salen de este aparato</p>
+</header>
+<main>
+
+<!-- ============ PORTADA ============ -->
+<section id="v-inicio" class="vista activa">
+  <div class="rejilla">
+    <button class="modulo sos" onclick="ir('v-urgencias')">
+      <span class="icono">🆘</span><span class="nombre">Urgencias</span>
+      <span class="desc">Peligro, violencia, crisis. Teléfonos que responden ya.</span>
+    </button>
+    <button class="modulo" onclick="ir('v-necesito')">
+      <span class="icono">🍞</span><span class="nombre">Necesito ayuda</span>
+      <span class="desc">Comida, techo, luz, medicinas, ropa. Pasos concretos.</span>
+    </button>
+    <button class="modulo" onclick="ir('v-derechos')">
+      <span class="icono">📋</span><span class="nombre">Ayudas y derechos</span>
+      <span class="desc">Ingreso Mínimo Vital, empadronamiento, sanidad, alquiler.</span>
+    </button>
+    <button class="modulo" onclick="ir('v-dinero')">
+      <span class="icono">💶</span><span class="nombre">Mi dinero</span>
+      <span class="desc">Apunta lo que entra y lo que sale. Nada se manda a nadie.</span>
+    </button>
+    <button class="modulo" onclick="ir('v-salud')">
+      <span class="icono">🩹</span><span class="nombre">Salud</span>
+      <span class="desc">Primeros auxilios y a dónde ir aunque no tengas tarjeta.</span>
+    </button>
+    <button class="modulo" onclick="ir('v-trabajo')">
+      <span class="icono">💼</span><span class="nombre">Trabajo y CV</span>
+      <span class="desc">Haz tu currículum aquí y cópialo. Apúntate al paro.</span>
+    </button>
+    <button class="modulo" onclick="ir('v-miscosas')">
+      <span class="icono">🗒️</span><span class="nombre">Mis cosas</span>
+      <span class="desc">Tus notas y tus teléfonos importantes.</span>
+    </button>
+    <button class="modulo" onclick="ir('v-ajustes')">
+      <span class="icono">⚙️</span><span class="nombre">Ajustes</span>
+      <span class="desc">Letra grande, contraste, copia de seguridad.</span>
+    </button>
+  </div>
+  <div class="aviso-privacidad">
+    🔒 <strong>Todo lo que escribes aquí se queda en este aparato.</strong>
+    No hay servidor, no hay cuenta, no se manda nada a nadie. Ni para estadísticas.
+  </div>
+  <p class="sello">🏠 Todo funciona aquí, sin internet y sin coste.</p>
+</section>
+
+<!-- ============ URGENCIAS ============ -->
+<section id="v-urgencias" class="vista">
+  <div class="barra">
+    <button class="btn-volver" onclick="ir('v-inicio')">← Volver</button>
+    <h2>🆘 Urgencias</h2>
+    <button class="btn-escuchar" onclick="escuchar('v-urgencias')">🔊 Escuchar</button>
+  </div>
+  <a class="tel sos" href="tel:112"><span class="ico">🚨</span><span><span class="num">112</span><br><span class="que">Emergencias: policía, ambulancia, bomberos. Gratis, 24 horas, en tu idioma.</span></span></a>
+  <a class="tel sos" href="tel:016"><span class="ico">💜</span><span><span class="num">016</span><br><span class="que">Violencia contra la mujer. Gratis, no deja rastro en la factura. 24 h.</span></span></a>
+  <a class="tel sos" href="tel:024"><span class="ico">🕊️</span><span><span class="num">024</span><br><span class="que">Si piensas en hacerte daño. Atención a la conducta suicida. Gratis, 24 h.</span></span></a>
+  <a class="tel" href="tel:061"><span class="ico">🚑</span><span><span class="num">061</span><br><span class="que">Salud Responde (urgencias sanitarias en muchas comunidades).</span></span></a>
+  <a class="tel" href="tel:717003717"><span class="ico">📞</span><span><span class="num">717 003 717</span><br><span class="que">Teléfono de la Esperanza: alguien te escucha. 24 h.</span></span></a>
+  <a class="tel" href="tel:900202010"><span class="ico">👶</span><span><span class="num">900 20 20 10</span><br><span class="que">Si un niño o niña está en peligro o sufre maltrato.</span></span></a>
+  <a class="tel" href="tel:900001212"><span class="ico">🧓</span><span><span class="num">900 00 12 12</span><br><span class="que">Personas mayores solas o maltratadas (Imserso).</span></span></a>
+  <div class="tarjeta">
+    <h3>Si tienes miedo de llamar</h3>
+    <p>Puedes enviar un WhatsApp al <strong>600 000 016</strong> (violencia contra la mujer) o escribir un correo a <strong>016-online@igualdad.gob.es</strong>. No hace falta dar tu nombre real para que te orienten.</p>
+    <div class="nota-alerta">⚠️ Los números de tres cifras (112, 016, 061) son gratis aunque no tengas saldo.</div>
+  </div>
+  <p class="sello">🏠 Resuelto aquí, sin coste.</p>
+</section>
+
+<!-- ============ NECESITO AYUDA ============ -->
+<section id="v-necesito" class="vista">
+  <div class="barra">
+    <button class="btn-volver" onclick="ir('v-inicio')">← Volver</button>
+    <h2>🍞 Necesito ayuda</h2>
+    <button class="btn-escuchar" onclick="escuchar('v-necesito')">🔊 Escuchar</button>
+  </div>
+
+  <details open><summary>No tengo qué comer</summary><div class="detalle-cuerpo">
+    <ul>
+      <li><strong>Servicios Sociales de tu ayuntamiento.</strong> Es la puerta principal. Ve o llama y di: «Necesito una cita con el trabajador social». Es gratis y es un derecho, no un favor.</li>
+      <li><strong>Banco de Alimentos.</strong> Reparte comida a través de comedores y asociaciones. No entregan directamente: te deriva Servicios Sociales, Cáritas o Cruz Roja.</li>
+      <li><strong>Cáritas:</strong> busca la parroquia más cercana. Atienden a cualquiera, sin importar religión ni papeles.</li>
+      <li><strong>Cruz Roja:</strong> 900 10 79 79. Comida, higiene y apoyo.</li>
+      <li><strong>Comedores sociales:</strong> pregunta en el ayuntamiento por el comedor social de tu barrio.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>No tengo dónde dormir</summary><div class="detalle-cuerpo">
+    <ul>
+      <li><strong>Llama al 012</strong> (o al teléfono de tu comunidad) y pregunta por el <strong>albergue municipal</strong> más cercano.</li>
+      <li><strong>Servicios Sociales</strong> del ayuntamiento: tienen la obligación de informarte de los recursos de emergencia.</li>
+      <li>Si eres mujer y huyes de violencia: <strong>016</strong>. Hay pisos de acogida.</li>
+      <li>Si tienes menores a tu cargo, dilo siempre primero: <strong>los menores tienen prioridad</strong> en todos los recursos.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>Me han cortado la luz o no puedo pagarla</summary><div class="detalle-cuerpo">
+    <ul>
+      <li>Pide el <strong>Bono Social Eléctrico</strong>: descuento del 25% al 65% en la factura. Se pide en tu comercializadora de referencia (Iberdrola, Endesa, Naturgy...). Con el Ingreso Mínimo Vital o pensión mínima suele bastar.</li>
+      <li><strong>Si hay menores o dependientes en casa, no pueden cortarte la luz</strong> mientras Servicios Sociales confirman tu situación. Pide a Servicios Sociales que lo comuniquen a la eléctrica.</li>
+      <li>Lo mismo con el <strong>agua</strong>: muchos ayuntamientos prohíben el corte a familias vulnerables. Reclama en Servicios Sociales.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>Necesito medicinas y no puedo pagarlas</summary><div class="detalle-cuerpo">
+    <ul>
+      <li>Ve al <strong>centro de salud</strong>: la tarjeta sanitaria es gratuita y con ella los medicamentos cuestan muy poco (y nada en muchos casos).</li>
+      <li><strong>Sin tarjeta ni papeles también te atienden</strong>: urgencias, embarazo, menores y enfermedades graves están cubiertos por ley.</li>
+      <li>Cáritas y Cruz Roja a veces ayudan con medicamentos concretos: pregunta.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>Necesito ropa, higiene o cosas para el bebé</summary><div class="detalle-cuerpo">
+    <ul>
+      <li>Cáritas parroquial y parroquias: ropa gratis.</li>
+      <li>Cruz Roja: kits de higiene y ayuda para bebés.</li>
+      <li>Bancos de alimentos infantiles («bancos de pañales») en muchas ciudades: pregunta en Servicios Sociales.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>Me van a echar de casa (desahucio)</summary><div class="detalle-cuerpo">
+    <ul>
+      <li><strong>No esperes al último día.</strong> Ve a Servicios Sociales y pide el informe de vulnerabilidad: puede parar el desahucio.</li>
+      <li>Pide <strong>abogado de oficio gratis</strong> en el Colegio de Abogados de tu ciudad (justicia gratuita). Lleva cualquier papel que tengas.</li>
+      <li>Plataforma de Afectados por la Hipoteca (PAH): asambleas semanales gratuitas en muchas ciudades. Han parado miles de desahucios.</li>
+    </ul>
+  </div></details>
+  <p class="sello">🏠 Resuelto aquí, sin coste.</p>
+</section>
+
+<!-- ============ DERECHOS Y AYUDAS ============ -->
+<section id="v-derechos" class="vista">
+  <div class="barra">
+    <button class="btn-volver" onclick="ir('v-inicio')">← Volver</button>
+    <h2>📋 Ayudas y derechos</h2>
+    <button class="btn-escuchar" onclick="escuchar('v-derechos')">🔊 Escuchar</button>
+  </div>
+
+  <details open><summary>💶 Ingreso Mínimo Vital (IMV)</summary><div class="detalle-cuerpo">
+    <p>Una paga mensual del Estado para quien no llega a fin de mes. <strong>Es un derecho, no caridad.</strong></p>
+    <ul>
+      <li>Cantidad: depende de cuántos sois en casa y de lo que ganáis. La Seguridad Social lo calcula.</li>
+      <li>Se pide: en <strong>segsocial.es</strong>, llamando al <strong>900 20 22 22</strong>, o pidiendo cita en la Seguridad Social.</li>
+      <li>Si no tienes ordenador, el trabajador social de tu ayuntamiento te ayuda a pedirlo. Es su trabajo.</li>
+      <li>Tarda en contestar. Guarda el justificante de la solicitud.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>🏠 Empadronamiento (incluso sin casa)</summary><div class="detalle-cuerpo">
+    <p>Empadronarse es gratis y <strong>es la llave de casi todas las ayudas</strong>.</p>
+    <ul>
+      <li>Se hace en el ayuntamiento, con cita. Lleva tu documento de identidad.</li>
+      <li><strong>Sin vivienda fija también puedes:</strong> puedes empadronarte en un albergue, en casa de un conocido, o «en domicilio ficticio» (la calle del ayuntamiento). Es tu derecho por ley.</li>
+      <li>Si no tienes DNI, empieza por eso: en comisaría, con ayuda de Servicios Sociales si hace falta.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>🩺 Tarjeta sanitaria</summary><div class="detalle-cuerpo">
+    <ul>
+      <li>La pides en tu <strong>centro de salud</strong> con el empadronamiento y tu documento. Es gratis.</li>
+      <li>Con ella: médico, enfermera y medicamentos casi gratis.</li>
+      <li><strong>Sin papeles:</strong> urgencias, embarazo, parto y menores de 18 años se atienden siempre. Lo dice la ley.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>🔑 Ayuda al alquiler</summary><div class="detalle-cuerpo">
+    <ul>
+      <li>Cada comunidad tiene <strong>ayudas al alquiler</strong> para familias con pocos ingresos. Se piden en la consejería de vivienda o te las gestiona el trabajador social.</li>
+      <li>Si te deben meses o hay orden de desahucio, pide la <strong>ayuda de emergencia habitacional</strong> en Servicios Sociales.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>⚖️ Abogado gratis (justicia gratuita)</summary><div class="detalle-cuerpo">
+    <ul>
+      <li>Si ganas poco, tienes derecho a <strong>abogado de oficio gratis</strong>: desahucios, divorcios, deudas, extranjería, delitos.</li>
+      <li>Se pide en el <strong>Colegio de Abogados</strong> de tu ciudad o en el juzgado. Lleva nóminas o justificante de ingresos si tienes.</li>
+      <li>Nadie puede cobrarte por informarte de este derecho.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>🌍 Sin papeles o pidiendo asilo</summary><div class="detalle-cuerpo">
+    <ul>
+      <li><strong>CEAR</strong> (Comisión Española de Ayuda al Refugiado): 91 598 46 35. Abogados gratis para asilo.</li>
+      <li><strong>Cruz Roja y Cáritas</strong> tienen programas de migrantes: comida, abogado, clases de español.</li>
+      <li>Puedes empadronarte y atenderte en el médico <strong>aunque no tengas papeles</strong>.</li>
+      <li>Nunca pagues a quien prometa papeles por dinero: es estafa.</li>
+    </ul>
+  </div></details>
+
+  <details><summary>👩‍👧 Si tienes hijos</summary><div class="detalle-cuerpo">
+    <ul>
+      <li><strong>Ayuda por hijo a cargo</strong> de la Seguridad Social (100 €/mes por hijo si cobras IMV o tienes pocos ingresos).</li>
+      <li><strong>Becas de comedor y de libros</strong>: se piden al empezar el curso en el colegio. Pregunta en secretaría, es gratis.</li>
+      <li>Cheque bebé y deducciones: pregunta en Hacienda o al trabajador social.</li>
+    </ul>
+  </div></details>
+
+  <div class="tarjeta">
+    <h3>📌 La regla de oro</h3>
+    <p>Cuando no sepas a dónde ir: <strong>Servicios Sociales de tu ayuntamiento</strong>. Pide «cita con el trabajador social». Es gratis, es tu derecho, y su trabajo es orientarte hacia todo lo demás.</p>
+  </div>
+  <p class="sello">🏠 Resuelto aquí, sin coste.</p>
+</section>
+
+<!-- ============ DINERO ============ -->
+<section id="v-dinero" class="vista">
+  <div class="barra">
+    <button class="btn-volver" onclick="ir('v-inicio')">← Volver</button>
+    <h2>💶 Mi dinero</h2>
+    <button class="btn-escuchar" onclick="escuchar('v-dinero')">🔊 Escuchar</button>
+  </div>
+  <div class="tarjeta">
+    <h3>Este mes</h3>
+    <p>Entra: <span class="total ok" id="d-entra">0 €</span></p>
+    <p>Sale: <span class="total mal" id="d-sale">0 €</span></p>
+    <p>Me queda: <span class="total" id="d-queda">0 €</span></p>
+  </div>
+  <div class="tarjeta">
+    <h3>Apuntar un movimiento</h3>
+    <label for="d-concepto">¿Qué es?</label>
+    <input type="text" id="d-concepto" placeholder="Ej.: compra del mercado" maxlength="80">
+    <label for="d-cantidad">¿Cuánto? (en euros)</label>
+    <input type="number" id="d-cantidad" inputmode="decimal" min="0" step="0.01" placeholder="0,00">
+    <label for="d-tipo">Tipo</label>
+    <select id="d-tipo">
+      <option value="sale">💸 Sale (un gasto)</option>
+      <option value="entra">💰 Entra (un ingreso)</option>
+    </select>
+    <button class="btn" onclick="apuntarMovimiento()">Apuntar</button>
+  </div>
+  <div class="tarjeta">
+    <h3>Apuntes</h3>
+    <div id="d-lista"></div>
+    <button class="btn sec" onclick="borrarMes()">Vaciar todo el mes</button>
+  </div>
+  <p class="sello">🏠 Todo se guarda solo en este aparato. Nadie más lo ve.</p>
+</section>
+
+<!-- ============ SALUD ============ -->
+<section id="v-salud" class="vista">
+  <div class="barra">
+    <button class="btn-volver" onclick="ir('v-inicio')">← Volver</button>
+    <h2>🩹 Salud</h2>
+    <button class="btn-escuchar" onclick="escuchar('v-salud')">🔊 Escuchar</button>
+  </div>
+  <div class="tarjeta">
+    <h3>Regla número uno</h3>
+    <p><strong>Sin tarjeta sanitaria también te atienden</strong> en urgencias, embarazo, parto y si eres menor de 18. Nunca dejes de ir al médico por miedo a pagar.</p>
+  </div>
+  <details><summary>🔥 Quemadura</summary><div class="detalle-cuerpo"><ul>
+    <li>Agua fría del grifo 10 minutos. Ni hielo, ni pasta de dientes, ni aceite.</li>
+    <li>Cubre con un paño limpio y húmedo.</li>
+    <li>Si es grande, con ampollas, o en cara/manos de un niño: <strong>112</strong>.</li>
+  </ul></div></details>
+  <details><summary>🫁 Alguien se ahoga</summary><div class="detalle-cuerpo"><ul>
+    <li>Pide que tosa fuerte. La tos es la mejor solución.</li>
+    <li>Si no puede toser ni hablar: inclínalo hacia adelante y dale <strong>5 golpes secos entre los omoplatos</strong> con la base de la mano.</li>
+    <li>Si sigue: ponte detrás, puño sobre el ombligo, y <strong>5 apretones hacia adentro y arriba</strong>.</li>
+    <li>Llama al <strong>112</strong> cuanto antes. Ellos te guían por teléfono mientras vienen.</li>
+  </ul></div></details>
+  <details><summary>🩸 Herida que sangra mucho</summary><div class="detalle-cuerpo"><ul>
+    <li>Aprieta fuerte sobre la herida con un paño limpio o la mano. <strong>Apretar salva vidas.</strong></li>
+    <li>No quites el paño si se empapa: pon otro encima.</li>
+    <li>Levanta la zona por encima del corazón si puedes. Llama al <strong>112</strong>.</li>
+  </ul></div></details>
+  <details><summary>❤️ Alguien no responde y no respira</summary><div class="detalle-cuerpo"><ul>
+    <li>Llama al <strong>112</strong> y pon el manos libres: te dirán qué hacer paso a paso.</li>
+    <li>Compresiones en el centro del pecho: fuertes y rápidas (unas 100 por minuto, al ritmo de una canción alegre). No pares hasta que llegue ayuda.</li>
+  </ul></div></details>
+  <details><summary>🌡️ Fiebre en un bebé</summary><div class="detalle-cuerpo"><ul>
+    <li>Menor de 3 meses con fiebre: <strong>urgencias ya</strong>.</li>
+    <li>Mayores: líquidos, ropa ligera, y médico si no baja, está muy decaído o le cuesta respirar.</li>
+  </ul></div></details>
+  <details><summary>🧠 Me siento muy mal por dentro</summary><div class="detalle-cuerpo"><ul>
+    <li>Línea <strong>024</strong>: gratis, 24 h, te escuchan sin juzgar.</li>
+    <li>Teléfono de la Esperanza: <strong>717 003 717</strong>.</li>
+    <li>También puedes decirlo en el centro de salud: la salud mental es salud, y la atienden.</li>
+  </ul></div></details>
+  <div class="tarjeta"><p class="nota-alerta">⚠️ Esto es orientación básica, no sustituye a un médico. Ante la duda: <strong>112</strong>.</p></div>
+  <p class="sello">🏠 Resuelto aquí, sin coste.</p>
+</section>
+
+<!-- ============ TRABAJO Y CV ============ -->
+<section id="v-trabajo" class="vista">
+  <div class="barra">
+    <button class="btn-volver" onclick="ir('v-inicio')">← Volver</button>
+    <h2>💼 Trabajo y CV</h2>
+    <button class="btn-escuchar" onclick="escuchar('v-trabajo')">🔊 Escuchar</button>
+  </div>
+  <div class="tarjeta">
+    <h3>Apuntarse al paro (SEPE)</h3>
+    <ul>
+      <li>Pide cita en <strong>sepe.es</strong> o llama al <strong>900 81 24 00</strong>.</li>
+      <li>Apuntarte es gratis y te da acceso a cursos, ofertas y, si has cotizado, a la prestación.</li>
+      <li>Si no sabes usar internet, en la oficina del SEPE te lo hacen. Es su trabajo.</li>
+    </ul>
+  </div>
+  <div class="tarjeta">
+    <h3>Haz tu currículum aquí</h3>
+    <p style="font-size:.88rem;color:var(--suave);">Rellena lo que puedas. Al final tienes el texto listo para copiar y enseñar. Se queda guardado en este aparato.</p>
+    <label for="cv-nombre">Tu nombre</label>
+    <input type="text" id="cv-nombre" placeholder="Nombre y apellidos">
+    <label for="cv-tel">Teléfono</label>
+    <input type="tel" id="cv-tel" placeholder="600 000 000">
+    <label for="cv-ciudad">Ciudad</label>
+    <input type="text" id="cv-ciudad" placeholder="Tu ciudad">
+    <label for="cv-empleos">Trabajos que has tenido (uno por línea, con años si los sabes)</label>
+    <textarea id="cv-empleos" placeholder="Ej.: Camarero, Bar El Sol, 2019-2023"></textarea>
+    <label for="cv-estudios">Estudios (si tienes)</label>
+    <textarea id="cv-estudios" placeholder="Ej.: ESO. Curso de manipulador de alimentos, 2022"></textarea>
+    <label for="cv-habilidades">Qué se te da bien</label>
+    <textarea id="cv-habilidades" placeholder="Ej.: Cocinar, trato con la gente, puntual, carnet de conducir B"></textarea>
+    <button class="btn" onclick="generarCV()">Crear mi currículum</button>
+    <div id="salida-cv" style="display:none;"></div>
+    <div class="fila" id="cv-botones" style="display:none;">
+      <button class="btn" onclick="copiarCV()">📋 Copiar el texto</button>
+      <button class="btn sec" onclick="window.print()">🖨️ Imprimir</button>
+    </div>
+  </div>
+  <div class="tarjeta">
+    <h3>Tus derechos si trabajas</h3>
+    <ul>
+      <li>El salario mínimo es por ley. Trabajar sin contrato no es normal: puedes reclamar.</li>
+      <li>Inspección de Trabajo: <strong>901 25 77 13</strong>. Gratis y pueden ser anónimas las quejas.</li>
+      <li>Si no te pagan, el abogado de oficio es gratis (mira «Ayudas y derechos»).</li>
+    </ul>
+  </div>
+  <p class="sello">🏠 Resuelto aquí, sin coste.</p>
+</section>
+
+<!-- ============ MIS COSAS ============ -->
+<section id="v-miscosas" class="vista">
+  <div class="barra">
+    <button class="btn-volver" onclick="ir('v-inicio')">← Volver</button>
+    <h2>🗒️ Mis cosas</h2>
+  </div>
+  <div class="tarjeta">
+    <h3>Teléfonos importantes para ti</h3>
+    <p style="font-size:.88rem;color:var(--suave);">Ej.: tu trabajadora social, el cole de los niños, tu hermana.</p>
+    <label for="mc-nombre">Nombre</label>
+    <input type="text" id="mc-nombre" placeholder="Ej.: Ana, trabajadora social">
+    <label for="mc-tel">Teléfono</label>
+    <input type="tel" id="mc-tel" placeholder="Ej.: 910 000 000">
+    <button class="btn" onclick="apuntarContacto()">Guardar</button>
+    <div id="mc-lista"></div>
+  </div>
+  <div class="tarjeta">
+    <h3>Notas</h3>
+    <label for="mc-nota">Escribe lo que no quieras olvidar</label>
+    <textarea id="mc-nota" placeholder="Ej.: Cita en Servicios Sociales el martes a las 10, llevar DNI y volante"></textarea>
+    <button class="btn" onclick="apuntarNota()">Guardar nota</button>
+    <div id="mc-notas"></div>
+  </div>
+  <p class="sello">🏠 Todo se queda en este aparato.</p>
+</section>
+
+<!-- ============ AJUSTES ============ -->
+<section id="v-ajustes" class="vista">
+  <div class="barra">
+    <button class="btn-volver" onclick="ir('v-inicio')">← Volver</button>
+    <h2>⚙️ Ajustes</h2>
+  </div>
+  <div class="tarjeta">
+    <h3>Ver mejor</h3>
+    <div class="fila">
+      <button class="btn sec" onclick="tamano(0.9)">A−</button>
+      <button class="btn sec" onclick="tamano(1)">A</button>
+      <button class="btn sec" onclick="tamano(1.15)">A+</button>
+      <button class="btn sec" onclick="tamano(1.35)">A++</button>
+    </div>
+    <br>
+    <button class="btn sec" onclick="contraste()">◐ Alto contraste</button>
+  </div>
+  <div class="tarjeta">
+    <h3>Copia de seguridad</h3>
+    <p style="font-size:.9rem;">El navegador a veces borra los datos. Guarda una copia en un archivo que tú controlas.</p>
+    <div class="fila">
+      <button class="btn" onclick="exportar()">💾 Guardar copia</button>
+      <button class="btn sec" onclick="document.getElementById('archivo-importar').click()">📂 Recuperar copia</button>
+    </div>
+    <input type="file" id="archivo-importar" accept=".json" style="display:none" onchange="importar(event)">
+  </div>
+  <div class="tarjeta">
+    <h3>Borrar todo</h3>
+    <p style="font-size:.9rem;">Borra tus apuntes de dinero, contactos y notas de este aparato. No se puede deshacer.</p>
+    <button class="btn sec" style="border-color:var(--peligro);color:var(--peligro);" onclick="borrarTodo()">🗑️ Borrar mis datos</button>
+  </div>
+  <p class="sello">🏠 Resuelto aquí, sin coste.</p>
+</section>
+
+</main>
+<footer>Asistente Solidario · licencia AGPL · hecho para regalar, no para vender</footer>
+
+<script>
+/* ============ Datos: solo en este aparato (localStorage) ============ */
+const LS = {
+  leer(clave, defecto){
+    try{ const v = localStorage.getItem('as_' + clave); return v ? JSON.parse(v) : defecto; }
+    catch(e){ return defecto; }
+  },
+  escribir(clave, valor){ localStorage.setItem('as_' + clave, JSON.stringify(valor)); }
+};
+
+/* ============ Navegación ============ */
+function ir(id){
+  document.querySelectorAll('.vista').forEach(v => v.classList.remove('activa'));
+  document.getElementById(id).classList.add('activa');
+  window.scrollTo(0,0);
+  speechSynthesis.cancel();
+  if(id==='v-dinero') pintarDinero();
+  if(id==='v-miscosas'){ pintarContactos(); pintarNotas(); }
+}
+
+/* ============ Voz (gratis, del propio aparato) ============ */
+function escuchar(id){
+  if(!('speechSynthesis' in window)){ alert('Este aparato no tiene voz, pero puedes leerlo todo igual.'); return; }
+  speechSynthesis.cancel();
+  const texto = document.getElementById(id).innerText;
+  const u = new SpeechSynthesisUtterance(texto);
+  u.lang = 'es-ES'; u.rate = 0.95;
+  speechSynthesis.speak(u);
+}
+
+/* ============ Dinero: SIEMPRE en céntimos enteros, nunca decimales flotantes ============ */
+function aCentimos(txt){
+  const limpio = String(txt).replace(',', '.').trim();
+  const n = Number(limpio);
+  if(!isFinite(n) || n < 0) return null;
+  return Math.round(n * 100); // entero de céntimos
+}
+function aEuros(c){ return (c/100).toLocaleString('es-ES', {minimumFractionDigits:2, maximumFractionDigits:2}) + ' €'; }
+
+function apuntarMovimiento(){
+  const concepto = document.getElementById('d-concepto').value.trim();
+  const centimos = aCentimos(document.getElementById('d-cantidad').value);
+  const tipo = document.getElementById('d-tipo').value;
+  if(!concepto){ alert('Escribe qué es.'); return; }
+  if(centimos === null || centimos === 0){ alert('Escribe una cantidad en euros, por ejemplo 12,50.'); return; }
+  const lista = LS.leer('movimientos', []);
+  lista.unshift({c: concepto, n: centimos, t: tipo, f: new Date().toLocaleDateString('es-ES')});
+  LS.escribir('movimientos', lista);
+  document.getElementById('d-concepto').value = '';
+  document.getElementById('d-cantidad').value = '';
+  pintarDinero();
+}
+function pintarDinero(){
+  const lista = LS.leer('movimientos', []);
+  let entra = 0, sale = 0;
+  lista.forEach(m => { if(m.t === 'entra') entra += m.n; else sale += m.n; });
+  document.getElementById('d-entra').textContent = aEuros(entra);
+  document.getElementById('d-sale').textContent = aEuros(sale);
+  const queda = entra - sale;
+  const el = document.getElementById('d-queda');
+  el.textContent = aEuros(queda);
+  el.className = 'total ' + (queda >= 0 ? 'ok' : 'mal');
+  const caja = document.getElementById('d-lista');
+  if(!lista.length){ caja.innerHTML = '<p class="vacio">Aún no hay apuntes.</p>'; return; }
+  caja.innerHTML = lista.map((m,i) =>
+    `<div class="lista-item"><span>${m.t==='entra'?'💰':'💸'} ${m.c}<br><small style="color:var(--suave)">${m.f}</small></span>
+     <span><strong class="${m.t==='entra'?'ok':'mal'}">${m.t==='entra'?'+':'−'}${aEuros(m.n)}</strong>
+     <button class="btn-borrar" onclick="borrarMovimiento(${i})">✕</button></span></div>`).join('');
+}
+function borrarMovimiento(i){
+  const lista = LS.leer('movimientos', []);
+  lista.splice(i,1); LS.escribir('movimientos', lista); pintarDinero();
+}
+function borrarMes(){
+  if(confirm('¿Vaciar todos los apuntes de dinero?')){ LS.escribir('movimientos', []); pintarDinero(); }
+}
+
+/* ============ CV ============ */
+const CAMPOS_CV = ['cv-nombre','cv-tel','cv-ciudad','cv-empleos','cv-estudios','cv-habilidades'];
+function generarCV(){
+  const v = id => document.getElementById(id).value.trim();
+  const datos = {};
+  CAMPOS_CV.forEach(c => datos[c] = v(c));
+  LS.escribir('cv', datos); // se guarda solo aquí
+  if(!datos['cv-nombre']){ alert('Escribe al menos tu nombre.'); return; }
+  const lineas = ['CURRÍCULUM VITAE', ''];
+  lineas.push(datos['cv-nombre']);
+  if(datos['cv-tel']) lineas.push('Teléfono: ' + datos['cv-tel']);
+  if(datos['cv-ciudad']) lineas.push('Ciudad: ' + datos['cv-ciudad']);
+  if(datos['cv-empleos']){ lineas.push('', 'EXPERIENCIA', ...datos['cv-empleos'].split('\n').filter(x=>x.trim()).map(x=>'• ' + x.trim())); }
+  if(datos['cv-estudios']){ lineas.push('', 'ESTUDIOS', ...datos['cv-estudios'].split('\n').filter(x=>x.trim()).map(x=>'• ' + x.trim())); }
+  if(datos['cv-habilidades']){ lineas.push('', 'QUÉ SÉ HACER', ...datos['cv-habilidades'].split('\n').filter(x=>x.trim()).map(x=>'• ' + x.trim())); }
+  const salida = document.getElementById('salida-cv');
+  salida.textContent = lineas.join('\n');
+  salida.style.display = 'block';
+  document.getElementById('cv-botones').style.display = 'flex';
+  salida.scrollIntoView({behavior:'smooth'});
+}
+function copiarCV(){
+  const txt = document.getElementById('salida-cv').textContent;
+  if(navigator.clipboard){ navigator.clipboard.writeText(txt).then(()=>alert('Copiado. Ya puedes pegarlo donde quieras.')); }
+  else { const r = document.createRange(); r.selectNodeContents(document.getElementById('salida-cv')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy'); alert('Copiado.'); }
+}
+/* ============ Mis cosas ============ */
+function apuntarContacto(){
+  const n = document.getElementById('mc-nombre').value.trim();
+  const t = document.getElementById('mc-tel').value.trim();
+  if(!n || !t){ alert('Escribe nombre y teléfono.'); return; }
+  const lista = LS.leer('contactos', []);
+  lista.unshift({n, t});
+  LS.escribir('contactos', lista);
+  document.getElementById('mc-nombre').value = '';
+  document.getElementById('mc-tel').value = '';
+  pintarContactos();
+}
+function pintarContactos(){
+  const lista = LS.leer('contactos', []);
+  const caja = document.getElementById('mc-lista');
+  if(!lista.length){ caja.innerHTML = '<p class="vacio">Aún no hay teléfonos guardados.</p>'; return; }
+  caja.innerHTML = lista.map((c,i) =>
+    `<div class="lista-item"><a href="tel:${c.t.replace(/\s/g,'')}" style="color:inherit;text-decoration:none;flex:1">📞 <strong>${c.n}</strong><br><small style="color:var(--suave)">${c.t}</small></a>
+     <button class="btn-borrar" onclick="borrarContacto(${i})">✕</button></div>`).join('');
+}
+function borrarContacto(i){ const l = LS.leer('contactos',[]); l.splice(i,1); LS.escribir('contactos',l); pintarContactos(); }
+
+function apuntarNota(){
+  const txt = document.getElementById('mc-nota').value.trim();
+  if(!txt){ alert('Escribe la nota primero.'); return; }
+  const lista = LS.leer('notas', []);
+  lista.unshift({t: txt, f: new Date().toLocaleDateString('es-ES')});
+  LS.escribir('notas', lista);
+  document.getElementById('mc-nota').value = '';
+  pintarNotas();
+}
+function pintarNotas(){
+  const lista = LS.leer('notas', []);
+  const caja = document.getElementById('mc-notas');
+  if(!lista.length){ caja.innerHTML = '<p class="vacio">Aún no hay notas.</p>'; return; }
+  caja.innerHTML = lista.map((n,i) =>
+    `<div class="lista-item"><span style="white-space:pre-wrap;flex:1">${n.t}<br><small style="color:var(--suave)">${n.f}</small></span>
+     <button class="btn-borrar" onclick="borrarNota(${i})">✕</button></div>`).join('');
+}
+function borrarNota(i){ const l = LS.leer('notas',[]); l.splice(i,1); LS.escribir('notas',l); pintarNotas(); }
+
+/* ============ Ajustes ============ */
+function tamano(t){ document.documentElement.style.setProperty('--tamano', t); LS.escribir('tamano', t); }
+function contraste(){ document.body.classList.toggle('contraste'); LS.escribir('contraste', document.body.classList.contains('contraste')); }
+
+function exportar(){
+  const datos = {
+    movimientos: LS.leer('movimientos', []),
+    contactos: LS.leer('contactos', []),
+    notas: LS.leer('notas', []),
+    cv: LS.leer('cv', {})
+  };
+  const blob = new Blob([JSON.stringify(datos, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'mi-copia-asistente.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function importar(ev){
+  const f = ev.target.files[0];
+  if(!f) return;
+  const lector = new FileReader();
+  lector.onload = () => {
+    try{
+      const d = JSON.parse(lector.result);
+      if(d.movimientos) LS.escribir('movimientos', d.movimientos);
+      if(d.contactos) LS.escribir('contactos', d.contactos);
+      if(d.notas) LS.escribir('notas', d.notas);
+      if(d.cv) LS.escribir('cv', d.cv);
+      alert('Copia recuperada. Todo está como antes.');
+      pintarDinero(); pintarContactos(); pintarNotas();
+    }catch(e){ alert('Ese archivo no es una copia válida.'); }
+  };
+  lector.readAsText(f);
+  ev.target.value = '';
+}
+function borrarTodo(){
+  if(confirm('¿Seguro? Se borran tus apuntes de dinero, contactos, notas y CV de este aparato.')){
+    ['movimientos','contactos','notas','cv'].forEach(k => localStorage.removeItem('as_' + k));
+    alert('Borrado. Este aparato ya no guarda nada tuyo.');
+    ir('v-inicio');
+  }
+}
+
+/* ============ Arranque ============ */
+(function(){
+  const t = LS.leer('tamano', 1);
+  document.documentElement.style.setProperty('--tamano', t);
+  if(LS.leer('contraste', false)) document.body.classList.add('contraste');
+  const cv = LS.leer('cv', null);
+  if(cv) CAMPOS_CV.forEach(c => { if(cv[c]) document.getElementById(c).value = cv[c]; });
+})();
+</script>
+<script src="/apps/mando.js"></script>
+</body>
+</html>

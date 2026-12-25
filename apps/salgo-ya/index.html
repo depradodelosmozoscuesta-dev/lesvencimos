@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob: https://nominatim.openstreetmap.org https://router.project-osrm.org; object-src 'none'; base-uri 'self'">
+<link rel="icon" href="/brand/favicon/favicon.svg" type="image/svg+xml">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Salgo Ya — para los que siempre llegan tarde</title>
+<style>
+  :root{
+    --bg:#14110d; --bg2:#1c1611; --card:#211a13; --cardhi:#2a2118;
+    --ink:#f4ece0; --muted:#a99b86; --faint:#6f6453;
+    --accent:#ff7a3d; --gold:#f5c451; --good:#5ad19a; --bad:#ff5d6b;
+    --line:rgba(244,236,224,.09);
+    --shadow:0 18px 50px -20px rgba(0,0,0,.7);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%}
+  body{
+    font-family:'Hanken Grotesk',sans-serif;
+    background:
+      radial-gradient(120% 80% at 80% -10%, rgba(255,122,61,.16), transparent 55%),
+      radial-gradient(90% 60% at -10% 110%, rgba(245,196,81,.10), transparent 55%),
+      var(--bg);
+    color:var(--ink); min-height:100%;
+    -webkit-font-smoothing:antialiased;
+  }
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;opacity:.4;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .app{max-width:480px;margin:0 auto;padding:20px 18px 110px;position:relative}
+
+  /* Header */
+  header{display:flex;align-items:baseline;justify-content:space-between;margin:6px 2px 22px}
+  .brand{font-family:'Fraunces',serif;font-weight:600;font-size:30px;letter-spacing:-.5px;line-height:1}
+  .brand em{font-style:italic;color:var(--accent)}
+  .tag{font-size:12.5px;color:var(--muted);text-align:right;max-width:140px;line-height:1.3}
+
+  /* Cards & layout */
+  .card{background:linear-gradient(180deg,var(--cardhi),var(--card));border:1px solid var(--line);
+    border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:var(--shadow);
+    animation:rise .5s cubic-bezier(.2,.7,.2,1) both}
+  .card:nth-child(2){animation-delay:.05s}.card:nth-child(3){animation-delay:.1s}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .label{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--faint);font-weight:600;margin-bottom:8px}
+
+  /* Inputs */
+  .field{margin-bottom:14px}
+  .field:last-child{margin-bottom:0}
+  input,select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:13px;
+    color:var(--ink);font:inherit;font-size:16px;padding:13px 14px;outline:none;transition:border-color .2s}
+  input:focus,select:focus{border-color:var(--accent)}
+  input[type=time]::-webkit-calendar-picker-indicator{filter:invert(.7)}
+  .row{display:flex;gap:10px}
+  .row>*{flex:1}
+  .hint{font-size:12px;color:var(--gold);margin-top:5px;display:flex;align-items:center;gap:5px}
+  .hint button{background:none;border:none;color:var(--accent);text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;padding:0}
+
+  /* Tasks */
+  .task{display:flex;gap:9px;align-items:center;margin-bottom:9px}
+  .task input.name{flex:2.4}.task input.min{flex:1;text-align:center}
+  .task .del{flex:0 0 38px;background:var(--bg2);border:1px solid var(--line);border-radius:11px;color:var(--bad);
+    font-size:18px;cursor:pointer;height:48px}
+  .addtask{width:100%;background:none;border:1.5px dashed var(--line);border-radius:13px;color:var(--muted);
+    padding:12px;font:inherit;font-weight:600;cursor:pointer;transition:.2s}
+  .addtask:active{border-color:var(--accent);color:var(--accent)}
+
+  /* Buttons */
+  .btn{width:100%;border:none;border-radius:15px;font:inherit;font-weight:700;font-size:16px;padding:16px;
+    cursor:pointer;transition:transform .08s, filter .2s}
+  .btn:active{transform:scale(.98)}
+  .btn-primary{background:linear-gradient(120deg,var(--accent),var(--gold));color:#1a1206}
+  .btn-ghost{background:var(--bg2);border:1px solid var(--line);color:var(--ink)}
+  .btn-good{background:linear-gradient(120deg,var(--good),#8ce0b6);color:#06291a}
+  .btn-row{display:flex;gap:10px}.btn-row .btn{margin:0}
+
+  /* Result */
+  .result{text-align:center;padding:8px 4px 4px}
+  .result .when{font-family:'Fraunces',serif;font-size:13px;color:var(--muted);letter-spacing:.5px}
+  .result .big{font-family:'Space Mono',monospace;font-size:54px;font-weight:700;line-height:1;margin:6px 0 2px;
+    color:var(--accent);letter-spacing:-1px}
+  .result .sub{font-size:13.5px;color:var(--muted)}
+  .breakdown{display:flex;justify-content:space-between;gap:6px;margin-top:16px;border-top:1px solid var(--line);padding-top:14px}
+  .breakdown div{text-align:center;flex:1}
+  .breakdown .v{font-family:'Space Mono',monospace;font-size:19px;font-weight:700}
+  .breakdown .k{font-size:10.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.5px;margin-top:3px}
+  .warn{background:rgba(255,93,107,.12);border:1px solid rgba(255,93,107,.3);color:#ffb3ba;
+    border-radius:13px;padding:11px 13px;font-size:13.5px;margin-top:14px;line-height:1.4}
+
+  /* Live mode */
+  .ring-wrap{display:flex;flex-direction:column;align-items:center;padding:6px 0 2px}
+  svg.ring{transform:rotate(-90deg)}
+  .ring-bg{fill:none;stroke:var(--line);stroke-width:11}
+  .ring-fg{fill:none;stroke:var(--accent);stroke-width:11;stroke-linecap:round;transition:stroke-dashoffset .9s linear, stroke .9s}
+  .ring-center{position:absolute;text-align:center}
+  .ring-time{font-family:'Space Mono',monospace;font-size:40px;font-weight:700;letter-spacing:-1px;line-height:1}
+  .ring-cap{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--faint);font-weight:600;margin-top:6px}
+  .phase-tag{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.5px;padding:5px 12px;border-radius:99px;
+    background:var(--bg2);border:1px solid var(--line);color:var(--gold);margin-bottom:4px}
+
+  .ltask{display:flex;align-items:center;gap:11px;padding:12px 4px;border-bottom:1px solid var(--line)}
+  .ltask:last-child{border-bottom:none}
+  .ltask .nm{flex:1}
+  .ltask .nm b{display:block;font-size:15px}
+  .ltask .nm small{color:var(--muted);font-size:12px}
+  .ltask .live-min{font-family:'Space Mono',monospace;font-weight:700;color:var(--accent);min-width:54px;text-align:right}
+  .ltask.done{opacity:.55}
+  .ltask.done .nm b{text-decoration:line-through}
+  .chip{border:none;border-radius:11px;padding:9px 13px;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+  .chip-start{background:var(--bg2);border:1px solid var(--accent);color:var(--accent)}
+  .chip-stop{background:var(--accent);color:#1a1206}
+  .chip-done{background:var(--bg2);border:1px solid var(--line);color:var(--good)}
+
+  .gpsbar{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-top:10px}
+  .dot{width:8px;height:8px;border-radius:99px;background:var(--faint)}
+  .dot.on{background:var(--good);box-shadow:0 0 0 4px rgba(90,209,154,.18)}
+
+  /* History */
+  .trip{display:flex;align-items:center;gap:12px;padding:13px 4px;border-bottom:1px solid var(--line)}
+  .trip:last-child{border-bottom:none}
+  .trip .badge{font-family:'Space Mono',monospace;font-weight:700;font-size:13px;padding:6px 9px;border-radius:10px;min-width:62px;text-align:center}
+  .b-early{background:rgba(90,209,154,.15);color:var(--good)}
+  .b-ontime{background:rgba(245,196,81,.15);color:var(--gold)}
+  .b-late{background:rgba(255,93,107,.15);color:var(--bad)}
+  .trip .info{flex:1}.trip .info b{font-size:14.5px}.trip .info small{display:block;color:var(--muted);font-size:12px}
+  .empty{text-align:center;color:var(--faint);padding:30px 10px;font-size:14px}
+  .stat-row{display:flex;gap:10px;margin-bottom:14px}
+  .stat{flex:1;text-align:center;background:var(--bg2);border:1px solid var(--line);border-radius:15px;padding:14px 8px}
+  .stat .v{font-family:'Space Mono',monospace;font-size:24px;font-weight:700;color:var(--accent)}
+  .stat .k{font-size:10.5px;color:var(--faint);text-transform:uppercase;letter-spacing:.5px;margin-top:3px}
+
+  /* Nav */
+  nav{position:fixed;bottom:0;left:0;right:0;background:rgba(20,17,13,.9);backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);display:flex;max-width:480px;margin:0 auto;z-index:9}
+  nav button{flex:1;background:none;border:none;color:var(--faint);font:inherit;font-size:11px;font-weight:600;
+    padding:11px 0 14px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;transition:color .2s}
+  nav button.active{color:var(--accent)}
+  nav button svg{width:22px;height:22px}
+  /* Origen + búsqueda + ruta */
+  .origin{display:flex;align-items:center;gap:9px;background:var(--bg2);border:1px solid var(--line);
+    border-radius:13px;padding:12px 14px;font-size:14px;line-height:1.3}
+  .linklike{margin-left:auto;background:none;border:none;color:var(--accent);font:inherit;font-size:13px;
+    text-decoration:underline;cursor:pointer;white-space:nowrap}
+  .suggest{position:absolute;top:100%;left:0;right:0;z-index:30;background:var(--card);border:1px solid var(--line);
+    border-radius:13px;margin-top:6px;overflow:hidden;box-shadow:var(--shadow)}
+  .suggest div{padding:11px 14px;font-size:14px;cursor:pointer;border-bottom:1px solid var(--line);line-height:1.3}
+  .suggest div:last-child{border-bottom:none}
+  .suggest div:active{background:var(--cardhi)}
+  .suggest small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+  .route{margin-top:14px;background:linear-gradient(120deg,rgba(255,122,61,.13),rgba(245,196,81,.05));
+    border:1px solid rgba(255,122,61,.28);border-radius:14px;padding:13px 16px}
+  .route-main{font-family:'Space Mono',monospace;font-size:24px;font-weight:700;color:var(--accent);line-height:1}
+  .route-sub{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .route-sub a{color:var(--accent)}
+  .spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);
+    border-radius:99px;animation:sp .7s linear infinite;vertical-align:-2px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .seg{display:flex;gap:6px;background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:4px;margin-top:14px}
+  .seg button{flex:1;min-width:0;background:none;border:none;color:var(--muted);font:inherit;font-weight:700;font-size:13px;
+    padding:11px 2px;border-radius:10px;cursor:pointer;transition:.15s;white-space:nowrap}
+  .seg button.active{background:linear-gradient(120deg,var(--accent),var(--gold));color:#1a1206}
+  .hide{display:none!important}
+</style>
+<style>
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:400;font-display:swap;src:url(/apps/fuentes/fraunces-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:italic;font-weight:400;font-display:swap;src:url(/apps/fuentes/fraunces-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:500;font-display:swap;src:url(/apps/fuentes/fraunces-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:italic;font-weight:500;font-display:swap;src:url(/apps/fuentes/fraunces-latin-500-italic.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:600;font-display:swap;src:url(/apps/fuentes/fraunces-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:italic;font-weight:600;font-display:swap;src:url(/apps/fuentes/fraunces-latin-600-italic.woff2) format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:400;font-display:swap;src:url(/apps/fuentes/hanken-grotesk-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:500;font-display:swap;src:url(/apps/fuentes/hanken-grotesk-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:600;font-display:swap;src:url(/apps/fuentes/hanken-grotesk-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Hanken Grotesk";font-style:normal;font-weight:700;font-display:swap;src:url(/apps/fuentes/hanken-grotesk-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Space Mono";font-style:normal;font-weight:400;font-display:swap;src:url(/apps/fuentes/space-mono-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Space Mono";font-style:normal;font-weight:700;font-display:swap;src:url(/apps/fuentes/space-mono-latin-700-normal.woff2) format("woff2")}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">Salgo <em>Ya</em> <span style="font-family:'Space Mono',monospace;font-size:11px;color:var(--gold);background:var(--bg2);border:1px solid var(--line);padding:3px 8px;border-radius:99px;vertical-align:6px;margin-left:4px;font-weight:700;letter-spacing:.5px">v3 · 4 modos</span></div>
+    <div class="tag">¿A qué hora tengo que salir de verdad?</div>
+  </header>
+
+  <!-- ===================== PLAN ===================== -->
+  <section id="view-plan">
+    <div class="card">
+      <div class="label">Desde dónde → A dónde</div>
+      <div class="field" style="position:relative">
+        <input id="origin" type="text" placeholder="Tu punto de partida" autocomplete="off">
+        <div class="suggest hide" id="suggestO"></div>
+        <div class="hint" style="margin-top:6px">
+          <span class="dot" id="locDot"></span>
+          <span id="originTxt">Detectando dónde estás…</span>
+          <button class="linklike" id="relocate" style="margin-left:auto">usar mi ubicación</button>
+        </div>
+      </div>
+
+      <div class="field" style="position:relative;margin-bottom:0">
+        <input id="dest" type="text" placeholder="¿A dónde vas? Calle, bar, sitio…" autocomplete="off">
+        <div class="suggest hide" id="suggest"></div>
+      </div>
+
+      <div class="seg" id="modeSeg">
+        <button data-mode="driving" class="active">🚗 Coche</button>
+        <button data-mode="cycling">🚴 Bici</button>
+        <button data-mode="foot">🚶 A pie</button>
+        <button data-mode="transit">🚌 Bus</button>
+      </div>
+
+      <div class="route hide" id="routeBox">
+        <div class="route-main"><span id="routeMin">–</span> min</div>
+        <div class="route-sub" id="routeSub"></div>
+      </div>
+
+      <div class="row" style="margin-top:14px">
+        <div class="field" style="margin:0"><div class="label">Llegar a las</div><input id="arrival" type="time"></div>
+        <div class="field" style="margin:0"><div class="label" id="parkingLabel">Margen p/ aparcar</div><input id="parking" type="number" min="0" placeholder="7"></div>
+      </div>
+      <input id="travel" type="hidden" value="0">
+    </div>
+
+    <div class="card">
+      <div class="label">Lo que tengo que hacer antes</div>
+      <div id="tasks"></div>
+      <button class="addtask" id="addTask">+ Añadir tarea</button>
+    </div>
+
+    <button class="btn btn-primary" id="calc">Calcular mi hora de salida</button>
+
+    <div class="card hide" id="resultCard" style="margin-top:14px">
+      <div class="result">
+        <div class="when">EMPIEZA A ARREGLARTE A LAS</div>
+        <div class="big" id="startTime">--:--</div>
+        <div class="sub">Y tienes que <b>salir de casa a las <span id="leaveTime">--:--</span></b></div>
+      </div>
+      <div class="breakdown">
+        <div><div class="v" id="bdPrep">0</div><div class="k">Prepararte</div></div>
+        <div><div class="v" id="bdTravel">0</div><div class="k">Camino</div></div>
+        <div><div class="v" id="bdPark">0</div><div class="k">Aparcar</div></div>
+      </div>
+      <div id="lateWarn"></div>
+      <button class="btn btn-good" id="goLive" style="margin-top:16px">▶ Empezar modo en vivo</button>
+    </div>
+  </section>
+
+  <!-- ===================== LIVE ===================== -->
+  <section id="view-live" class="hide">
+    <div class="card">
+      <div style="text-align:center"><span class="phase-tag" id="phaseTag">PREPARÁNDOTE</span></div>
+      <div class="ring-wrap">
+        <div style="position:relative;display:flex;align-items:center;justify-content:center;width:230px;height:230px">
+          <svg class="ring" width="230" height="230">
+            <circle class="ring-bg" cx="115" cy="115" r="100"></circle>
+            <circle class="ring-fg" id="ringFg" cx="115" cy="115" r="100"
+              stroke-dasharray="628" stroke-dashoffset="0"></circle>
+          </svg>
+          <div class="ring-center">
+            <div class="ring-time" id="ringTime">--:--</div>
+            <div class="ring-cap" id="ringCap">PARA SALIR</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="liveTasksCard">
+      <div class="label">Tareas — toca para cronometrar</div>
+      <div id="liveTasks"></div>
+      <button class="btn btn-primary" id="leaveNow" style="margin-top:14px">🚗 Ya salgo / Voy en el coche</button>
+    </div>
+
+    <div class="card hide" id="travelCard">
+      <div class="label">De camino a <span id="travelDest"></span></div>
+      <div class="gpsbar"><span class="dot" id="gpsDot"></span><span id="gpsTxt">GPS desactivado</span>
+        <button class="chip chip-start" id="gpsToggle" style="margin-left:auto;padding:6px 11px">Activar GPS</button></div>
+      <button class="btn btn-good" id="arrived" style="margin-top:14px">📍 He llegado</button>
+    </div>
+
+    <div class="card hide" id="arriveCard">
+      <div class="result">
+        <div class="when" id="arrWhen">RESULTADO</div>
+        <div class="big" id="arrBig">--</div>
+        <div class="sub" id="arrSub"></div>
+      </div>
+      <div id="arrFeedback"></div>
+      <button class="btn btn-primary" id="finishTrip" style="margin-top:16px">Guardar y empezar otro</button>
+    </div>
+
+    <button class="btn btn-ghost" id="cancelLive">Cancelar</button>
+  </section>
+
+  <!-- ===================== HISTORY ===================== -->
+  <section id="view-history" class="hide">
+    <div class="stat-row">
+      <div class="stat"><div class="v" id="stTrips">0</div><div class="k">Viajes</div></div>
+      <div class="stat"><div class="v" id="stPunct">0%</div><div class="k">A tiempo</div></div>
+      <div class="stat"><div class="v" id="stAvg">0'</div><div class="k">Media desvío</div></div>
+    </div>
+    <div class="card">
+      <div class="label">Historial</div>
+      <div id="tripList"><div class="empty">Aún no hay viajes.<br>Completa uno en el modo en vivo y aparecerá aquí.</div></div>
+    </div>
+    <div class="card">
+      <div class="label">Lo que tardas de verdad</div>
+      <div id="learnList"><div class="empty">A medida que uses el modo en vivo, aprenderé cuánto tardas en cada tarea y lo usaré para afinar tus estimaciones.</div></div>
+    </div>
+  </section>
+</div>
+
+<nav>
+  <button class="active" data-view="plan">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/></svg>
+    Planificar</button>
+  <button data-view="live">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+    En vivo</button>
+  <button data-view="history">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg>
+    Historial</button>
+</nav>
+
+<script>
+"use strict";
+
+/* ---------- Persistencia (window.storage con respaldo en memoria) ---------- */
+const KEY = "salgoya:data";
+let DATA = { taskHistory:{}, trips:[] };
+const mem = {}; // respaldo si no hay window.storage
+
+async function loadData(){
+  try{
+    if(window.storage && window.storage.get){
+      const r = await window.storage.get(KEY, false);
+      if(r && r.value) DATA = JSON.parse(r.value);
+    } else if(mem[KEY]) DATA = JSON.parse(mem[KEY]);
+  }catch(e){ /* clave inexistente o sin storage: usamos valores por defecto */ }
+}
+async function saveData(){
+  const s = JSON.stringify(DATA);
+  mem[KEY] = s;
+  try{ if(window.storage && window.storage.set) await window.storage.set(KEY, s, false); }
+  catch(e){ console.warn("No se pudo guardar:", e); }
+}
+
+/* ---------- Utilidades de tiempo ---------- */
+const pad = n => String(n).padStart(2,"0");
+const fmtClock = d => pad(d.getHours())+":"+pad(d.getMinutes());
+const fmtMS = sec => { sec=Math.max(0,Math.round(sec)); return pad(Math.floor(sec/60))+":"+pad(sec%60); };
+function arrivalDate(){
+  const v = el("arrival").value; if(!v) return null;
+  const [h,m] = v.split(":").map(Number);
+  const d = new Date(); d.setHours(h,m,0,0);
+  if(d < new Date()) d.setDate(d.getDate()+1); // si ya pasó, es de mañana
+  return d;
+}
+const el = id => document.getElementById(id);
+const norm = s => (s||"").trim().toLowerCase();
+
+/* ---------- Estado del plan ---------- */
+let tasks = []; // {id,name,est}
+let uid = 1;
+
+const DEFAULTS = [
+  {name:"Ducharme", est:15},
+  {name:"Cambiarme / vestirme", est:10},
+  {name:"Echar gasolina", est:8},
+];
+
+function renderTasks(){
+  const box = el("tasks"); box.innerHTML="";
+  tasks.forEach(t=>{
+    const learned = avgFor(t.name);
+    const row = document.createElement("div"); row.className="field";
+    row.innerHTML = `
+      <div class="task">
+        <input class="name" value="${escapeHtml(t.name)}" placeholder="Tarea">
+        <input class="min" type="number" min="0" value="${t.est}" inputmode="numeric">
+        <button class="del" title="quitar">×</button>
+      </div>
+      ${learned!=null && Math.round(learned)!==t.est ? `<div class="hint">↻ Sueles tardar ~${Math.round(learned)} min · <button data-use="${learned}">usar</button></div>`:""}`;
+    const [name,min] = row.querySelectorAll("input");
+    name.oninput = e=> t.name = e.target.value;
+    min.oninput  = e=> t.est = parseInt(e.target.value)||0;
+    row.querySelector(".del").onclick = ()=>{ tasks=tasks.filter(x=>x!==t); renderTasks(); };
+    const useBtn = row.querySelector("[data-use]");
+    if(useBtn) useBtn.onclick = ()=>{ t.est=Math.round(parseFloat(useBtn.dataset.use)); renderTasks(); };
+    box.appendChild(row);
+  });
+}
+function escapeHtml(s){return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+
+el("addTask").onclick = ()=>{ tasks.push({id:uid++,name:"",est:5}); renderTasks(); };
+
+/* ---------- Cálculo ---------- */
+let plan = null;
+el("calc").onclick = async ()=>{
+  const arr = arrivalDate();
+  if(!arr){ alert("Pon la hora a la que tienes que llegar."); return; }
+  // asegura que hay trayecto calculado
+  if((parseInt(el("travel").value)||0)===0){
+    const q=el("dest").value.trim();
+    if(q && !DESTSEL && ORIGIN){ await geocodeFirst(q); }
+    if(DESTSEL && ORIGIN){ await computeRoute(); }
+  }
+  const travel = parseInt(el("travel").value)||0;
+  if(travel===0){ alert("Elige tu destino para calcular el trayecto (o toca «editar» para meterlo a mano)."); return; }
+  const parking = parseInt(el("parking").value)||0;
+  const prep = tasks.reduce((s,t)=>s+(t.est||0),0);
+
+  const leave = new Date(arr.getTime() - (travel+parking)*60000);
+  const start = new Date(leave.getTime() - prep*60000);
+
+  el("startTime").textContent = fmtClock(start);
+  el("leaveTime").textContent = fmtClock(leave);
+  el("bdPrep").textContent = prep;
+  el("bdTravel").textContent = travel;
+  el("bdPark").textContent = parking;
+
+  const warn = el("lateWarn");
+  const now = new Date();
+  const mins = Math.round((start-now)/60000);
+  if(mins < 0){
+    warn.innerHTML = `<div class="warn">⚠️ Vas tarde: deberías haber empezado hace ${Math.abs(mins)} min. Recorta alguna tarea o avisa de que llegas tarde.</div>`;
+  } else if(mins < 5){
+    warn.innerHTML = `<div class="warn">⏱️ Justísimo: tienes que empezar ya (en ${mins} min).</div>`;
+  } else {
+    warn.innerHTML = `<div class="hint" style="color:var(--good);margin-top:14px">✓ Vas bien: te quedan ${mins} min antes de tener que empezar.</div>`;
+  }
+
+  plan = {dest:(DESTSEL&&DESTSEL.name)||el("dest").value||"tu destino",
+          destCoords: DESTSEL?{la:DESTSEL.la,lo:DESTSEL.lo}:null,
+          arrival:arr.getTime(), travel, parking, prep,
+          leave:leave.getTime(), start:start.getTime(),
+          tasks: tasks.map(t=>({name:t.name||"Tarea", est:t.est||0}))};
+  el("resultCard").classList.remove("hide");
+  el("resultCard").scrollIntoView({behavior:"smooth", block:"center"});
+};
+
+/* ---------- Ubicación, búsqueda y ruta ---------- */
+let ORIGIN=null, DESTSEL=null, MODE="driving", searchTimer=null, searchTimerO=null;
+
+async function locateMe(){
+  const dot=el("locDot"), txt=el("originTxt");
+  if(!navigator.geolocation){ txt.textContent="Tu navegador no comparte ubicación"; showManualTravel(); return; }
+  dot.classList.remove("on");
+  txt.innerHTML='<span class="spin"></span> Detectando dónde estás…';
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    ORIGIN={la:pos.coords.latitude, lo:pos.coords.longitude};
+    dot.classList.add("on");
+    const name = await reverseName(ORIGIN.la, ORIGIN.lo);
+    txt.textContent = "📍 " + (name || "Estás aquí");
+    if(!el("origin").value) el("origin").value = name || "Mi ubicación";
+    if(DESTSEL) computeRoute();
+  }, err=>{
+    dot.classList.remove("on");
+    txt.textContent = "Sin ubicación: escribe tu punto de partida.";
+  }, {enableHighAccuracy:true, timeout:12000, maximumAge:60000});
+}
+el("relocate").onclick = locateMe;
+
+async function reverseName(la,lo){
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${la}&lon=${lo}&accept-language=es`);
+    const j=await r.json(); const a=j.address||{};
+    const road=a.road?(a.road+(a.house_number?" "+a.house_number:"")):null;
+    const city=a.city||a.town||a.village||"";
+    return [road, city].filter(Boolean).join(", ") || null;
+  }catch(e){ return null; }
+}
+
+/* selector de modo */
+document.querySelectorAll("#modeSeg button").forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll("#modeSeg button").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    MODE = b.dataset.mode;
+    el("parkingLabel").textContent = MODE==="driving" ? "Margen p/ aparcar"
+                                    : MODE==="transit" ? "Margen p/ la parada"
+                                    : "Margen extra";
+    if(ORIGIN && DESTSEL) computeRoute();
+  };
+});
+
+/* búsqueda destino */
+el("dest").addEventListener("input", e=>{
+  DESTSEL=null; el("routeBox").classList.add("hide"); el("travel").value=0;
+  const q=e.target.value.trim();
+  clearTimeout(searchTimer);
+  if(q.length<3){ el("suggest").classList.add("hide"); return; }
+  searchTimer=setTimeout(()=>searchPlaces(q, "suggest", p=>{
+    DESTSEL={la:+p.lat, lo:+p.lon, name:p.display_name.split(",")[0].trim()};
+    el("dest").value = DESTSEL.name;
+    if(ORIGIN) computeRoute();
+  }), 400);
+});
+
+/* búsqueda origen (escribir a mano) */
+el("origin").addEventListener("input", e=>{
+  const q=e.target.value.trim();
+  clearTimeout(searchTimerO);
+  if(q.length<3){ el("suggestO").classList.add("hide"); return; }
+  searchTimerO=setTimeout(()=>searchPlaces(q, "suggestO", p=>{
+    ORIGIN={la:+p.lat, lo:+p.lon};
+    el("origin").value = p.display_name.split(",").slice(0,2).join(",").trim();
+    el("locDot").classList.add("on");
+    el("originTxt").textContent = "Origen manual";
+    if(DESTSEL) computeRoute();
+  }), 400);
+});
+
+document.addEventListener("click", e=>{
+  if(!e.target.closest("#suggest") && e.target.id!=="dest") el("suggest").classList.add("hide");
+  if(!e.target.closest("#suggestO") && e.target.id!=="origin") el("suggestO").classList.add("hide");
+});
+
+async function searchPlaces(q, boxId, onPick){
+  const box=el(boxId);
+  try{
+    let url=`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&limit=5&accept-language=es`;
+    if(ORIGIN) url+=`&viewbox=${ORIGIN.lo-0.5},${ORIGIN.la+0.5},${ORIGIN.lo+0.5},${ORIGIN.la-0.5}`;
+    const r=await fetch(url); const list=await r.json();
+    if(!Array.isArray(list)||!list.length){ box.classList.add("hide"); return; }
+    box.innerHTML="";
+    list.forEach(p=>{
+      const parts=p.display_name.split(",");
+      const d=document.createElement("div");
+      d.innerHTML=`<b>${escapeHtml(parts[0])}</b><small>${escapeHtml(parts.slice(1,4).join(",").trim())}</small>`;
+      d.onclick=()=>{ box.classList.add("hide"); onPick(p); };
+      box.appendChild(d);
+    });
+    box.classList.remove("hide");
+  }catch(e){ box.classList.add("hide"); }
+}
+
+async function geocodeFirst(q){
+  try{
+    const r=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q)}&limit=1&accept-language=es`);
+    const l=await r.json();
+    if(Array.isArray(l)&&l.length){ DESTSEL={la:+l[0].lat, lo:+l[0].lon, name:q}; }
+  }catch(e){}
+}
+
+async function computeRoute(){
+  if(!DESTSEL || !ORIGIN) return;
+  const rb=el("routeBox"); rb.classList.remove("hide");
+  el("routeMin").innerHTML='<span class="spin"></span>';
+  el("routeSub").textContent="calculando ruta…";
+  const labels = {driving:"en coche", cycling:"en bici", foot:"a pie", transit:"en bus/metro"};
+
+  // Transporte público: OSRM no lo cubre. Estimamos + enlace a Google Maps para horarios reales.
+  if(MODE === "transit"){
+    const km = haversine(ORIGIN.la,ORIGIN.lo,DESTSEL.la,DESTSEL.lo)/1000;
+    // velocidad media incluyendo esperas: ~14 km/h urbano, +5 min de margen
+    const min = Math.max(5, Math.round((km/14)*60 + 5));
+    el("travel").value = min;
+    el("routeMin").textContent = min;
+    const gmaps = `https://www.google.com/maps/dir/?api=1&origin=${ORIGIN.la},${ORIGIN.lo}&destination=${DESTSEL.la},${DESTSEL.lo}&travelmode=transit`;
+    el("routeSub").innerHTML = `~${km.toFixed(1)} km ${labels[MODE]} (estimado) · <a href="${gmaps}" target="_blank" rel="noopener">ver horarios reales</a> · <a href="#" id="editTravel">editar</a>`;
+    document.getElementById("editTravel").onclick=(ev)=>{ev.preventDefault(); showManualTravel(min);};
+    return;
+  }
+
+  try{
+    const u=`https://router.project-osrm.org/route/v1/${MODE}/${ORIGIN.lo},${ORIGIN.la};${DESTSEL.lo},${DESTSEL.la}?overview=false`;
+    const r=await fetch(u); const j=await r.json();
+    if(!j.routes||!j.routes.length) throw new Error("sin ruta");
+    const min=Math.max(1, Math.ceil(j.routes[0].duration/60));
+    const km=(j.routes[0].distance/1000).toFixed(j.routes[0].distance<2000?2:1);
+    el("travel").value=min;
+    el("routeMin").textContent=min;
+    el("routeSub").innerHTML=`${km} km ${labels[MODE]} · <a href="#" id="editTravel">editar</a>`;
+    document.getElementById("editTravel").onclick=(e)=>{e.preventDefault(); showManualTravel(min);};
+  }catch(e){
+    const km = haversine(ORIGIN.la,ORIGIN.lo,DESTSEL.la,DESTSEL.lo)/1000;
+    const speed = MODE==="driving"?35 : MODE==="cycling"?15 : 4.8;
+    const min = Math.max(1, Math.round((km/speed)*60*1.25));
+    el("travel").value=min;
+    el("routeMin").textContent=min;
+    el("routeSub").innerHTML=`~${km.toFixed(1)} km ${labels[MODE]} (estimado) · <a href="#" id="editTravel">editar</a>`;
+    document.getElementById("editTravel").onclick=(ev)=>{ev.preventDefault(); showManualTravel(min);};
+  }
+}
+
+function showManualTravel(val){
+  const rb=el("routeBox"); rb.classList.remove("hide");
+  el("routeMin").innerHTML=`<input id="travelManual" type="number" min="0" value="${val||0}" inputmode="numeric"
+    style="width:78px;font:inherit;font-family:'Space Mono',monospace;font-size:22px;font-weight:700;color:var(--accent);
+    background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:4px 8px;text-align:center"> min`;
+  el("routeSub").textContent="trayecto en coche (a mano)";
+  el("travel").value=val||0;
+  el("travelManual").oninput=ev=>{ el("travel").value=parseInt(ev.target.value)||0; };
+}
+
+/* ---------- Modo en vivo ---------- */
+let live = null;
+let tick = null;
+
+el("goLive").onclick = ()=>{ startLive(); switchView("live"); };
+
+function startLive(){
+  if(!plan){ alert("Primero calcula tu hora de salida en Planificar."); switchView("plan"); return; }
+  live = {
+    phase:"prep",
+    leaveTarget: plan.leave,
+    arrivalTarget: plan.arrival,
+    tasks: plan.tasks.map(t=>({name:t.name, est:t.est, startedAt:null, doneAt:null, accum:0})),
+    leftAt:null, arrivedAt:null
+  };
+  el("travelDest").textContent = plan.dest;
+  el("liveTasksCard").classList.remove("hide");
+  el("travelCard").classList.add("hide");
+  el("arriveCard").classList.add("hide");
+  el("phaseTag").textContent = "PREPARÁNDOTE";
+  destCoords = plan.destCoords || (DATA.destCoords && DATA.destCoords[norm(plan.dest)]) || null;
+  renderLiveTasks();
+  runTicker();
+}
+
+function renderLiveTasks(){
+  const box = el("liveTasks"); box.innerHTML="";
+  live.tasks.forEach((t,i)=>{
+    const running = t.startedAt && !t.doneAt;
+    const elapsed = t.doneAt ? t.accum : (running ? t.accum + (Date.now()-t.startedAt)/1000 : t.accum);
+    const div = document.createElement("div");
+    div.className = "ltask"+(t.doneAt?" done":"");
+    div.innerHTML = `
+      <div class="nm"><b>${escapeHtml(t.name)}</b><small>estimado ${t.est} min</small></div>
+      <span class="live-min">${fmtMS(elapsed)}</span>
+      <button class="chip ${t.doneAt?"chip-done":running?"chip-stop":"chip-start"}">
+        ${t.doneAt?"✓":running?"Hecho":"Empezar"}</button>`;
+    div.querySelector(".chip").onclick = ()=>{
+      if(t.doneAt) return;
+      if(!t.startedAt){ t.startedAt = Date.now(); }
+      else { t.accum += (Date.now()-t.startedAt)/1000; t.startedAt=null; t.doneAt=Date.now(); }
+      renderLiveTasks();
+    };
+    box.appendChild(div);
+  });
+}
+
+el("leaveNow").onclick = ()=>{
+  // cierra tareas en curso
+  live.tasks.forEach(t=>{ if(t.startedAt && !t.doneAt){ t.accum+=(Date.now()-t.startedAt)/1000; t.startedAt=null; t.doneAt=Date.now(); }});
+  live.leftAt = Date.now();
+  live.phase = "travel";
+  el("liveTasksCard").classList.add("hide");
+  el("travelCard").classList.remove("hide");
+  el("phaseTag").textContent = "DE CAMINO";
+  el("ringCap").textContent = "PARA LLEGAR";
+};
+
+el("arrived").onclick = ()=>finishArrival();
+
+function finishArrival(){
+  if(live.arrivedAt) return;
+  live.arrivedAt = Date.now();
+  live.phase = "done";
+  stopGPS();
+  el("travelCard").classList.add("hide");
+  el("arriveCard").classList.remove("hide");
+  el("phaseTag").textContent = "HAS LLEGADO";
+
+  const diffMs = live.arrivedAt - live.arrivalTarget;
+  const diffMin = Math.round(diffMs/60000);
+  const big = el("arrBig"), when = el("arrWhen"), sub = el("arrSub"), fb = el("arrFeedback");
+  if(diffMin <= -1){
+    when.textContent="HAS LLEGADO PRONTO"; big.textContent="−"+Math.abs(diffMin)+"'"; big.style.color="var(--good)";
+    sub.textContent="¡Con tiempo de sobra! 😎";
+    fb.innerHTML=`<div class="hint" style="color:var(--good)">Igual sobró margen. La próxima puedes empezar un poco más tarde si quieres.</div>`;
+  } else if(diffMin <= 2){
+    when.textContent="JUSTO A TIEMPO"; big.textContent=(diffMin>=0?"+":"")+diffMin+"'"; big.style.color="var(--gold)";
+    sub.textContent="Clavado. Así da gusto.";
+    fb.innerHTML=`<div class="hint" style="color:var(--gold)">✓ Estimación perfecta.</div>`;
+  } else {
+    when.textContent="HAS LLEGADO TARDE"; big.textContent="+"+diffMin+"'"; big.style.color="var(--bad)";
+    sub.textContent="Pasó por poco... o por mucho.";
+    const prepActual = live.tasks.reduce((s,t)=>s+t.accum,0)/60;
+    fb.innerHTML=`<div class="warn">Tardaste ${Math.round(prepActual)} min en arreglarte (estimaste ${plan.prep}). La próxima vez subiré ese margen.</div>`;
+  }
+}
+
+el("finishTrip").onclick = ()=>{
+  // guarda viaje y aprende tiempos por tarea
+  const prepActual = live.tasks.reduce((s,t)=>s+t.accum,0)/60;
+  const diffMin = Math.round((live.arrivedAt - live.arrivalTarget)/60000);
+  DATA.trips.unshift({
+    dest: plan.dest, when: live.arrivedAt, diff: diffMin,
+    prepEst: plan.prep, prepActual: Math.round(prepActual)
+  });
+  DATA.trips = DATA.trips.slice(0,40);
+  live.tasks.forEach(t=>{
+    const k = norm(t.name); if(!k) return;
+    if(!DATA.taskHistory[k]) DATA.taskHistory[k]=[];
+    DATA.taskHistory[k].push(Math.round(t.accum/60));
+    DATA.taskHistory[k] = DATA.taskHistory[k].slice(-8); // últimas 8 muestras
+  });
+  saveData();
+  clearInterval(tick); live=null;
+  renderTasks();      // refresca las pistas aprendidas
+  renderHistory();
+  el("resultCard").classList.add("hide");
+  switchView("history");
+};
+
+el("cancelLive").onclick = ()=>{ clearInterval(tick); stopGPS(); live=null; switchView("plan"); };
+
+/* ---------- Ticker (cuenta atrás + anillo) ---------- */
+const RING_LEN = 2*Math.PI*100;
+function runTicker(){
+  clearInterval(tick);
+  const update = ()=>{
+    if(!live) return;
+    const now = Date.now();
+    let target, total;
+    if(live.phase==="prep"){ target=live.leaveTarget; total=plan.prep*60000 || 1; el("ringCap").textContent="PARA SALIR"; }
+    else { target=live.arrivalTarget; total=plan.travel*60000 || 1; }
+    const remMs = target - now;
+    el("ringTime").textContent = (remMs<0?"−":"") + fmtMS(Math.abs(remMs)/1000);
+    // color según urgencia
+    const fg = el("ringFg"); const ringTime = el("ringTime");
+    let frac = Math.max(0, Math.min(1, remMs/total));
+    fg.style.strokeDashoffset = RING_LEN*(1-frac);
+    fg.setAttribute("stroke-dasharray", RING_LEN);
+    let col = remMs<0 ? "var(--bad)" : remMs < total*0.25 ? "var(--gold)" : "var(--accent)";
+    fg.style.stroke = col; ringTime.style.color = col;
+    if(live.phase==="prep") renderLiveTasks();
+  };
+  update();
+  tick = setInterval(update, 1000);
+}
+
+/* ---------- GPS (detección de llegada opcional) ---------- */
+let watchId=null, destCoords=null;
+el("gpsToggle").onclick = ()=>{ watchId==null ? startGPS() : stopGPS(); };
+
+function startGPS(){
+  if(!navigator.geolocation){ el("gpsTxt").textContent="Tu navegador no tiene GPS"; return; }
+  el("gpsTxt").textContent="Buscando señal…";
+  watchId = navigator.geolocation.watchPosition(pos=>{
+    el("gpsDot").classList.add("on");
+    const {latitude:la, longitude:lo} = pos.coords;
+    if(!destCoords){
+      // primera lectura: si el destino ya estaba guardado lo usamos; si no, ofrecemos fijarlo
+      const saved = DATA.destCoords && DATA.destCoords[norm(plan.dest)];
+      if(saved){ destCoords = saved; }
+    }
+    if(destCoords){
+      const d = haversine(la,lo,destCoords.la,destCoords.lo);
+      el("gpsTxt").textContent = `A ${d<1000?Math.round(d)+" m":(d/1000).toFixed(1)+" km"} del destino`;
+      if(d < 90) finishArrival(); // ~90 m = has llegado
+    } else {
+      el("gpsTxt").innerHTML = `Ubicación activa · <a href="#" id="setDest" style="color:var(--accent)">fijar este punto como destino</a>`;
+      const sd = document.getElementById("setDest");
+      if(sd) sd.onclick=(e)=>{ e.preventDefault(); destCoords={la,lo};
+        DATA.destCoords=DATA.destCoords||{}; DATA.destCoords[norm(plan.dest)]={la,lo}; saveData();
+        el("gpsTxt").textContent="Destino fijado. Te avisaré al llegar."; };
+    }
+  }, err=>{ el("gpsTxt").textContent="Sin permiso de ubicación (usa el botón manual)"; el("gpsDot").classList.remove("on"); },
+  {enableHighAccuracy:true, maximumAge:5000, timeout:15000});
+  el("gpsToggle").textContent="Desactivar GPS";
+}
+function stopGPS(){ if(watchId!=null){navigator.geolocation.clearWatch(watchId); watchId=null;}
+  el("gpsDot").classList.remove("on"); el("gpsToggle").textContent="Activar GPS"; if(!live||live.phase!=="done") el("gpsTxt").textContent="GPS desactivado"; }
+function haversine(la1,lo1,la2,lo2){
+  const R=6371000,r=Math.PI/180,dLa=(la2-la1)*r,dLo=(lo2-lo1)*r;
+  const a=Math.sin(dLa/2)**2+Math.cos(la1*r)*Math.cos(la2*r)*Math.sin(dLo/2)**2;
+  return 2*R*Math.asin(Math.sqrt(a));
+}
+
+/* ---------- Aprendizaje ---------- */
+function avgFor(name){
+  const h = DATA.taskHistory[norm(name)];
+  if(!h||!h.length) return null;
+  return h.reduce((a,b)=>a+b,0)/h.length;
+}
+
+/* ---------- Historial ---------- */
+function renderHistory(){
+  const list = el("tripList");
+  if(!DATA.trips.length){ list.innerHTML=`<div class="empty">Aún no hay viajes.<br>Completa uno en el modo en vivo y aparecerá aquí.</div>`; }
+  else{
+    list.innerHTML="";
+    DATA.trips.forEach(t=>{
+      const cls = t.diff<=-1?"b-early":t.diff<=2?"b-ontime":"b-late";
+      const txt = t.diff<=-1?"−"+Math.abs(t.diff)+"'":(t.diff>=0?"+":"")+t.diff+"'";
+      const d = new Date(t.when);
+      const div=document.createElement("div"); div.className="trip";
+      div.innerHTML=`<span class="badge ${cls}">${txt}</span>
+        <div class="info"><b>${escapeHtml(t.dest)}</b>
+        <small>${pad(d.getDate())}/${pad(d.getMonth()+1)} · arreglarte ${t.prepActual}/${t.prepEst} min</small></div>`;
+      list.appendChild(div);
+    });
+  }
+  // estadísticas
+  const n=DATA.trips.length;
+  el("stTrips").textContent=n;
+  if(n){
+    const onTime=DATA.trips.filter(t=>t.diff<=2).length;
+    el("stPunct").textContent=Math.round(onTime/n*100)+"%";
+    const avg=DATA.trips.reduce((s,t)=>s+t.diff,0)/n;
+    el("stAvg").textContent=(avg>=0?"+":"")+Math.round(avg)+"'";
+  } else { el("stPunct").textContent="0%"; el("stAvg").textContent="0'"; }
+
+  // tiempos aprendidos
+  const ll=el("learnList"); const keys=Object.keys(DATA.taskHistory||{});
+  if(!keys.length){ ll.innerHTML=`<div class="empty">A medida que uses el modo en vivo, aprenderé cuánto tardas en cada tarea.</div>`; }
+  else{
+    ll.innerHTML="";
+    keys.forEach(k=>{
+      const h=DATA.taskHistory[k]; const avg=h.reduce((a,b)=>a+b,0)/h.length;
+      const div=document.createElement("div"); div.className="ltask";
+      div.innerHTML=`<div class="nm"><b style="text-transform:capitalize">${escapeHtml(k)}</b>
+        <small>${h.length} ${h.length===1?"medida":"medidas"}</small></div>
+        <span class="live-min">~${Math.round(avg)} min</span>`;
+      ll.appendChild(div);
+    });
+  }
+}
+
+/* ---------- Navegación ---------- */
+function switchView(v){
+  ["plan","live","history"].forEach(x=> el("view-"+x).classList.toggle("hide", x!==v));
+  document.querySelectorAll("nav button").forEach(b=> b.classList.toggle("active", b.dataset.view===v));
+  if(v==="history") renderHistory();
+  if(v==="live" && !live) startLive();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll("nav button").forEach(b=> b.onclick=()=>switchView(b.dataset.view));
+
+/* ---------- Init ---------- */
+(async ()=>{
+  await loadData();
+  tasks = DEFAULTS.map(d=>({id:uid++, name:d.name, est: Math.round(avgFor(d.name) ?? d.est)}));
+  renderTasks();
+  // hora por defecto: dentro de 1h redondeada
+  const def=new Date(Date.now()+60*60000); def.setMinutes(Math.round(def.getMinutes()/5)*5,0,0);
+  el("arrival").value = pad(def.getHours())+":"+pad(def.getMinutes());
+  el("parking").value=7;
+  locateMe();
+})();
+</script>
+<script src="/apps/mando.js"></script>
+</body>
+</html>

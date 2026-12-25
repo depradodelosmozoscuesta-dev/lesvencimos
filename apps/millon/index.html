@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob: ; object-src 'none'; base-uri 'self'">
+<link rel="icon" href="/brand/favicon/favicon.svg" type="image/svg+xml">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💰 El Millón - Planificador Financiero</title>
+    <script src="/apps/lib/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --gold-dark: #1a1410;
+            --gold-primary: #d4af37;
+            --gold-light: #f4e4c1;
+            --dark-bg: #0f0f0f;
+            --card-bg: #1a1a1a;
+            --card-hover: #242424;
+            --text-primary: #ffffff;
+            --text-secondary: #b8b8b8;
+            --green-success: #2ecc71;
+            --orange-warn: #f39c12;
+            --red-danger: #e74c3c;
+            --blue-info: #3498db;
+        }
+
+        body {
+            font-family: 'Cambria', 'Georgia', serif;
+            background: linear-gradient(135deg, #0f0f0f 0%, #1a1410 100%);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 50px;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        .logo {
+            font-size: 56px;
+            font-weight: 300;
+            letter-spacing: 3px;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, var(--gold-primary), var(--gold-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .tagline {
+            color: var(--text-secondary);
+            font-size: 16px;
+            font-style: italic;
+            letter-spacing: 1px;
+        }
+
+        .setup-section {
+            background: var(--card-bg);
+            border: 2px solid var(--gold-primary);
+            border-radius: 12px;
+            padding: 40px;
+            margin-bottom: 40px;
+            animation: fadeInUp 0.8s ease-out 0.2s backwards;
+        }
+
+        .setup-title {
+            color: var(--gold-primary);
+            font-size: 28px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .setup-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 30px;
+        }
+
+        .input-box {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-box label {
+            color: var(--gold-primary);
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .input-box input,
+        .input-box select {
+            padding: 14px;
+            background: var(--card-hover);
+            border: 1px solid var(--gold-primary);
+            color: var(--text-primary);
+            border-radius: 8px;
+            font-family: 'Cambria', serif;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .input-box input:focus,
+        .input-box select:focus {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.2);
+            border-color: var(--gold-light);
+        }
+
+        .strategy-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .strategy-btn {
+            padding: 20px;
+            background: var(--card-hover);
+            border: 2px solid var(--gold-primary);
+            border-radius: 8px;
+            color: var(--text-primary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .strategy-btn:hover {
+            background: var(--gold-primary);
+            color: var(--gold-dark);
+            transform: translateY(-4px);
+        }
+
+        .strategy-btn.active {
+            background: var(--gold-primary);
+            color: var(--gold-dark);
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.5);
+        }
+
+        .btn-calculate {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--gold-primary), var(--gold-light));
+            color: var(--gold-dark);
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-family: 'Cambria', serif;
+        }
+
+        .btn-calculate:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(212, 175, 55, 0.4);
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+            animation: fadeInUp 0.8s ease-out 0.4s backwards;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--gold-primary);
+            border-radius: 12px;
+            padding: 30px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(212, 175, 55, 0.1), transparent);
+            pointer-events: none;
+        }
+
+        .card:hover {
+            background: var(--card-hover);
+            border-color: var(--gold-light);
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(212, 175, 55, 0.2);
+        }
+
+        .card-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .card-label {
+            color: var(--text-secondary);
+            font-size: 13px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+        }
+
+        .card-value {
+            font-size: 42px;
+            font-weight: 300;
+            color: var(--gold-primary);
+            margin-bottom: 5px;
+            letter-spacing: -1px;
+        }
+
+        .card-subtext {
+            color: var(--text-secondary);
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .progress-ring {
+            width: 200px;
+            height: 200px;
+            margin: 20px auto;
+            position: relative;
+        }
+
+        .progress-ring-svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .progress-ring-circle {
+            fill: none;
+            stroke: var(--gold-primary);
+            stroke-dasharray: 565;
+            stroke-dashoffset: 565;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.8s ease;
+        }
+
+        .progress-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .progress-percent {
+            font-size: 36px;
+            font-weight: bold;
+            color: var(--gold-primary);
+        }
+
+        .progress-label {
+            color: var(--text-secondary);
+            font-size: 12px;
+            text-transform: uppercase;
+        }
+
+        .scenarios-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 25px;
+            margin-top: 30px;
+        }
+
+        .scenario-card {
+            background: var(--card-bg);
+            border: 2px solid var(--gold-primary);
+            border-radius: 12px;
+            padding: 25px;
+            position: relative;
+        }
+
+        .scenario-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--gold-primary);
+        }
+
+        .scenario-title {
+            color: var(--gold-primary);
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .scenario-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge-conservative {
+            background: rgba(52, 152, 219, 0.2);
+            color: var(--blue-info);
+        }
+
+        .badge-balanced {
+            background: rgba(46, 204, 113, 0.2);
+            color: var(--green-success);
+        }
+
+        .badge-aggressive {
+            background: rgba(243, 156, 18, 0.2);
+            color: var(--orange-warn);
+        }
+
+        .scenario-metric {
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+        }
+
+        .scenario-metric:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .metric-label {
+            color: var(--text-secondary);
+            font-size: 12px;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .metric-value {
+            color: var(--gold-light);
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .metric-subtext {
+            color: var(--text-secondary);
+            font-size: 11px;
+            margin-top: 3px;
+        }
+
+        .chart-container {
+            background: var(--card-bg);
+            border: 1px solid var(--gold-primary);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            animation: fadeInUp 0.8s ease-out 0.6s backwards;
+        }
+
+        .chart-title {
+            color: var(--gold-primary);
+            font-size: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 400px;
+        }
+
+        .action-plan {
+            background: var(--card-bg);
+            border: 1px solid var(--gold-primary);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+
+        .action-title {
+            color: var(--gold-primary);
+            font-size: 20px;
+            margin-bottom: 20px;
+        }
+
+        .action-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .action-item {
+            background: var(--card-hover);
+            border-left: 4px solid var(--gold-primary);
+            padding: 20px;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .action-item:hover {
+            background: rgba(212, 175, 55, 0.05);
+            transform: translateX(8px);
+        }
+
+        .action-number {
+            display: inline-block;
+            width: 28px;
+            height: 28px;
+            background: var(--gold-primary);
+            color: var(--gold-dark);
+            border-radius: 50%;
+            text-align: center;
+            line-height: 28px;
+            font-weight: 700;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .action-text {
+            color: var(--text-primary);
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .analysis-section {
+            background: var(--card-bg);
+            border: 1px solid var(--gold-primary);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+
+        .analysis-title {
+            color: var(--gold-primary);
+            font-size: 20px;
+            margin-bottom: 20px;
+        }
+
+        .analysis-item {
+            background: var(--card-hover);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid var(--gold-primary);
+        }
+
+        .analysis-item-title {
+            color: var(--gold-light);
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .analysis-item-text {
+            color: var(--text-secondary);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            border-bottom: 1px solid var(--gold-primary);
+            animation: fadeInUp 0.8s ease-out 0.3s backwards;
+        }
+
+        .tab-btn {
+            padding: 15px 25px;
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            font-family: 'Cambria', serif;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+            margin-bottom: -1px;
+        }
+
+        .tab-btn:hover {
+            color: var(--gold-primary);
+        }
+
+        .tab-btn.active {
+            color: var(--gold-primary);
+            border-bottom-color: var(--gold-primary);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeInUp 0.4s ease-out;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .logo {
+                font-size: 36px;
+            }
+
+            .setup-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+
+            .scenario-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .card-value {
+                font-size: 32px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">💰 El Millón</div>
+            <p class="tagline">Tu Planificador Financiero Inteligente</p>
+        </header>
+
+        <!-- SETUP SECTION -->
+        <div class="setup-section" id="setupSection">
+            <div class="setup-title">Configura tu Plan Financiero</div>
+            
+            <div class="setup-grid">
+                <div class="input-box">
+                    <label>Dinero Inicial</label>
+                    <input type="number" id="initialAmount" placeholder="0" value="0" min="0" step="100">
+                </div>
+
+                <div class="input-box">
+                    <label>Ahorro Mensual</label>
+                    <input type="number" id="monthlyAmount" placeholder="500" value="500" min="0" step="50">
+                </div>
+
+                <div class="input-box">
+                    <label>Moneda</label>
+                    <select id="currency">
+                        <option value="€">Euros (€)</option>
+                        <option value="$">Dólares ($)</option>
+                        <option value="£">Libras (£)</option>
+                    </select>
+                </div>
+
+                <div class="input-box">
+                    <label>Años hasta Meta</label>
+                    <input type="number" id="years" value="10" min="1" max="50" step="1">
+                </div>
+            </div>
+
+            <div class="input-box" style="margin-bottom: 30px;">
+                <label>Selecciona tu Estrategia de Inversión</label>
+                <div class="strategy-selector">
+                    <button class="strategy-btn" onclick="selectStrategy('all')">
+                        📊 Todas las Estrategias
+                    </button>
+                    <button class="strategy-btn active" onclick="selectStrategy('conservative')">
+                        🛡️ Conservadora
+                    </button>
+                    <button class="strategy-btn" onclick="selectStrategy('balanced')">
+                        ⚖️ Balanceada
+                    </button>
+                    <button class="strategy-btn" onclick="selectStrategy('aggressive')">
+                        🚀 Agresiva
+                    </button>
+                </div>
+                <input type="hidden" id="selectedStrategy" value="conservative">
+            </div>
+
+            <button class="btn-calculate" onclick="calculatePlan()">Calcular mi Plan Financiero</button>
+        </div>
+
+        <!-- TABS -->
+        <div id="resultsSection" style="display: none;">
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('overview')">📊 Resumen</button>
+                <button class="tab-btn" onclick="switchTab('scenarios')">🎯 Escenarios</button>
+                <button class="tab-btn" onclick="switchTab('analysis')">📈 Análisis</button>
+                <button class="tab-btn" onclick="switchTab('actions')">✅ Plan de Acción</button>
+            </div>
+
+            <!-- TAB: OVERVIEW -->
+            <div id="overview" class="tab-content active">
+                <div class="dashboard">
+                    <div class="card">
+                        <div class="card-content">
+                            <div class="card-label">💰 Meta Final</div>
+                            <div class="card-value" id="targetValue">1.000.000</div>
+                            <div class="card-subtext">Tu objetivo en <span id="yearsDisplay">10</span> años</div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-content">
+                            <div class="card-label">📅 Monto Total Invertido</div>
+                            <div class="card-value" id="totalInvested">0</div>
+                            <div class="card-subtext" id="totalInvestedBreakdown"></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-content">
+                            <div class="card-label">📊 Ganancias por Interés</div>
+                            <div class="card-value" id="interestGains">0</div>
+                            <div class="card-subtext">Dinero que gana tu dinero</div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-content">
+                            <div class="card-label">⏱️ Ahorro Mensual Recomendado</div>
+                            <div class="card-value" id="monthlyRecommended">0</div>
+                            <div class="card-subtext">Para alcanzar tu meta</div>
+                        </div>
+                    </div>
+
+                    <div class="card" style="grid-column: span 2;">
+                        <div class="card-content">
+                            <div class="card-label">Inflación Acumulada (10 años)</div>
+                            <div class="card-value" id="inflationImpact">0</div>
+                            <div class="card-subtext" id="inflationNote"></div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-content">
+                            <div class="card-label">Impuestos Estimados</div>
+                            <div class="card-value" id="estimatedTaxes">0</div>
+                            <div class="card-subtext">Sobre ganancias (aprox. 21%)</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="text-align: center; margin-bottom: 30px;">
+                    <div class="card-content">
+                        <div class="card-label">Progreso hacia tu Meta</div>
+                        <div class="progress-ring">
+                            <svg class="progress-ring-svg" viewBox="0 0 200 200">
+                                <circle cx="100" cy="100" r="90" fill="none" stroke="rgba(212, 175, 55, 0.2)" stroke-width="6"></circle>
+                                <circle class="progress-ring-circle" cx="100" cy="100" r="90" stroke-width="6"></circle>
+                            </svg>
+                            <div class="progress-text">
+                                <div class="progress-percent" id="progressPercent">0%</div>
+                                <div class="progress-label">completado</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-title">Proyección de Crecimiento Financiero</div>
+                    <div class="chart-wrapper">
+                        <canvas id="growthChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB: SCENARIOS -->
+            <div id="scenarios" class="tab-content">
+                <div class="scenarios-grid" id="scenariosContainer"></div>
+            </div>
+
+            <!-- TAB: ANALYSIS -->
+            <div id="analysis" class="tab-content">
+                <div class="analysis-section">
+                    <div class="analysis-title">Desglose Financiero Completo</div>
+                    <div id="analysisContainer"></div>
+                </div>
+            </div>
+
+            <!-- TAB: ACTIONS -->
+            <div id="actions" class="tab-content">
+                <div class="action-plan">
+                    <div class="action-title">Tu Plan de Acción Personalizado</div>
+                    <div class="action-list" id="actionContainer"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPlan = null;
+        let growthChart = null;
+        let selectedStrategy = 'conservative';
+
+        const strategies = {
+            conservative: {
+                name: 'Conservadora',
+                color: '#3498db',
+                annualReturn: 0.04,
+                description: 'Bonos, fondos de inversión seguros, cuentas de ahorro de alto interés'
+            },
+            balanced: {
+                name: 'Balanceada',
+                color: '#2ecc71',
+                annualReturn: 0.065,
+                description: '60% acciones, 40% bonos, diversificación moderada'
+            },
+            aggressive: {
+                name: 'Agresiva',
+                color: '#f39c12',
+                annualReturn: 0.10,
+                description: 'Acciones, criptomonedas, startups, ETFs de alto crecimiento'
+            }
+        };
+
+        function selectStrategy(strategy) {
+            selectedStrategy = strategy;
+            document.querySelectorAll('.strategy-btn').forEach(btn => btn.classList.remove('active'));
+            if (strategy === 'all') {
+                document.querySelectorAll('.strategy-btn').forEach(btn => btn.classList.add('active'));
+            } else {
+                event.target.classList.add('active');
+                document.getElementById('selectedStrategy').value = strategy;
+            }
+        }
+
+        function calculatePlan() {
+            const initial = parseFloat(document.getElementById('initialAmount').value) || 0;
+            const monthly = parseFloat(document.getElementById('monthlyAmount').value) || 0;
+            const years = parseInt(document.getElementById('years').value) || 10;
+            const currency = document.getElementById('currency').value;
+            const target = 1000000;
+            const inflationRate = 0.03; // 3% anual
+            const taxRate = 0.21; // 21% de impuestos
+
+            const calculations = {};
+            const strategyList = selectedStrategy === 'all' ? 
+                ['conservative', 'balanced', 'aggressive'] : 
+                [selectedStrategy];
+
+            strategyList.forEach(strat => {
+                const annualReturn = strategies[strat].annualReturn;
+                const months = years * 12;
+                
+                let balance = initial;
+                const monthlyGrowth = (1 + annualReturn) ** (1/12) - 1;
+                
+                for (let i = 0; i < months; i++) {
+                    balance = balance * (1 + monthlyGrowth) + monthly;
+                }
+
+                const totalInvested = initial + (monthly * months);
+                const gains = balance - totalInvested;
+                const taxOnGains = gains * taxRate;
+                const netBalance = balance - taxOnGains;
+                
+                // Impacto de inflación
+                const purchasingPower = target / ((1 + inflationRate) ** years);
+                const inflationImpact = target - purchasingPower;
+
+                calculations[strat] = {
+                    finalBalance: balance,
+                    netBalance: netBalance,
+                    totalInvested: totalInvested,
+                    gains: gains,
+                    taxes: taxOnGains,
+                    monthlyRequired: calculateMonthlyRequired(target, initial, years, annualReturn),
+                    inflationImpact: inflationImpact,
+                    achievesGoal: netBalance >= target,
+                    progressPercent: (netBalance / target) * 100
+                };
+            });
+
+            currentPlan = {
+                initial,
+                monthly,
+                years,
+                target,
+                currency,
+                calculations,
+                strategyList
+            };
+
+            displayResults();
+            document.getElementById('setupSection').style.display = 'none';
+            document.getElementById('resultsSection').style.display = 'block';
+        }
+
+        function calculateMonthlyRequired(target, initial, years, annualReturn) {
+            // Fórmula para calcular el pago mensual requerido
+            const months = years * 12;
+            const monthlyRate = (1 + annualReturn) ** (1/12) - 1;
+            const futureValueOfInitial = initial * ((1 + monthlyRate) ** months);
+            const remainingTarget = target - futureValueOfInitial;
+            
+            if (monthlyRate === 0) return remainingTarget / months;
+            
+            const monthlyPayment = remainingTarget * monthlyRate / 
+                (((1 + monthlyRate) ** months - 1));
+            
+            return Math.max(0, monthlyPayment);
+        }
+
+        function displayResults() {
+            const { currency, target, calculations, years, strategyList } = currentPlan;
+            const strategy = calculations[strategyList[0]];
+
+            // Actualizar OVERVIEW
+            document.getElementById('targetValue').textContent = 
+                formatCurrency(target, currency);
+            document.getElementById('yearsDisplay').textContent = years;
+            document.getElementById('totalInvested').textContent = 
+                formatCurrency(strategy.totalInvested, currency);
+            document.getElementById('totalInvestedBreakdown').textContent = 
+                `${currentPlan.initial > 0 ? formatCurrency(currentPlan.initial, currency) : '0'} inicial + ${formatCurrency(currentPlan.monthly * years * 12, currency)} en ahorros`;
+            document.getElementById('interestGains').textContent = 
+                formatCurrency(strategy.gains, currency);
+            document.getElementById('monthlyRecommended').textContent = 
+                formatCurrency(currentPlan.monthly, currency);
+            document.getElementById('inflationImpact').textContent = 
+                formatCurrency(strategy.inflationImpact, currency);
+            document.getElementById('inflationNote').textContent = 
+                `Necesitarás ${formatCurrency(target, currency)} para tener el poder adquisitivo de ${formatCurrency(target - strategy.inflationImpact, currency)} hoy`;
+            document.getElementById('estimatedTaxes').textContent = 
+                formatCurrency(strategy.taxes, currency);
+            
+            const progressPercent = Math.min(100, strategy.progressPercent);
+            document.getElementById('progressPercent').textContent = 
+                progressPercent.toFixed(1) + '%';
+            
+            const circle = document.querySelector('.progress-ring-circle');
+            const circumference = 565;
+            const offset = circumference - (progressPercent / 100) * circumference;
+            circle.style.strokeDashoffset = offset;
+
+            // Escenarios
+            displayScenarios();
+
+            // Análisis
+            displayAnalysis();
+
+            // Plan de Acción
+            displayActionPlan();
+
+            // Gráfico
+            updateChart();
+        }
+
+        function displayScenarios() {
+            const { currency, calculations, strategyList } = currentPlan;
+            const container = document.getElementById('scenariosContainer');
+            let html = '';
+
+            strategyList.forEach(strat => {
+                const calc = calculations[strat];
+                const strategy = strategies[strat];
+                const badgeClass = `badge-${strat}`;
+
+                html += `
+                    <div class="scenario-card">
+                        <div class="scenario-header">
+                            <div class="scenario-title">${strategy.name}</div>
+                            <div class="scenario-badge ${badgeClass}">
+                                ${calc.achievesGoal ? '✓ META ALCANZADA' : '⚠ No alcanza'}
+                            </div>
+                        </div>
+
+                        <div class="scenario-metric">
+                            <div class="metric-label">Saldo Final</div>
+                            <div class="metric-value">${formatCurrency(calc.finalBalance, currency)}</div>
+                            <div class="metric-subtext">Antes de impuestos</div>
+                        </div>
+
+                        <div class="scenario-metric">
+                            <div class="metric-label">Saldo Neto</div>
+                            <div class="metric-value">${formatCurrency(calc.netBalance, currency)}</div>
+                            <div class="metric-subtext">Después de impuestos (21%)</div>
+                        </div>
+
+                        <div class="scenario-metric">
+                            <div class="metric-label">Retorno Anual</div>
+                            <div class="metric-value">${(strategy.annualReturn * 100).toFixed(1)}%</div>
+                            <div class="metric-subtext">${strategy.description}</div>
+                        </div>
+
+                        <div class="scenario-metric">
+                            <div class="metric-label">Progreso</div>
+                            <div class="metric-value">${calc.progressPercent.toFixed(1)}%</div>
+                            <div class="metric-subtext">De tu objetivo</div>
+                        </div>
+
+                        <div class="scenario-metric">
+                            <div class="metric-label">Impuestos a Pagar</div>
+                            <div class="metric-value">${formatCurrency(calc.taxes, currency)}</div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function displayAnalysis() {
+            const { currency, calculations, years, strategyList, initial, monthly } = currentPlan;
+            const strategy = calculations[strategyList[0]];
+            const container = document.getElementById('analysisContainer');
+
+            let html = `
+                <div class="analysis-item">
+                    <div class="analysis-item-title">📊 Inversión Total</div>
+                    <div class="analysis-item-text">
+                        Capital inicial: ${formatCurrency(initial, currency)} + 
+                        Ahorros mensuales: ${formatCurrency(monthly, currency)} × ${years * 12} meses = 
+                        <strong>${formatCurrency(strategy.totalInvested, currency)}</strong>
+                    </div>
+                </div>
+
+                <div class="analysis-item">
+                    <div class="analysis-item-title">💹 Ganancias de Inversión</div>
+                    <div class="analysis-item-text">
+                        Tu dinero generará <strong>${formatCurrency(strategy.gains, currency)}</strong> 
+                        en ganancias a través de intereses compuestos y retorno de inversión.
+                    </div>
+                </div>
+
+                <div class="analysis-item">
+                    <div class="analysis-item-title">💼 Impacto de Impuestos</div>
+                    <div class="analysis-item-text">
+                        En la mayoría de países, deberás pagar impuestos sobre ganancias (~21%). 
+                        Esto reduce tu ganancia de ${formatCurrency(strategy.gains, currency)} a 
+                        ${formatCurrency(strategy.gains - strategy.taxes, currency)}.
+                    </div>
+                </div>
+
+                <div class="analysis-item">
+                    <div class="analysis-item-title">📉 Inflación (${(3).toFixed(1)}% anual)</div>
+                    <div class="analysis-item-text">
+                        La inflación reducirá el poder adquisitivo de tu dinero. 
+                        En ${years} años, necesitarás <strong>${formatCurrency(1000000 + strategy.inflationImpact, currency)}</strong> 
+                        para tener el mismo poder adquisitivo que 1.000.000 hoy.
+                    </div>
+                </div>
+
+                <div class="analysis-item">
+                    <div class="analysis-item-title">🎯 Recomendación Final</div>
+                    <div class="analysis-item-text">
+                        ${strategy.achievesGoal ? 
+                            `✅ CON TU PLAN ACTUAL ALCANZARÁS LA META. Tu estrategia actual de ${formatCurrency(monthly, currency)} mensuales es suficiente.` :
+                            `⚠️ Necesitas aumentar tu ahorro mensual a ${formatCurrency(strategy.monthlyRequired, currency)} para alcanzar el millón en ${years} años.`
+                        }
+                    </div>
+                </div>
+            `;
+
+            container.innerHTML = html;
+        }
+
+        function displayActionPlan() {
+            const { monthly, years, currency, strategyList } = currentPlan;
+            const strategy = strategies[strategyList[0]];
+            const container = document.getElementById('actionContainer');
+
+            const actions = [
+                {
+                    title: `Ahorra ${formatCurrency(monthly, currency)} cada mes`,
+                    desc: 'Configura una transferencia automática de tu cuenta principal a una cuenta de ahorro e inversión.'
+                },
+                {
+                    title: 'Abre una cuenta de inversión',
+                    desc: `Usa ${strategy.name.toLowerCase()} (${strategy.annualReturn * 100}% retorno anual) - fondos de inversión, acciones o bonos según tu perfil.`
+                },
+                {
+                    title: 'Diversifica tu cartera',
+                    desc: 'No pongas todo en un lugar. Reparte entre diferentes tipos de inversión para reducir riesgo.'
+                },
+                {
+                    title: 'Revisa tu progreso mensualmente',
+                    desc: 'Abre esta app cada mes para verificar que vas por buen camino. Ajusta si es necesario.'
+                },
+                {
+                    title: 'Aumenta tu ahorro cuando puedas',
+                    desc: 'Cada bonificación, regalo o dinero extra, inviértelo. Pequeños aumentos compuestos = gran diferencia.'
+                },
+                {
+                    title: 'Entiende los impuestos',
+                    desc: 'Consulta con un asesor fiscal para optimizar tu estrategia y minimizar impuestos legalmente.'
+                },
+                {
+                    title: 'Automatiza todo',
+                    desc: 'Configura transferencias automáticas para no depender de tu disciplina día a día.'
+                },
+                {
+                    title: 'Edúcate financieramente',
+                    desc: 'Lee libros sobre inversión, sigue canales educativos y entiende qué haces con tu dinero.'
+                }
+            ];
+
+            let html = '';
+            actions.forEach((action, i) => {
+                html += `
+                    <div class="action-item">
+                        <span class="action-number">${i + 1}</span>
+                        <div>
+                            <div style="color: var(--gold-primary); font-weight: 600; margin-bottom: 5px;">${action.title}</div>
+                            <div class="action-text">${action.desc}</div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function updateChart() {
+            const { initial, monthly, years, calculations, strategyList, currency } = currentPlan;
+
+            const datasets = [];
+            const colors = {
+                conservative: '#3498db',
+                balanced: '#2ecc71',
+                aggressive: '#f39c12'
+            };
+
+            const months = [];
+            for (let i = 0; i <= years * 12; i++) {
+                months.push(`M${i}`);
+            }
+
+            strategyList.forEach(strat => {
+                const strategy = strategies[strat];
+                let balance = initial;
+                const monthlyRate = (1 + strategy.annualReturn) ** (1/12) - 1;
+                const data = [initial];
+
+                for (let i = 1; i <= years * 12; i++) {
+                    balance = balance * (1 + monthlyRate) + monthly;
+                    data.push(balance);
+                }
+
+                datasets.push({
+                    label: strategy.name,
+                    data: data,
+                    borderColor: colors[strat],
+                    backgroundColor: colors[strat] + '20',
+                    tension: 0.4,
+                    fill: true,
+                    pointRadius: 0,
+                    borderWidth: 2
+                });
+            });
+
+            datasets.push({
+                label: 'Meta: 1.000.000',
+                data: Array(months.length).fill(1000000),
+                borderColor: '#d4af37',
+                borderDash: [5, 5],
+                borderWidth: 2,
+                pointRadius: 0,
+                fill: false
+            });
+
+            const ctx = document.getElementById('growthChart').getContext('2d');
+            
+            if (growthChart) growthChart.destroy();
+
+            growthChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#b8b8b8',
+                                font: { family: "'Cambria', serif", size: 12 }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                color: '#b8b8b8',
+                                callback: (value) => formatCurrency(value, currency).replace(',', '')
+                            },
+                            grid: { color: 'rgba(212, 175, 55, 0.1)' }
+                        },
+                        x: {
+                            ticks: { color: '#b8b8b8' },
+                            grid: { color: 'rgba(212, 175, 55, 0.1)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => 
+                el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => 
+                el.classList.remove('active'));
+            
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        function formatCurrency(value, currency = '€') {
+            const formatter = new Intl.NumberFormat('es-ES', {
+                style: 'currency',
+                currency: currency === '€' ? 'EUR' : currency === '$' ? 'USD' : 'GBP',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            });
+            return formatter.format(value);
+        }
+    </script>
+<script src="/apps/mando.js"></script>
+</body>
+</html>

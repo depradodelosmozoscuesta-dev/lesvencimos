@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob: ; object-src 'none'; base-uri 'self'">
+<link rel="icon" href="/brand/favicon/favicon.svg" type="image/svg+xml">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Trotamundos · Valladolid</title>
+<style>
+  :root{
+    --paper:#e8dcc0;
+    --paper-deep:#ddcfa9;
+    --ink:#33271a;
+    --ink-soft:#5c4a33;
+    --brass:#b07a2c;
+    --brass-glow:#e0a93c;
+    --oxblood:#8a3324;
+    --teal:#5a7d72;
+    --water:#bccdba;
+    --line:rgba(51,39,26,.35);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;overflow:hidden}
+  body{
+    font-family:'EB Garamond',serif;
+    color:var(--ink);
+    background:var(--paper);
+    position:relative;
+  }
+  /* paper grain + vignette */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:60;
+    background:radial-gradient(120% 90% at 50% 35%, transparent 55%, rgba(40,28,14,.28) 100%);
+    mix-blend-mode:multiply;
+  }
+  .grain{position:fixed;inset:0;pointer-events:none;z-index:61;opacity:.06;}
+
+  #app{position:relative;height:100%;width:100%;max-width:520px;margin:0 auto;overflow:hidden}
+
+  .screen{position:absolute;inset:0;display:flex;flex-direction:column;
+    opacity:0;visibility:hidden;transition:opacity .7s ease;}
+  .screen.active{opacity:1;visibility:visible}
+
+  /* ---------- decorative frame ---------- */
+  .frame{position:absolute;inset:10px;border:1.5px solid var(--ink);pointer-events:none;z-index:40}
+  .frame::after{content:"";position:absolute;inset:5px;border:.5px solid var(--ink-soft);opacity:.5}
+  .corner{position:absolute;width:26px;height:26px;border:1.5px solid var(--ink);z-index:41}
+  .corner.tl{top:4px;left:4px;border-right:none;border-bottom:none}
+  .corner.tr{top:4px;right:4px;border-left:none;border-bottom:none}
+  .corner.bl{bottom:4px;left:4px;border-right:none;border-top:none}
+  .corner.br{bottom:4px;right:4px;border-left:none;border-top:none}
+
+  /* ============ LOGIN ============ */
+  #login{justify-content:center;align-items:center;text-align:center;padding:0 38px;gap:6px}
+  .compass-mark{width:74px;height:74px;margin-bottom:6px;animation:spin 60s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .kicker{font-family:'IM Fell English SC',serif;letter-spacing:.32em;font-size:.7rem;
+    color:var(--ink-soft);text-transform:uppercase;margin-bottom:2px}
+  .brand{font-family:'Cinzel',serif;font-weight:800;font-size:2.9rem;line-height:.95;
+    letter-spacing:.04em;color:var(--ink)}
+  .brand .amp{color:var(--oxblood)}
+  .tag{font-style:italic;font-size:1.05rem;color:var(--ink-soft);max-width:280px;margin:14px auto 30px;line-height:1.5}
+  .rule{display:flex;align-items:center;gap:12px;color:var(--ink-soft);width:220px;margin:0 auto 26px}
+  .rule::before,.rule::after{content:"";flex:1;height:1px;background:var(--line)}
+  .rule span{font-family:'IM Fell English SC',serif;font-size:.7rem;letter-spacing:.2em}
+  .gbtn{display:inline-flex;align-items:center;gap:12px;background:var(--paper-deep);
+    border:1.5px solid var(--ink);padding:13px 26px;cursor:pointer;
+    font-family:'IM Fell English SC',serif;font-size:.95rem;letter-spacing:.04em;color:var(--ink);
+    box-shadow:3px 3px 0 rgba(51,39,26,.55);transition:transform .12s, box-shadow .12s}
+  .gbtn:active{transform:translate(3px,3px);box-shadow:0 0 0 rgba(51,39,26,.55)}
+  .gbtn svg{width:18px;height:18px}
+  .fineprint{font-size:.78rem;color:var(--ink-soft);margin-top:20px;font-style:italic;opacity:.8}
+
+  /* ============ WORLD ============ */
+  #world{justify-content:center;align-items:center}
+  .world-head{position:absolute;top:34px;left:0;right:0;text-align:center;z-index:5}
+  .world-head .kicker{margin-bottom:4px}
+  .world-head h2{font-family:'Cinzel',serif;font-weight:600;font-size:1.35rem;letter-spacing:.06em}
+  .globe-wrap{width:90%;max-width:430px;aspect-ratio:1;position:relative;cursor:pointer}
+  .globe-wrap svg{width:100%;height:100%;display:block;overflow:visible}
+  .hint{position:absolute;bottom:60px;left:0;right:0;text-align:center;z-index:5;
+    font-style:italic;color:var(--ink-soft);font-size:1.02rem}
+  .hint b{font-style:normal;font-family:'IM Fell English SC',serif;color:var(--oxblood);letter-spacing:.04em}
+  .ping{transform-origin:center;animation:ping 2.4s ease-out infinite}
+  @keyframes ping{0%{r:6;opacity:.7}70%{r:34;opacity:0}100%{opacity:0}}
+
+  /* ============ CITY ============ */
+  #city{}
+  .city-top{position:relative;z-index:8;padding:26px 26px 10px;text-align:center}
+  .back{position:absolute;left:24px;top:26px;background:none;border:none;cursor:pointer;
+    font-family:'IM Fell English SC',serif;font-size:.78rem;letter-spacing:.1em;color:var(--ink-soft)}
+  .city-top h2{font-family:'Cinzel',serif;font-weight:600;font-size:1.5rem;letter-spacing:.05em}
+  .city-top .kicker{margin-bottom:3px}
+  .scoreboard{display:flex;justify-content:center;gap:0;margin:14px auto 4px;max-width:360px;
+    border:1.5px solid var(--ink);background:rgba(221,207,169,.5)}
+  .score{flex:1;padding:9px 6px;text-align:center}
+  .score+.score{border-left:1px solid var(--line)}
+  .score .num{font-family:'Cinzel',serif;font-weight:800;font-size:1.5rem;line-height:1;color:var(--oxblood)}
+  .score .lbl{font-family:'IM Fell English SC',serif;font-size:.6rem;letter-spacing:.12em;color:var(--ink-soft);
+    text-transform:uppercase;margin-top:5px;display:block}
+  .citymap{flex:1;position:relative;margin:6px 18px 0;overflow:hidden}
+  .citymap svg{width:100%;height:100%;display:block;overflow:visible}
+  .pin{cursor:pointer}
+  .pin .head{transition:all .45s cubic-bezier(.34,1.56,.64,1)}
+  .pin .lab{font-family:'IM Fell English SC',serif;font-size:9px;fill:var(--ink-soft);
+    letter-spacing:.02em;opacity:0;transition:opacity .4s}
+  .pin.visited .lab{opacity:1;fill:var(--ink)}
+  .pin .glow{opacity:0}
+  .pin.visited .glow{opacity:1;animation:pulse 2.6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.25}50%{opacity:.55}}
+
+  .controls{padding:12px 26px 22px;display:flex;gap:10px;z-index:8;position:relative}
+  .ctl{flex:1;border:1.5px solid var(--ink);background:var(--paper-deep);padding:11px 8px;cursor:pointer;
+    font-family:'IM Fell English SC',serif;font-size:.78rem;letter-spacing:.05em;color:var(--ink);
+    box-shadow:2px 2px 0 rgba(51,39,26,.5);transition:transform .12s,box-shadow .12s}
+  .ctl:active{transform:translate(2px,2px);box-shadow:0 0 0}
+  .ctl.ghost{background:transparent;box-shadow:none;flex:0 0 auto;color:var(--ink-soft);border-color:var(--line)}
+
+  /* toast */
+  #toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);
+    background:var(--ink);color:var(--paper);padding:11px 20px;z-index:70;
+    font-family:'EB Garamond',serif;font-size:.98rem;text-align:center;max-width:300px;
+    opacity:0;transition:all .4s;border:1px solid var(--brass);box-shadow:0 6px 24px rgba(0,0,0,.3)}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #toast b{color:var(--brass-glow);font-family:'IM Fell English SC',serif}
+</style>
+<style>
+@font-face{font-family:"Cinzel";font-style:normal;font-weight:400;font-display:swap;src:url(/apps/fuentes/cinzel-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Cinzel";font-style:normal;font-weight:600;font-display:swap;src:url(/apps/fuentes/cinzel-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Cinzel";font-style:normal;font-weight:800;font-display:swap;src:url(/apps/fuentes/cinzel-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"EB Garamond";font-style:normal;font-weight:400;font-display:swap;src:url(/apps/fuentes/eb-garamond-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"EB Garamond";font-style:italic;font-weight:400;font-display:swap;src:url(/apps/fuentes/eb-garamond-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"EB Garamond";font-style:normal;font-weight:500;font-display:swap;src:url(/apps/fuentes/eb-garamond-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"EB Garamond";font-style:italic;font-weight:500;font-display:swap;src:url(/apps/fuentes/eb-garamond-latin-500-italic.woff2) format("woff2")}
+@font-face{font-family:"IM Fell English SC";font-style:normal;font-weight:400;font-display:swap;src:url(/apps/fuentes/im-fell-english-sc-latin-400-normal.woff2) format("woff2")}
+</style>
+</head>
+<body>
+<canvas class="grain" id="grain"></canvas>
+
+<div id="app">
+  <div class="frame"></div>
+  <span class="corner tl"></span><span class="corner tr"></span>
+  <span class="corner bl"></span><span class="corner br"></span>
+
+  <!-- ===================== LOGIN ===================== -->
+  <section class="screen active" id="login">
+    <svg class="compass-mark" viewBox="0 0 100 100" fill="none" stroke="var(--ink)" stroke-width="1.4">
+      <circle cx="50" cy="50" r="46"/><circle cx="50" cy="50" r="38" stroke="var(--ink-soft)" stroke-width=".7"/>
+      <polygon points="50,8 56,50 50,46 44,50" fill="var(--oxblood)" stroke="none"/>
+      <polygon points="50,92 44,50 50,54 56,50" fill="var(--ink)" stroke="none"/>
+      <polygon points="8,50 50,44 46,50 50,56" fill="var(--ink-soft)" stroke="none"/>
+      <polygon points="92,50 50,56 54,50 50,44" fill="var(--ink-soft)" stroke="none"/>
+      <circle cx="50" cy="50" r="3.5" fill="var(--brass)" stroke="none"/>
+    </svg>
+    <div class="kicker">Diario de viajero · MMXXVI</div>
+    <h1 class="brand">Trota<span class="amp">·</span>mundos</h1>
+    <p class="tag">Colecciona el mundo, una chincheta a la vez. Empieza por tu propia ciudad.</p>
+    <div class="rule"><span>Entra a tu cuaderno</span></div>
+    <button class="gbtn" onclick="goto('world')">
+      
+      Entrar (demostración)
+    </button>
+    <p class="fineprint">Demostración · ningún dato sale de aquí</p>
+  </section>
+
+  <!-- ===================== WORLD ===================== -->
+  <section class="screen" id="world">
+    <div class="world-head">
+      <div class="kicker">Tu mapa</div>
+      <h2>El Mundo</h2>
+    </div>
+    <div class="globe-wrap" onclick="goto('city')">
+      <svg viewBox="0 0 400 400">
+        <defs>
+          <radialGradient id="oc" cx="38%" cy="32%" r="80%">
+            <stop offset="0%" stop-color="#cfdac9"/><stop offset="100%" stop-color="#aebfa8"/>
+          </radialGradient>
+        </defs>
+        <circle cx="200" cy="200" r="160" fill="url(#oc)" stroke="var(--ink)" stroke-width="2"/>
+        <!-- graticule -->
+        <g stroke="var(--line)" stroke-width=".7" fill="none">
+          <ellipse cx="200" cy="200" rx="160" ry="52"/><ellipse cx="200" cy="200" rx="160" ry="104"/>
+          <ellipse cx="200" cy="200" rx="52" ry="160"/><ellipse cx="200" cy="200" rx="104" ry="160"/>
+          <line x1="40" y1="200" x2="360" y2="200"/><line x1="200" y1="40" x2="200" y2="360"/>
+        </g>
+        <!-- stylised, engraved landmasses (decorative) -->
+        <g fill="var(--brass)" fill-opacity=".55" stroke="var(--ink-soft)" stroke-width=".8">
+          <path d="M150 110 q20-16 44-8 q18 6 14 26 q-8 22-30 22 q-14 0-26-12 q-12-14-2-28z"/>
+          <path d="M120 168 q26-6 30 12 q4 22-6 40 q-8 16-22 30 q-10 10-16-2 q-8-20 0-46 q6-26 14-34z"/>
+          <path d="M210 150 q34-10 50 6 q14 16 4 36 q-12 22-34 22 q-20 0-30-18 q-10-30 10-46z"/>
+          <path d="M250 210 q24 4 30 22 q4 22-10 34 q-16 12-30-2 q-12-16-2-38 q6-14 12-16z"/>
+          <path d="M285 130 q20-4 26 12 q4 16-10 22 q-16 4-22-10 q-4-18 6-24z"/>
+        </g>
+        <!-- Spain / Valladolid marker -->
+        <g transform="translate(196,168)">
+          <circle class="ping" cx="0" cy="0" r="6" fill="none" stroke="var(--oxblood)" stroke-width="2"/>
+          <circle cx="0" cy="0" r="5" fill="var(--oxblood)" stroke="var(--paper)" stroke-width="1.5"/>
+        </g>
+      </svg>
+    </div>
+    <div class="hint">Acércate a <b>España</b> · toca para explorar <b>Valladolid</b></div>
+  </section>
+
+  <!-- ===================== CITY ===================== -->
+  <section class="screen" id="city">
+    <div class="city-top">
+      <button class="back" onclick="goto('world')">‹ El mundo</button>
+      <div class="kicker">Provincia de Castilla y León</div>
+      <h2>Valladolid</h2>
+      <div class="scoreboard">
+        <div class="score"><span class="num" id="sVisited">0</span><span class="lbl">de 12 vistos</span></div>
+        <div class="score"><span class="num" id="sRank">—</span><span class="lbl">ranking global</span></div>
+        <div class="score"><span class="num" id="sPeople">1000</span><span class="lbl">viajeros aquí</span></div>
+      </div>
+    </div>
+
+    <div class="citymap">
+      <svg viewBox="0 0 380 440" id="citySvg">
+        <defs>
+          <filter id="soft"><feGaussianBlur stdDeviation="3.5"/></filter>
+        </defs>
+        <!-- river Pisuerga -->
+        <path d="M-10 60 C 60 120, 30 200, 80 250 C 120 290, 90 360, 130 450"
+              fill="none" stroke="var(--water)" stroke-width="22" stroke-linecap="round"/>
+        <path d="M-10 60 C 60 120, 30 200, 80 250 C 120 290, 90 360, 130 450"
+              fill="none" stroke="var(--teal)" stroke-width="22" stroke-opacity=".25" stroke-linecap="round"/>
+        <!-- roads -->
+        <g stroke="var(--line)" stroke-width="1.4" fill="none" stroke-dasharray="1 0">
+          <path d="M150 0 C 180 120, 210 240, 240 440"/>
+          <path d="M60 200 H 380"/>
+          <path d="M120 90 L 330 140"/>
+          <path d="M200 250 L 360 300"/>
+          <path d="M140 330 L 350 360"/>
+        </g>
+        <!-- parks -->
+        <g fill="var(--teal)" fill-opacity=".18" stroke="var(--teal)" stroke-width=".8" stroke-opacity=".5">
+          <ellipse cx="195" cy="370" rx="46" ry="34"/>
+        </g>
+        <text x="195" y="374" text-anchor="middle" font-family="IM Fell English SC" font-size="9" fill="var(--teal)">Campo Grande</text>
+
+        <g id="pins"></g>
+      </svg>
+    </div>
+
+    <div class="controls">
+      <button class="ctl" onclick="simulate()">⌖ Simular paseo</button>
+      <button class="ctl" onclick="visitAll()">Descubrir todo</button>
+      <button class="ctl ghost" onclick="resetCity()">↺</button>
+    </div>
+  </section>
+</div>
+
+<div id="toast"></div>
+
+<script>
+/* ---------- screen routing ---------- */
+function goto(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if(id==='city') ensurePins();
+}
+
+/* ---------- paper grain ---------- */
+(function(){
+  const c=document.getElementById('grain'), x=c.getContext('2d');
+  function size(){c.width=innerWidth;c.height=innerHeight;const d=x.createImageData(c.width,c.height);
+    for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255;}
+    x.putImageData(d,0,0);}
+  size();addEventListener('resize',size);
+})();
+
+/* ---------- Valladolid points of interest ---------- */
+const POIS=[
+  {n:'Plaza Mayor',x:170,y:175,d:'la histórica plaza porticada'},
+  {n:'Catedral',x:205,y:150,d:'la catedral inacabada de Herrera'},
+  {n:'Sta. María Antigua',x:225,y:120,d:'su torre románica del s. XI'},
+  {n:'Iglesia San Pablo',x:240,y:95,d:'la fachada isabelina más bella'},
+  {n:'M. de Escultura',x:255,y:118,d:'el museo nacional de escultura'},
+  {n:'Casa de Cervantes',x:150,y:225,d:'donde vivió el autor del Quijote'},
+  {n:'Teatro Calderón',x:215,y:185,d:'el gran teatro decimonónico'},
+  {n:'Pasaje Gutiérrez',x:185,y:210,d:'la galería comercial de 1886'},
+  {n:'Pza. de Zorrilla',x:175,y:300,d:'la puerta del Campo Grande'},
+  {n:'Academia Caballería',x:230,y:300,d:'su imponente fachada neomudéjar'},
+  {n:'Playa de las Moreras',x:95,y:300,d:'la playa fluvial del Pisuerga'},
+  {n:'Patio Herreriano',x:270,y:160,d:'el museo de arte contemporáneo'}
+];
+/* each POI gets a "you are the Nth of 1000 to discover it" number; rarer = lower */
+POIS.forEach((p,i)=>{ p.disc = Math.floor(40 + Math.pow(Math.random(),1.7)*900); });
+
+const RANKS=[null,720,610,520,440,365,300,240,185,135,82,38,1]; // index by #visited
+let visited=new Set();
+let pinsBuilt=false;
+
+function ensurePins(){
+  if(pinsBuilt) return;
+  const g=document.getElementById('pins');
+  POIS.forEach((p,i)=>{
+    const el=document.createElementNS('http://www.w3.org/2000/svg','g');
+    el.setAttribute('class','pin'); el.dataset.i=i;
+    el.setAttribute('transform',`translate(${p.x},${p.y})`);
+    el.innerHTML=`
+      <circle class="glow" cx="0" cy="-12" r="15" fill="var(--brass-glow)" filter="url(#soft)"/>
+      <path d="M0 0 C -9 -10 -9 -22 0 -24 C 9 -22 9 -10 0 0 Z"
+            class="head" fill="none" stroke="var(--ink)" stroke-width="1.6"/>
+      <circle class="dot" cx="0" cy="-14" r="3" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.4"/>
+      <text class="lab" x="0" y="14" text-anchor="middle">${p.n}</text>`;
+    el.addEventListener('click',()=>visit(i));
+    g.appendChild(el);
+    // staggered reveal
+    el.style.opacity=0; el.style.transition='opacity .5s';
+    setTimeout(()=>el.style.opacity=1, 120+i*70);
+  });
+  pinsBuilt=true;
+  updateScore();
+}
+
+function paint(i){
+  const el=document.querySelector(`.pin[data-i="${i}"]`);
+  el.classList.add('visited');
+  el.querySelector('.head').setAttribute('fill','var(--brass)');
+  el.querySelector('.head').setAttribute('stroke','var(--oxblood)');
+  el.querySelector('.dot').setAttribute('fill','var(--brass-glow)');
+  el.querySelector('.dot').setAttribute('stroke','var(--oxblood)');
+}
+
+function visit(i){
+  if(visited.has(i)) return;
+  visited.add(i); paint(i);
+  const p=POIS[i];
+  toast(`Descubierto <b>${p.n}</b><br>Eres el viajero nº <b>${p.disc}</b> de 1000 en ver ${p.d}.`);
+  updateScore();
+}
+
+function visitAll(){
+  POIS.forEach((p,i)=>{ if(!visited.has(i)){visited.add(i);paint(i);} });
+  updateScore();
+  toast(`¡Has conquistado <b>Valladolid</b> entera!<br>Eres el nº <b>1</b> del ranking global.`);
+}
+
+function simulate(){
+  const left=POIS.map((p,i)=>i).filter(i=>!visited.has(i));
+  if(!left.length){ toast('Ya lo has visto todo aquí 🗺️'); return; }
+  visit(left[Math.floor(Math.random()*left.length)]);
+}
+
+function resetCity(){
+  visited.clear();
+  document.querySelectorAll('.pin').forEach(el=>{
+    el.classList.remove('visited');
+    el.querySelector('.head').setAttribute('fill','none');
+    el.querySelector('.head').setAttribute('stroke','var(--ink)');
+    el.querySelector('.dot').setAttribute('fill','var(--paper)');
+    el.querySelector('.dot').setAttribute('stroke','var(--ink)');
+  });
+  updateScore();
+}
+
+function updateScore(){
+  const k=visited.size;
+  document.getElementById('sVisited').textContent=k;
+  document.getElementById('sRank').textContent = k===0 ? '—' : ('nº'+RANKS[k]);
+}
+
+let tT;
+function toast(html){
+  const t=document.getElementById('toast');
+  t.innerHTML=html; t.classList.add('show');
+  clearTimeout(tT); tT=setTimeout(()=>t.classList.remove('show'),3200);
+}
+</script>
+<script src="/apps/mando.js"></script>
+</body>
+</html>

@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob: ; object-src 'none'; base-uri 'self'">
+<link rel="icon" href="/brand/favicon/favicon.svg" type="image/svg+xml">
+
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>60 grados</title>
+<style>
+:root{
+  --bg:#181a1d;
+  --ink:#e9e2d4;
+  --ink-soft:#b3a892;
+  --amber:#ffb347;
+  --hot:#ff5b3a;
+  --paper:rgba(28,26,24,.55);
+  --heat:0;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:'Spectral',Georgia,serif;
+  font-weight:300;
+  line-height:1.78;
+  font-size:19px;
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+/* capa de fondo que se calienta */
+#heatbg{position:fixed;inset:0;z-index:-3;transition:background .8s ease}
+/* sol/halo */
+#sun{position:fixed;top:-22vh;left:50%;transform:translateX(-50%);
+  width:120vw;height:60vh;z-index:-2;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 0%,
+     rgba(255,150,60,calc(.10 + var(--heat)*.30)) 0%,
+     rgba(255,90,40,calc(.04 + var(--heat)*.18)) 30%,
+     transparent 62%);
+  filter:blur(6px);transition:background .8s ease}
+/* calima/heat haze */
+#haze{position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:.5;
+  background:repeating-linear-gradient(0deg,transparent 0 8px,rgba(255,255,255,.012) 8px 9px);
+  animation:haze 7s ease-in-out infinite alternate}
+@keyframes haze{from{transform:translateY(0) scaleY(1)}to{transform:translateY(-6px) scaleY(1.02)}}
+/* grano */
+#grain{position:fixed;inset:-50%;z-index:-1;pointer-events:none;opacity:.05;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+  animation:grain 1.2s steps(3) infinite}
+@keyframes grain{0%{transform:translate(0,0)}33%{transform:translate(-3%,2%)}66%{transform:translate(2%,-2%)}100%{transform:translate(0,0)}}
+
+/* ===== TERMÓMETRO ===== */
+#termo{position:fixed;top:0;right:0;height:100vh;width:74px;z-index:30;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  pointer-events:none;mix-blend-mode:normal}
+#termo .tubo{position:relative;width:10px;height:74vh;border-radius:6px;
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.02));
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.10), 0 0 18px rgba(0,0,0,.4)}
+#termo .merc{position:absolute;left:0;bottom:0;width:100%;border-radius:6px;
+  height:calc(var(--heat)*100%);
+  background:linear-gradient(180deg,#fff2d0,var(--hot) 40%,#b51d10 100%);
+  box-shadow:0 0 12px rgba(255,90,40,.6);transition:height .6s cubic-bezier(.4,0,.1,1)}
+#termo .bulbo{width:22px;height:22px;border-radius:50%;margin-top:6px;
+  background:radial-gradient(circle at 35% 30%,#fff2d0,var(--hot) 55%,#8c150b);
+  box-shadow:0 0 16px rgba(255,90,40,.7)}
+#termo .lectura{font-family:'Oswald',sans-serif;font-weight:700;font-size:22px;
+  color:var(--ink);margin-bottom:10px;letter-spacing:.5px;
+  text-shadow:0 0 10px rgba(0,0,0,.6)}
+#termo .lectura small{display:block;font-weight:300;font-size:9px;letter-spacing:3px;
+  text-transform:uppercase;color:var(--ink-soft);text-align:center;margin-top:-2px}
+
+/* ===== PORTADA ===== */
+#portada{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;padding:7vw;
+  background:radial-gradient(ellipse at 50% 18%,#3a2a18,#141518 70%);
+  transition:opacity 1.1s ease,visibility 1.1s}
+#portada.go{opacity:0;visibility:hidden}
+#portada .sol{position:absolute;top:14%;width:min(58vw,360px);height:min(58vw,360px);
+  border-radius:50%;background:radial-gradient(circle at 50% 50%,#ffe6b0,#ff8a3c 45%,transparent 72%);
+  filter:blur(2px);animation:pulse 5s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.06);opacity:1}}
+#portada h1{font-family:'Oswald',sans-serif;font-weight:700;font-size:clamp(78px,26vw,220px);
+  line-height:.8;letter-spacing:-2px;color:#1b1206;position:relative;z-index:2;
+  text-shadow:0 1px 0 rgba(255,220,170,.35)}
+#portada .grados{font-family:'Oswald',sans-serif;font-weight:300;letter-spacing:.62em;
+  text-transform:uppercase;font-size:clamp(15px,5vw,26px);color:#2a1c0c;
+  margin:6px 0 26px;padding-left:.62em;position:relative;z-index:2}
+#portada .sub{font-style:italic;color:#caa15f;font-size:clamp(15px,4.5vw,20px);
+  max-width:24ch;margin-bottom:38px;position:relative;z-index:2}
+#portada button{font-family:'Oswald',sans-serif;font-weight:600;letter-spacing:.22em;
+  text-transform:uppercase;font-size:14px;color:#1b1206;background:linear-gradient(180deg,#ffd27a,#ff9a3c);
+  border:none;padding:15px 34px;border-radius:40px;cursor:pointer;position:relative;z-index:2;
+  box-shadow:0 6px 24px rgba(255,120,40,.4);transition:transform .2s,box-shadow .2s}
+#portada button:hover{transform:translateY(-2px);box-shadow:0 10px 32px rgba(255,120,40,.55)}
+#portada .firma{position:absolute;bottom:5%;font-size:11px;letter-spacing:3px;
+  text-transform:uppercase;color:#6e5836;z-index:2}
+
+/* ===== LECTURA ===== */
+main{max-width:660px;margin:0 auto;padding:14vh 26px 26vh;position:relative;z-index:1}
+.intro{font-style:italic;text-align:center;color:var(--ink-soft);font-size:22px;
+  letter-spacing:.5px;margin-bottom:20vh;opacity:.9}
+.grado{margin:0 0 13vh;scroll-margin-top:18vh}
+.grado-head{display:flex;align-items:baseline;gap:14px;margin-bottom:6px;
+  border-bottom:1px solid rgba(255,255,255,.08);padding-bottom:8px}
+.grado-num{font-family:'Oswald',sans-serif;font-weight:700;font-size:64px;line-height:1;
+  color:var(--amber);text-shadow:0 0 22px rgba(255,140,60,.25)}
+.grado-label{font-family:'Oswald',sans-serif;font-weight:300;text-transform:uppercase;
+  letter-spacing:.4em;font-size:13px;color:var(--ink-soft)}
+.grado-nota{font-family:'Oswald',sans-serif;font-size:11px;letter-spacing:2px;text-transform:uppercase;
+  color:#8a7a5c;margin:-2px 0 16px;opacity:.7}
+.grado-nota:before{content:"⌁ ";color:var(--amber)}
+.grado-body p{margin:0 0 1.25em;text-align:justify;hyphens:auto}
+.grado-body p:first-letter{}
+.verso{font-style:italic;text-align:center;color:#e7cfa0;margin:2.4em auto;
+  font-size:21px;line-height:1.95;letter-spacing:.4px;max-width:30ch}
+.carta{margin:2.6em 0;padding:26px 28px;border:1px solid rgba(255,210,150,.18);
+  background:linear-gradient(180deg,rgba(60,46,28,.35),rgba(40,30,18,.2));
+  border-radius:4px;transform:rotate(-.5deg);box-shadow:0 12px 30px rgba(0,0,0,.3)}
+.carta p{font-style:italic;text-align:left;margin:0 0 1em;color:#ecd8b4}
+.carta p:first-child{font-style:normal;font-family:'Oswald',sans-serif;letter-spacing:1px;
+  text-transform:uppercase;font-size:14px;color:var(--amber)}
+.nota-autor{font-family:'Oswald',sans-serif;font-weight:300;font-size:13px;
+  color:#7d6b4d;border-left:2px solid rgba(255,180,90,.3);padding:6px 0 6px 14px;
+  margin:2em 0;letter-spacing:.5px;font-style:normal}
+.nota-autor span{display:block;font-size:9px;letter-spacing:3px;text-transform:uppercase;
+  color:var(--amber);opacity:.7;margin-bottom:3px}
+.centro-shock{font-family:'Oswald',sans-serif;font-weight:700;text-align:center;
+  letter-spacing:1.2em;padding-left:1.2em;font-size:clamp(34px,11vw,72px);color:var(--hot);
+  margin:1.4em 0;text-shadow:0 0 30px rgba(255,60,40,.5);animation:shock .6s ease}
+@keyframes shock{0%{transform:scale(.7);opacity:0;letter-spacing:.2em}100%{transform:scale(1);opacity:1}}
+
+.fin-bloque{text-align:center;margin-top:6vh;color:var(--ink-soft)}
+.fin-bloque .l{font-style:italic;font-size:14px;letter-spacing:1px;line-height:2}
+.fin-bloque .l b{color:var(--amber);font-weight:400;font-style:normal}
+
+/* ===== AUDIO ===== */
+#music{position:fixed;left:14px;bottom:14px;z-index:40;display:flex;align-items:center;gap:8px}
+#music button{font-family:'Oswald',sans-serif;font-size:12px;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--ink);background:rgba(20,18,16,.7);
+  border:1px solid rgba(255,180,90,.3);padding:9px 14px;border-radius:30px;cursor:pointer;
+  backdrop-filter:blur(8px);display:flex;align-items:center;gap:8px;transition:.2s}
+#music button:hover{border-color:var(--amber);color:var(--amber)}
+#music .eq{display:inline-flex;gap:2px;align-items:flex-end;height:13px}
+#music .eq i{width:2px;background:var(--amber);height:4px;border-radius:1px;animation:eq 1s ease-in-out infinite}
+#music .eq i:nth-child(2){animation-delay:.2s}
+#music .eq i:nth-child(3){animation-delay:.4s}
+#music.playing .eq i{animation-play-state:running}
+#music:not(.playing) .eq i{animation-play-state:paused;height:4px}
+@keyframes eq{0%,100%{height:4px}50%{height:13px}}
+
+/* progreso superior fino */
+#prog{position:fixed;top:0;left:0;height:2px;width:0;z-index:35;
+  background:linear-gradient(90deg,var(--amber),var(--hot));box-shadow:0 0 8px var(--hot)}
+
+@media(max-width:640px){
+  body{font-size:18px;line-height:1.74}
+  #termo{width:54px}
+  #termo .lectura{font-size:18px}
+  .grado-num{font-size:50px}
+  main{padding:12vh 20px 24vh}
+  #music button{font-size:11px;padding:8px 12px}
+}
+</style>
+<style>
+@font-face{font-family:"Oswald";font-style:normal;font-weight:300;font-display:swap;src:url(/apps/fuentes/oswald-latin-300-normal.woff2) format("woff2")}
+@font-face{font-family:"Oswald";font-style:normal;font-weight:400;font-display:swap;src:url(/apps/fuentes/oswald-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Oswald";font-style:normal;font-weight:600;font-display:swap;src:url(/apps/fuentes/oswald-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Oswald";font-style:normal;font-weight:700;font-display:swap;src:url(/apps/fuentes/oswald-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Spectral";font-style:normal;font-weight:300;font-display:swap;src:url(/apps/fuentes/spectral-latin-300-normal.woff2) format("woff2")}
+@font-face{font-family:"Spectral";font-style:italic;font-weight:300;font-display:swap;src:url(/apps/fuentes/spectral-latin-300-italic.woff2) format("woff2")}
+@font-face{font-family:"Spectral";font-style:normal;font-weight:400;font-display:swap;src:url(/apps/fuentes/spectral-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Spectral";font-style:italic;font-weight:400;font-display:swap;src:url(/apps/fuentes/spectral-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Spectral";font-style:normal;font-weight:500;font-display:swap;src:url(/apps/fuentes/spectral-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Spectral";font-style:italic;font-weight:500;font-display:swap;src:url(/apps/fuentes/spectral-latin-500-italic.woff2) format("woff2")}
+</style>
+</head>
+<body>
+<div id="heatbg"></div>
+<div id="sun"></div>
+<div id="haze"></div>
+<div id="grain"></div>
+<div id="prog"></div>
+
+<div id="termo">
+  <div class="lectura"><span id="tnum">1</span><small>grados</small></div>
+  <div class="tubo"><div class="merc"></div></div>
+  <div class="bulbo"></div>
+</div>
+
+<div id="music" title="Deseo — Left">
+  <button id="mbtn"><span class="eq"><i></i><i></i><i></i></span><span id="mlabel">Deseo</span></button>
+</div>
+<input type="file" id="mfile" accept="audio/*" style="display:none">
+<audio id="audio" loop></audio>
+
+<div id="portada">
+  <div class="sol"></div>
+  <h1>60</h1>
+  <div class="grados">grados</div>
+  <div class="sub">En un futuro no muy lejano….</div>
+  <button id="start">Comenzar</button>
+  <div class="firma">un relato · con la canción «Deseo»</div>
+</div>
+
+<main>
+  <div class="intro">En un futuro no muy lejano….</div>
+<section class="grado" data-num="1" style="--g:1"><div class="grado-head"><span class="grado-num">1</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Verde. Enciendo el aire acondicionado.</p>
+<p>Después de alcanzar los 60 grados de temperatura ambiente a veces el cielo se ve verde y ninguna nube enturbia esa visión. Allá donde alcanza la vista, calor , escondido en todos los rincones, calor. Una sensación corporal que siempre nos acompaña.</p>
+<p>Calor y más calor ,alrededor dolor. Un clima nos domina , atrapados en casas lo combates con el aire acondicionado pero el calor nunca descansa. Si andas por la calle te atropella y puedes quedar pegado sobre el ardiente suelo hasta que un funcionario cansado te raspe de la acera como si fueras los restos del desayuno en la plancha de un malvado cocinero. Sesenta grados y subiendo ,se oye en las noticias , pero se acerca el invierno y podremos ver el sol sin temer al infierno.</p>
+<p>Llegue hace una semana necesitado de dinero para poder pasar a traves de estos malos tiempos. Se que no soy mas que carnaza, una maquina tonta manchada de carne humana ,inutil y obsoleto, tengo el trabajo que me merezco.</p>
+<p>El trabajo repetitivo, espasmodico, repite un ciclo que me tiene anodadado , se recrea sin reparo en su supercialidad, y por eso para mi es objeto de estudio y es por eso por lo que me sacrifico aquí encerrado en un trabajo que odio:  Lleno cajas con pedidos de aires acondicionados durante doce horas al día por un salario que apenas me llega para comida.</p>
+<p>Trabajo con otros tres tipos, todos vamos con un uniforme azul que siempre esta mojado por nuestro sudor. Todavía no se sus nombres y no creo que necesite saberlos, lo mismo me da Pedro que Juan, al final siempre es lo mismo, la misma gente, la misma conversación, y a mi no me se me da muy bien conversar. Siempre andan con los mismos problemas y yo no tengo la cabeza para escucharlos ni para fingir que me importan lo mas mínimo. La jornada de trabajo siempre se hace pesada ,entre un montón de cajas y rodeado de hojas interminables de pedidos, rezumando sudor que gotea de la punta de la nariz, como un coche perdiendo aceite a la espera de una revisión que nunca llega.</p>
+<p>Son doce horas perdidas, ese es el precio del trabajo esclavo asi que cuando salgo me dedico a la cerveza. Bebiendo, no fabricando, solo en los bares, nunca en casa, respirando todo el humo que puedo. No temo a la muerte lenta del tabaco, si temiera una muerte lenta hace tiempo que me hubiera colgado de alguna tubería. No temo a la muerte porque esta vida no es niguna maravilla, se como se sentían en la antigüedad cuando la vida era algo con poco valor. La religión campa a sus anchas por este mundo, !!!!resurección!!!!!!! ¡¡¡¡¡¡¡¡muerte!!!!!!! y el beneficio siempre quitando impuestos,se te da cuando terminas el viaje, y luego quejate a alguien.</p>
+<p>Siempre he pensado que es irónico que hasta en invierno tengamos que llevar crema protectora solar mientras vemos a renos volando por el televisor, aunque mas irónico es mandar aires acondicionados a la gente cuando te estas asando en el trabajo porque no tienes ninguno o el que tienes ha vivida mas vidas que toda la plantilla.</p>
+<p>Cuando salgo de trabajar ya son las ocho de la tarde y el sol todavía quema de tal manera que  me veo en la necesidad de ir por el paso subterráneo y coger el metroBus. El metro esta siempre atestado de gente y aunque llegaría diez minutos antes a casa prefiero el metrobus. Es igual que un autobus pero circula por túneles especiales para no sufrir el trafico ni el sol. La parada esta a quince minutos andando por un túnel muy estrecho, con poca iluminación y aún menos ventilación, no es un túnel comercial, solamente hay maquinas expendedoras de agua y sales minerales empotradas en la pared. Las luces parpadean de vez en cuando y la condensación hace que caigan gotas hirvientes de puro sudor.  Abundan los mendigos a los que pasas rozando aunque seas de lo mas cuidadoso, si te descuidas meteran la mano en tu bolsillo, yo si lo necesitara tambien lo haría. No son mendigos como los de antes, ahora un mendigo no dura más de un año, su vida terminara victima del calor, las palizas o la policia.</p>
+<p>Tan importante como hidratarse bebiendo agua es retener el liquido, sobre todo la gente mayor, yo ya he visto unos cuantos caerse desmayados en el suelo por una insolación o por una deshidratación, la gente corre a ayudar ofreciendo agua o simplemente llamando a una ambulancia, todos serviciales, preocupados por el viejo ardiente, yo ya no me paro a no ser que se desmaye a mis pies. Este es el mundo que me ha tocado y esta claro que nadie me va a ayudar a mi, asi que yo no ayudo a  nadie.</p>
+<p>De camino me encuentro con un amigo, se llama Miguel , nos conocemos del instituto, ahora tiene la piel pálida, a la moda y lleva un traje de los que yo no me puedo permitir.¨</p>
+<p>- Hombre, ¿Cómo te va la vida?-</p>
+<p>Yo miento.</p>
+<p>- Muy bien, como siempre y ¿tu?, sigues currando en lo de la electricidad?- Miguel comienza a contarme lo bien que le va en su nuevo empleo, una gran multinacional de la energía. Ahora se iba a comprar un coche, así que ya no nos veríamos más en el túnel. - !Una lástima!- pensé. Me dijo que se había casado con la hija de un abogado muy importante que le ayudaba a escalar puestos en la empresa, la misma historia de siempre, no es ser el mas listo sino tener su teléfono. Llego mi Metrobús y me despedí educadamente “esperando” tener más tiempo la próxima vez.</p></div></section>
+<section class="grado" data-num="2" style="--g:2"><div class="grado-head"><span class="grado-num">2</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Vivo en una habitación con aire acondicionado en la calle Clara del rey, pago 300 euros al mes , la luz a parte.</p>
+<p>El barrio donde habito fue eliminado de las guías turísticas hace quince años y desde entonces no ha mejorado mucho. La calle es muy ancha y mal pavimentada, desde la parada del metrobus hasta el portal hay una pequeña cuesta, yo me la imagino como el calentamiento de antes del partido, vivo en un  noveno sin ascensor.</p>
+<p>El ascensor no es que no funcione es que nadie quiere pagar la factura de la luz, yo incluido. No existe el alumbrado público y ni siquiera hay una bombilla en el portal, bueno si que hay bombilla , ¿cómo no va a haber una?, pero nunca se utiliza salvo en emergencias o en ocasiones especiales como bodas, bautizos o entierros el resto del tiempo está allí colocada pero sin enroscar hasta el final , a la espera de tiempos mejores, adornando un portal como el de Jesus pero sin estrella.</p>
+<p>Llego a mi reto diario, siempre positivo, tan positivo que mientras subo los nueve pisos que me separan de mi cuarto me digo a mi mismo lo bueno que es subir escaleras y al llegar al octavo ya doy hasta las gracias</p>
+<p>Llego sudando a la puerta y llamo, son las nueve de la noche y todavía queda tiempo para hacer algo. Me abre la casera con una cara más agria que la leche pasada de varios meses</p>
+<p>-¿Otra vez olvidaste las llaves?-. La casera me quiere mucho.</p>
+<p>-Perdone Doña Esperanza, las prisas ya sabe.-</p>
+<p>-Ya se, si. La próxima vez te quedas en la calle ¿entendido?-. Me adora.</p>
+<p>La llave de mi habitación no se me olvido porque siempre la llevo atada a los pantalones (literalmente),así que abro, dejo todo encima de la mesa y enciendo el aire acondicionado al máximo.</p>
+<p>No tengo comida en mi pequeña despensa y a ver quién es el que se baja nueve pisos para luego volverlos a subir, así que Doña esperanza me preparara la cena, quince minutos después y cinco euros menos en mi bolsillo y me encontré con una buena cena en el salón viendo una película americana de esas que con el titulo ya sabes cómo va a acabar. Nada más terminar me marche dejando ahí el plato, por cinco euros tenía que haber servicio en las mesas.</p>
+<p>Mi habitación no tiene ventanas. Es una cama y una  mesa. Debajo de la cama tengo lamaleta con toda la ropa .La mesa esta toda llena de libros, radios y muchos envoltorios. Filtros y cigarros . Cuando fumo algún cigarro tengo que salirme a la terraza, a veces paso hasta de fumar del calor que hace en la calle. Por la noche la temperatura nunca baja de los treinta Grados y rara vez hay una sola corriente de aire.</p>
+<p>En mis ratos libres leo. Me gustan las novelas ambientadas en la época anterior al calentamiento global. Ahora las novelas actuiales tratan la mayoria el calentamiento como un escenario logico, yo lo veo como una aberracion. No me puedo imaginar cómo era la vida entonces. La gente vivia mejor. No son grandes cambios, subida de temperaturas y escasez de electricidad provocada por el uso indiscriminado de combustibles contaminantes para producir la electricidad para nuestros aires acondicionados que tenemos que usar para soportar el calor cada vez más agobiante.</p>
+<p>Hay que ser serios. Nadie se lo podia imaginar o nadie queria imaginmarselo pero no se puede escapar de esta realidad, te afecta como si te amputaran una pierna, no puedes ignorarlo. Afecta en tu salud, en tu imagen, a tu bolsillo, creo que realmente no hay una faceta de mi vida que no se haya visto afectada negativamente por el cambio climatico, como mucho se han quedado igual, estaba solo antes y sigo solo, pero como siempre con mas calor que el dia anterior.. .</p>
+<p>“El cambio ha sido tan gradual que a todos nos ha pillado por sorpresa” Esta fue una frase que recuerdo haber escuichado en un discurso emitido por TV. En este discurso el anterior p`residente del gobierno explicaba el porque no estabamos preparados para la subida de las temperaturas. La red electrica se colapsaba , los apagones eran el pàn nuestro de cada dia  mientras la gente moria en las calles, los mendigos se tostaban en las aceras y los niños febriles inundaban los ambulatorios.</p>
+<p>“ La unidad de la sociedad es importantisima para poder superar este cambio”. Pero la sociedad se rompio en pedazos, de un dia para otro estallo en una violenta explosion donde nadie ayudaba a nadie. Los que podian combatian el calor con dinero, aires acondicionados, dinero para la luz, el aislante termico. Las compañias tenian servicios de primera clase en donde garantizaban un servicio sin cortes los 365 dias del año. La mayoria de la gente no pudo combatir el calor asi que se pudrieron en sus casas, atestadas de cucarachas, con aires acondicionados de segunda mano, sin poder hacer nada mas que esperar y esperar.</p>
+<p>Para poder combatir el consumo de electricidad el gobierno regulo la tenencia de aires acondicionados. No era justo que en una casa pequeña hubieran 3 aparatos y en otra gbrande solo tres tambien, asi que por ley en las casas podian haber un aire acondicionado por cada 50 metros cuadrados. Debido a esto muchas casas se dividieron en dos para poder asi tener mas apartos, en las pensiones cada habitacion era una propiedad que disfrutaba de su propio aparato, con su propio contador. Como siempre suele pasar esta ley no sirvio para poder combatir el consumo de lectricidad, pero aun sigue en vigor.</p>
+<p>Que leccion tan magistral recibimos de la naturaleza. Sin apenas notarlo subió la temperatura a un ritmo de un grado cada año y en diez años nos encontramos con que la temperatura media no bajaba de los treinta grados.</p>
+<p>Mucha gente fue la que lo predijo, pero nadie quería creérselo, todo iría demasiado despacio y ellos morirían libres del calentamiento, ahora estos “equivocados” están en sus casas con un aire acondicionado más caro que un coche y gastando tanta electricidad que sin duda  son culpables de un tanto por ciento significativo del calentamiento.</p>
+<p>A  las doce me acuesto y pongo la alarma del despertador. Mi despertador es de cuerda . Me gusta su sonido ritmico cuando estoy metido en la cama e intento conciliar el sueño. Por lo que se tenemos uno igual en cada habitación y seguramente en todas las habitaciones del edificio y del barrio. Solo los ricos pueden permitirse tener un despertador a corriente o a pilas. En mi primer dia en esta casa comprendi que por mucho que queramos los que somos hormigas lo seremos siempre, por eso nos juntamos en barrios, en edificios, mientras la reina vive aislada usandonos para su beneficio pero quien la puede culpar, este calor nos vuelve locos. Locos a todos.</p></div></section>
+<section class="grado" data-num="3" style="--g:3"><div class="grado-head"><span class="grado-num">3</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Cinco de la mañana. Suena el despertador. Me levanto, me ducho, con agua fría por supuesto, elijo la misma ropa del resto de la semana, esta bastante sucia, pero para lo que voy a hacer prefiero no ensuciar mas ropa. Lavadora, electricidad.Me gusta desayunar una tostada con mermelada y mantequilla, un buen zumo de naranja y por supuesto un vafe con dos de azucar. Seguramente me gusta porque nunca lo he tomado, antes desayunaba dos galletas, ahora me contento con un buen cigarro antes de entrar a trabajar. Es garcioso lo del tabaco, cuando voy al estanco se que estoy comprando un 10 % de tabaco y un 90% de impuestos, pero me da igual, siempre he sido muuy solidario.</p>
+<p>Seis de la mañana y ya en el trabajo con mi mono azul puesto. Me siento todo un  prfesional del empaquetado de aparatos de aire acondionado, para mi no tiene ningun misterio, se podria decir que he nacido para ello.</p>
+<p>Hoy la lista de pedidos es más larga de lo habitual y eso me jode porque cada vez que empaquetamos un aire acondicionado se que estamos empaquetando un poco mas de muerte y de contaminación para el planeta. Soy muy solidario pero también se que si no lo hago yo lo hará cualquier otro y, bueno..., ahora necesito el trabajo.</p>
+<p>Mi familia murió. Su coche se quedo parado en mitad de la carretera cuando eran las dos de la tarde y la temperatura era de 69 grados, sin ninguna sombra a la que acercarse, murieron en menos de una hora. Esto ha ocurrido muchas veces, asi que desde hace dos años el país esta en estado de alarma por el calor, por lo que el ejercito esta capacitado para hacer todo lo que le sea posible en pos del bien general. En días calurosos incluso pueden retirarte de las calles por el gran calor o cortar carreteras que se convierten en ríos de fuego pasadas las doce del mediodía. Estas no fueron malas ideas del gobierno, las malas fueron mucho peores.</p>
+<p>Nuestro gobierno. He de decir que el calentamiento global no afecto en todas partes por igual, en todos los rincones del mundo se pudo apreciar el cambio climatico pero algunos sitios por diversas razonesw fueron los mas castigados. El aumento del nnivel de los mares dejo practicamente hundida a Holanda y todas las islas perdieron superficie. El calor empezo a matar a ciertas especies de animales y p`lantas y con el tiempo comenzo el racionamiento, durante este tiempo aquí en España se opto por la clonacion de animales, especialmente corderos, vacas y cerdos. Se planto cereeal , legumbres y patatas. El agua fue un bien muy preciado durante un tiempo pero gracias a Dios , yo por lo menos nunca me vi falto de ella. Mejor que unos y peor que otros conseguimos sobrevivir al calentamiento global, la mortalidad infantil ha bajado un poco este año y ya sobreviven la mitad de los niños.</p>
+<p>Es cosa de este maldito calor que ahora ya no esta permitido el parto en los meses de verano ya que esta demostrado que las posibilidades de que el niño consigua sobrevivir a los primeros meses con 60 grados en el exterior es muy pequeña. Si te quedas embarazda y pares entre mayo y septiembre no lo podras hacer en un hospital publico ya que este tendra cerrada la sala de maternidad, por ley.</p>
+<p>Cada mes hay que ir la oficina de empleo, para que nos den, siempre que tengas trabajo, una visera, crema protectora de nivel 80 y unos polvos para diluirlos en agua y de ese modo permanecer hidratados. Firmas un papel te dan el reguardo y en verdad lo tienes que guardar porque como lo olvides para el próximo mes no te darán nada, solo otro resguardo que te valdrá para el mes siguiente y cuidado como pierdas ese resguardo especial para los que pierden el primer reguardo...</p>
+<p>La realidad es que desde que subieron las temperaturas a la gente le importa menos la politica, en realidad les importa menos todo, pero la política sobre todo. Nadie piensa ya que los políticos sean capaces de poder arreglar el mundo, de destruirlo si, pero de arreglarlo no.</p>
+<div class="verso">Sendas oscuras de muerte<br>salas de espera vacias<br>con revistas sucias de viejas noticias.<br>Viento moviendo aire pestilente.<br>Gusanos sangrantes<br>de vieja tierra salen,<br>y un insecto agoniza,<br>desmembrado,<br>mientras un huevo cae del nido<br>con un feto sufriendo<br>una muerte sin vida.<br>Tierra, mar y aire estan podridos.<br>Tu eres tu y estas donde estas<br>no hay escusa posible.<br>Son tus manos sucias,<br>es tu mirada vacia,<br>son tus acciones tu vida.<br>Es por esto que siempre<br>huele a podrido por donde caminas</div>
+<p>Este trabajo ds tiempo para pensar , solo es necesario usar los musculos, la cabeza puede volar y navegar, y es lo que yo hago, entre aires acondicionados vuelo sin rumbo. Recorro recovecos escondidos en mi mente, exploro ideas extrañas, caminos prohibidos . El vuelo puede durar un minuto o parecer una vida entera, en mi mente no existe el suelo ni el infinto, no hay mares , no hay puestas de sol, no hay finales. Observo el vacio, a veces blanco, a veces negro, transparente de tal modo que cuando intentas verlo lo que ves es tu propio ojo tu propia retina y ves dentro de ti, es tan intensa la sensación de vacio en mi mente que cuando miro hacia el no lo veo y solo puedo verme a mi mismo rodeado de mi mismo, tal es mi vacio y tal es mi soledad.</p>
+<p>Teniamos una hora de descanso repartida en tres parones. El primero a las 10 de la mañana, de 15 minutos para refrescarfnos , hidratarnos y tomar una bebida bien fresquita en la oficina que SI tenia aire acondicionado. El segundo descanso era a las tres de la tarde, media hora para comer, unos iban a la cafetería donde había aire acondicionado y otros lo tomaban en el suelo y disfrutaban de una pequeña cabezadita. El tercer descanso a las 5 de la tarde era a mi parecer igualito que cuando los vaqueros paran para que sus animales pasten, ¡ al ganado hay que cuidarle!.</p>
+<p>Hoy no me olvide las llaves de la casa asi que puedo distraerme un poco mas y llegar tarde. Cuando no tengo nada que hacer camino y camino por ña calle si no hace mucho calor, a veces por la noche en los dias mas frios hace 26 o 27 grados, camino y camino, a veces me divierto siguiendo a la gente e imainandome sus vidas. Les creo gnte triste que sufre y a veces incluso llego a llorar cuando pienso en lo que sufren, les sigo sin maldad, pensando sobre ellos, preocupandome por sus vidas. A veces mi paseo termina cuando se encuentra con un amigo y se estrechan las manos, se abrazan . Entonces recuerdo quien soy, observo a mi alrededor y veo personas hablando, amigos riendo, hijos de la mano de sus padres . Veo todo esto y mi mano se aprieta despacio, con suavidad queriendo abrazar y tocar a otra persona. La personba que aeguia se ha marchado con su amigo y yo me vuelvo a quedar solo, entonces suelo meterme en un bar con aire acondicionado y me dedico a mirar a la gente pasar a traves de la ventana, todos con un calor terrible, y pensaba  en el porque de tanto calor.</p>
+<p>No teníamos escasez de agua porque desalinizábamos el agua del mar pero su sabor no era, como pone en los libros de texto del colegio, insípido, de hecho ya no era ni incolora, pero a fin de cuentas y como dice nuestro gobierno es H2O y punto. He oido que en el sur tienen campos y jardines totalmente climatizados, hay gente que puede salir al cesped todos los dias del año. Su factura de la luz tiene que ser la ostia, aunque seguro que algo les desgrabara. Yo pago 150 euros al mes por la luz, sin tener frigorifico. Casi todo el consumo es del maldito aire acondicionado, no entiendo el porque. Antes no tenian estos problemas. El deber de nuestro gobierno es darnos una vida humana, si no fuera por los aires acondicionados casi no podriamos ni vivir. Maldigo a todos por esto, maldigo a aquellos que con su avricia han provocado este desastre, maldigo al mundo para que cambie aunque con ello acabe con todos nosotros.</p>
+<p>El calor cambia a las personas. Ya nadie esta en las calles mas de lo necesario, los sitios que triunfan son los que ofrecen el aire acondicionado mas potente. La vida gira en torno a este aparato, para buscar trabajo, casa, coche, todo. Lo ultimo que ha salido al mercado son  las cazadoras refrigeradas y seguramente lo siguiente sea una esfera que te cubra y donde puedas ajustar la temperatura, y la harán de distintos colores para que puedas ir a la moda.</p>
+<p>Durante años estuve tomando medicación para el control termico del cuerpo. Eran pastillas azules, redondas. Las venden con receta en cualquier supermercado. Durante una epoca de mi cida las tome sin control, no queria sentir ese calor que me agobiaba, pero con el tiempo y aunque subiera la dosis las pastillas dejaron de hacerme efecto. Cuando tomabas una pastilla ardias por dentro, mas de lo que se podria imaginar, pero un segundo despues tenias el cuerpo helado, muchos yonkis temblaban de frio en los dias mas calurosos y no pococs eran los que morian en las calles, tirados sobre el suelo abrazandos a si mismos de frio a 60 grados. Por lo menos morian con una sonrisa en la cara. Un buen dia el medico decidio dejar de recetarme las pastillas, dijo que no las usaba correctamente. Pase unos mese jodido, sin mas salida al calor que sudar y sufrir.</p>
+<p>, hasta que un dia me meti en un bar donde sabia que se traficaba con drogas. Habia oido hablar de este bar muchas veces pero nunca entre, nunca lo habia  necesitado hasta hoy. El bar era un autentico antro, sufria goteras, no del vecino, de la condensacion que se formaba en el interior del calor. Este bar según rezaba en un cartel estragba especializado en servir bebidas fris, limonada, sangria, te helado, cocacolas. No deje de probar nuestra fruta criogenizada decia el cartel, pero ya no habia nada de eso, solo servian cerveza en botellin y para picar tenian alitas de pollo “ mas alla del infiermno” picantes como no habia nada, depues de tomarte unas alitas el calor exterior parecia una tonteria. Esta era la oferta oficial, el resto de la oferta corria a cuenta de Pino. Pastillas azules, rojas, verdes y rosas, cada una con un efecto distinto. Pino estsba especializado en cremas e inhaladores. Las cremass producian una sensación de frescor en el cuerpo, pero sis e abusaba de ellas al final quemaban la piel y mas de uno ha muerto por no poder parar de untarse crema. Yo despues de probar todas las pàstillas ( de las cremas no quiero saber nada) me decante finalmente por el inhalador, de los varios que solia tener yo opte por el hibrido. Creo que eran todos iguales pero a mi el hibrido me dejaba los musculos menos tensos que el resto. Al aspirar del inhalador se obtenia un aire tan frio que producia vaho al respirar, cuando estas en una tarde de verano asado sin aire acondicionado un soplo de aire fresco es vital. Por supuesto que al inahalarlo subia al cielo, donde no dan los rayos del sol, el problema es al volver a la realidad, aunque no tenga efectos secundarios fisicos muchos de los adictos a el inhalador se suicidaban en un intento de huir del calor cuando no tenian un inhalador cerca. Yo no era de esos , antes que me pasara esop preferia congelarme el cerebro con el inhalador y morir por lo menos sinnpasar calor. Pero yo preferia opensar que inhalaba frio para poder compàrtirlo con el mundo.</p>
+<p>No se la razón, pero la cerveza es de lo poco que no ha cambiado, la recuerdo igual ahora que hace 20 años. Tan frias como siempre. Por mucho que digan los anuncios lo que mas refresca el cuerpo y la mente es una buena cerveza, siempre fría, en una jarra fría de un barril frio tras otro dia caluroso. La cerveza es de las pocas cosas que me gustan de mi vida.</p>
+<p>Pido otra cerveza, a fin de cuentas me lo merezco, pienso. Me queda ya solo el culo del vaso y esta muy caliente. Aprendi a beber la cerveza tan rapido que no se me calienta pero un fallo lo tiene cualquiera, es este calor que le atontona a uno. Debe de ser cosa de los dueños de los bares de mierda , suben el aire acondicionado para que bebas mas, son unos cabrones, y solo para que me beba otra cerveza mas.</p>
+<p>Van cuatro cervezas y este es el momento que tras pensarlo mucho dejo de culpar al dueño del bar del calentamiento global y del mio propio y empiezo a culpar a los políticos y si por un casual doy con alguien que quiera escucharme le cuento toda mi teoría de la conspiración , desde los dueños de los bares, pasando por la prensa, la tele y hasta el ejercito y politicos para llegar al final a la misma conclusión: Hace calor.</p>
+<p>Uno de los cambios que mas note con el calentamiento global, es una verdad pero cierta, cuando bebía cerveza ya no necesitaba ir tantas veces al baño, seguramente seria un efecto de sudar como un cerda a cada movimiento, pero pienso que en el fondo fue un cambio positivo. Algo bueno tiene que haber y cuando vives cada dia en una olla, estas pequeñas cosas son tu recompensa. O eso pensaba yo mientras bebía la séptima cerveza y meditaba solo sobre el calor. 38 Grados marcaba el termómetro,el aire acondicionado puesto a todo trapo. La que estoy dando con la cerveza, pero de verdad que es la mejor de mis medicinas en este momento</p>
+<p>- Sinceramente tampoco hace tanto calor- Pienso para mi y me termino la birra. Salgo a la calle. Estoy a veinte minutos de mi casa andando y  a media hora si cojo el metro. Decido la primera opción, estos son los mejores días del año, cuando se puede estar por la calle, es 23 de Diciembre y voy en camiseta , pantalón corto y con unas sandalias muy usadas. No hace calor, el termómetro de la calle marca 40 grados, seguramente el cabron del bar no tenia puesto el aire acondicionado a tope pero bueno, que vas a esperar de los que ayudaron a provocar este desastre.</p></div></section>
+<section class="grado" data-num="5" style="--g:5"><div class="grado-head"><span class="grado-num">5</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Durante el camino a casa leo en una parada un cartel que dice :</p>
+<p>“ Se ha demostrado estadisticamente que los fumadores aguantan peor el calor “</p>
+<p>y la foto de un fumador todo jodido andando a casa ( todo esto en un anuncio- pelucula situado en una pared que sin duda gasta mucha luz)</p>
+<p>y yo pienso que si no será porque a los fumadores nos preocupa mas el mundo y me enciendo un cigarro.</p>
+<p>El paseo es agradable hasta mi piso, hay poca gente por la calle e incluso algo de brisa. Llego chorrenado de sudor a la puerta de casa y abro. Un saludo por ahí y por alla, abro mi habitación y dejo todo sobre la mesa menos las latas del super una de alubias otra de raviolis y por supuesto el pan de los pobres, cerveza..</p>
+<p>Usar el frigo supone un suplemento de 30 euros al mes, asi que yo no lo uso. Siempre compro lo justo para el dia o como fuera. Lo peor es con el agua del grifo que sale siempre muy caliente y turbia, pero con el tiempo te acostumbras y tratas de hidratarte lo máximo antes de llegar a casa.</p>
+<p>Caliento los raviolis, friego el cacharro y me voy bien armado con mis alimento y mi barra de” pan”.</p>
+<p>En mi habitación tengo una pequeña mesa con una lámpara, una radio y al lado una silla. No tengo armario, guardo la ropa en la maleta. La cama  es de 80 y esta hecha una ruina. Enchufo la radio y sontonizo música. Suena Bob Dylan, algo lo suficientemente viejo como para que no hable de nada que intrerese. Perfecto.</p>
+<p>Los raviolis en cambio están como siempre.</p></div></section>
+<section class="grado" data-num="6" style="--g:6"><div class="grado-head"><span class="grado-num">6</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Todos somos un pequeño conjunto de verdades y contradicciones. El mundo esta lleno de hechos irrebatibles y tambien de grandes contradiciones,. Me considero un monton de carne en movimineto, considero mi vida una parte de un objetivo que no me tiene a mi como protagonista. A veces camino sin rumbo y creo que todo es un decorado, yo mismo incluido, de una pelicula que nunca podre ver. Ayer fue como el dia anterior y se que el siguiente no cambiara. No se si perdi la fuerza con el tiempo o es que nunca llegue a tenerla, pero veo el mundo y la vida como algo distante que no puedo alcanzar . Mi contrasdiccion es que veo todo esto, soy consciente de lo sencillo que podria ser cambiarlo, quias solo con cambiar la mirada, quizas solo con un objetivo, pero estoy paralizado, soy un asqueroso fotograma suelto dentro de una pelicula en movimiento.</p></div></section>
+<section class="grado" data-num="14" style="--g:14"><div class="grado-head"><span class="grado-num">14</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Cinco de la mañana y suena el despertador. Me ducho, me visto y voy a la parada de autobús. A las seis ya estoy otra vez con el mono azul esperando a que me den la lista de pedidos. Esta vez es pequeña. El encargado me guiña el ojo, se llama Andres e hicimos buenas migas el primer dia. A el no le gusta mandar ni a mi que me manden, asi que nos llevamos bien, yo hago mi trabajo y todos tan amigos.</p>
+<p>Tiene un bonito coche, uno pequeño rojo que le lleva a todos lados. Es de una marca de esas raras que se llevaban hace veinte años, Kia creo, pero la compañía quebró como muchas en esa época y un coche de estos era ya mas una reliquia que otra  cosa. La gasolina esta carísima, el litro a dos euros, aun asi no se ven ciclistas. En el descanso me tome una cerveza con Andres y me empezó a hablar de un garito que conocía y a donde iria al dia siguiente que era viernes.</p>
+<p>-Te lo juro tio, allí hay mujeres a dolor!- El sitio del que me hablaba estaba en pleno centro  y yo aunque lo conocía de oídas nunca había osado a entrar- El aire, tio, el aire, !bajísimo!, parece que estas dentro del congelador, treinta grados con el local a reventar, casi salgo el otro dia con un resfriado.</p>
+<p>- No tiene mala pinta- le dije- pero , ¿ cuanto cuesta la entrada?-</p>
+<p>- Gratis-</p>
+<p>- Vamos a ver, gratis, lleno de tias, y hace fresco, algo tiene que haber- pensé un momentito y pregunte- Habra que ir arreglado supongo</p>
+<p>- Hombre en pijama no puedes entrar-</p>
+<p>Mi cerebro viro hacia la economía</p>
+<p>-¿ Y las bebidas?</p>
+<p>- A cojon de mico-</p>
+<p>- Ya me imaginaba-</p>
+<p>Aun asi quede con el para ir el viernes.</p></div></section>
+<section class="grado" data-num="15" style="--g:15"><div class="grado-head"><span class="grado-num">15</span><span class="grado-label">grados</span></div><div class="grado-nota">Mejorar capitulo</div><div class="grado-body"><p>El deporte.</p>
+<p>Cuando la temperatura no baja y pega tanto el sol que hay gente vendiendo sombras, literalmente, es muy difícil hacer deporte. Los profesionales juegan ahora a las 12 de la noche y algún deporte prácticamente ha desaparecido de lo duro que se ha vuelto con estas temperaturas.</p>
+<p>Nos ha cambiado mucho esto del calentamiento global. Yo antes jugaba al baloncesto en un polideportivo una vez por semana, quedábamos los amigos y nos tirábamos jugando dos horas con el aire acondicionado puesto y con el marcador electrónico también puesto. Cuanto despilfarro cometemos sin darnos cuenta, presuponiendo nuestro derecho, por ejemplo, a un marcador digital enorme cuando con ello estamos contribuyendo al aumento de las temperaturas.</p></div></section>
+<section class="grado" data-num="16" style="--g:16"><div class="grado-head"><span class="grado-num">16</span><span class="grado-label">grados</span></div><div class="grado-body"><p>El viernes nos encontramos en la puerta del garito. Andres iva vestido con un pantalón corto vaquero con unas sandalias verdes, una camisa de color verde también y un pañuelo colgado al cuello. Yo en cambio llevaba un pantyalon corto barato con una camisa barata y unas sandalias mas baratas, del pañuelo en el cuello preferí no saber nada.</p>
+<p>Es difícil entender como podemos acostumbrarnos a los cambios y aceptarlos como si tal cosa. Hasta hace unos años era imposible entrar en una discoteca sin ir vestido elegante y por supuesto con zapatos, ahora parece que todos vamos a la playa, solo nos falta la arena, auneu supongo que sea un don del ser humkano, la adaptabilidad, o la estupidez, no lo se. Despues de hacer la típica cola nos fuimos directamente a la barra, había tres camareras para toda la barra y nos atendió una rubia, se acerco y nos hizo un gesto.</p>
+<p>-Dos cervezas- Para empezar lo mejor. Pague la ronda y fuimos hasta una zona de sofás y cojimos un buen sitio cerca del aire acondicionado. Era cierto lo que me djio Andres, aquí la temperatura era de 29 grados. Había mucha gente y cuando tuvimos que volver a pedir nos llevo casi media hora, pero esta vez lo que pedimos fueron unos cubatas.  Andrés empezó a hablar con dos chicas, me llamo y me presentó como su mejor amigo, relacionado con el mundo de la electricidad, con grandes vistas a un buen ascenso. Volvimos a los sillones para hablar un rato y cuando Andrés se terminó su cubata se fue con su chica a pedir otro y yo me quede solo ante el peligro con la otra.</p>
+<p>Se llamaba Marta y era encargada en un gran almacen cerca del centro, empezó a hablarme de su trabajo y yo deje de escuicharla, myuebles, lámparas, mas muebles, que si este cliente se queja, que si el mundo esta loco…, cuando termino de hanlart yo la hice una pregunta.</p>
+<p>-Oye , siempre he tenido curiosidad por saber una cosa . ¿ cual es la factura de luz de un sitio de estos?, será enorme!.- La chica me miro con cara rara.</p>
+<p>- Pues no se , pero bueno es Navidad, ¿ que vas a hacer en el cotillón?- Me vuelvo a desenchufar, pongo el piloto automatico, tópicos y conversación insulsa.</p>
+<p>- lo de siempre supongo. Cena  familiar ( mentira), después fiest con los amigos en cual1quier sitio que sirva alcohol, ñero sobre todo consumitr mucha electricidad.-</p>
+<p>- Jajaja, que gracioso eres- Yo no me acordaba del chiste- Yo voy a ir con una amigas aquí, tu amigo ha dficho que vendrá- Me toca el brazo con demasiada confianzas- ¿tu vas a venir?- Capto las onfdas sexys en el ambiente y enseguida desconecto el piloto automatico y conecto al piloto de caza del ejercitoa mericano y tomo el camino mas corto</p>
+<p>- Si claro, ¿ una copa?.</p></div></section>
+<section class="grado" data-num="17" style="--g:17"><div class="grado-head"><span class="grado-num">17</span><span class="grado-label">grados</span></div><div class="grado-nota">Unir con el 16</div><div class="grado-body"><p>A Andrés no le volvimos a ver el pelo, ni a su amiga tampoco perdo no nos importó, después de un par de copas estábamos ya en el sofá besándonos. Eso duro un rato, hasta que me dijo que tenía que irse porque tra bajaba alk dia siguiente, a mi me jodió. Andrés desaparceido y ahorame abandonaban, asi que como no tenia otra cosa que hacer decidi acompañarla hasta casa, asi de paso ganaba unos puntos y podría recrearme un poco en sus carnes. No viva lejkos. Durante el camino hicimos varias paradas en diversoso ploartales, hasta que finalmente llegamos al suyo. Ella estaba ya tan caliente que al final me promteió terminarlo el dia de año nuevo, yo que soyt un tio ordenado y vigilante de las buenas costumbres intente no dejarlo para optro dia, pero no hubo forma, asi que pensé en la sazlida y entrada del año y bueno, no tenía mala pinta.</p>
+<p>La deje en su portal y memarche andando para casa. Erán las conco de la mañana cddel 25 de Diciemkbre y la tem,peratura no lklegaba a los 32 grados. Decidi parame en nun bar a tomar un pcar de crevezas antes de llegar a casa, la hidratacion es fundamental Había muchos bares abiertos, tambvien pubs, clubs y cafeterías. Entre en uno donde ya había estado, no nhabía mucha gente ,me sente en la barra y pedi una cerveza. Me sirvieron una espumosa un poco calentorra y me ofrecieron unas patatas rancias y unos poco cacahuetes muy salados, un viejo se coloco a mi lado en la barra y me miro de arriba abajo.</p>
+<p>-hace buen dia eh?- le dije</p>
+<p>- Ya veras como viene alguien y acaba jodiendolo.</p></div></section>
+<section class="grado" data-num="18" style="--g:18"><div class="grado-head"><span class="grado-num">18</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Un gran dia el de navidad, no hay que ir a trabajar, el calor no es asfixiante y ya nadie coloca adornos en los aboles ni se repiren esas canciones tan odiosas que aparecen en lasd películas antiguas. Ahora lña noavidad es una época de reflexión mas quie de celebración. Supongo que la gente fue viendo que era una ironia poner a papa nopel vestido hasta arreiba, con barba y todo el kit cuando en el exterior no baja de los treinta grados y hace mas de dos décadas que no se ve un copo de nieve a menos  de 3000 metros. Ahora los papanoeles van vestidos de surfistes y ya nadie sabe nada de los renos.  Es uns senscion extrana, saber como las costumbes cambian a la vez que el entorno.</p></div></section>
+<section class="grado" data-num="19" style="--g:19"><div class="grado-head"><span class="grado-num">19</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Como amo y señor de mi despertador decidi darle el dia libre.</p>
+<p>Me despierto a las dos de la tarde y el sol comienza a cocerme el cerebro. En el periódico han aparecido unos cuantos casos de gente muerta de resacas en su propia casa al estar expuesto al sol durante mas de una hora, a 55 grados si te da directo te deja tieso. Algunos se levantaban con algo mas que la boca seca, no es mi caso.</p>
+<p>Me levanto y me da la cabeza vueltas como un tiovivo que repite una y otra vez la misma horrible canción . Desde  que las temperaturas de la tierra subieron los casos de migrañas subieron también, por no decir los suicidios, increíble , se ha convertido en la mayor plaga de nuestra sociedad, cada mañana aparecen cuerpos por las calles de gente que no ha aguantado el calor, los cerebros no dan abasto. Antes del calentamiento estaban al rojo vivo intentando subsistir, ahora a los politicos hay que añadir  el calor , siempre el calor, asfixiante, agobiante y repetitivo.</p>
+<p>Han hecho numerosos inventos, algunos con reclamos verdaderamente originales, visera antiresaca, refrigere su cerebro, pero el que mas me gusta es el sesorifico. Me ducho con agua fría y siento como me libero un poco del peso que llevo, esta es de las mejores sensaciones del día, olvidas que estas en un mundo apocaliptico y destruido, olvidas que estas pagando antiguas deudas con la naturaleza, olvidas que están dando la vuelta a la tortilla y que tu estabas arriba.</p></div></section>
+<section class="grado" data-num="20" style="--g:20"><div class="grado-head"><span class="grado-num">20</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Odio mirarme al espejo y no ver nada.</p>
+<p>Un dia mas de una vida mas. Nada sobre el tapete, siempre lo mismo, toda la libertad, toda la del mundo, pero estas encerrado en una vida, no eres tu, eres tu y tus circunstancias.</p>
+<p>Hace tiempo que le perdi el gusto a estar en los parques pero hoy estoy tumbado en el césped disfrutando de la pequeña brisa que me llega, de un poco de aire fresco, el aire que se lleva los males y los pone lejos, al alcance de quien no me conoce. Me dejo caer sobre la hierba, cierro los ojos, estiro los brazos y respiro tan hondo que siento a todo el mundo y ahí, tumbado sobre la hierba, bajo la sombra de un arbol me pregunto que hubiera sido de nosotros si hoy hubiera nevado.</p></div></section>
+<section class="grado" data-num="21" style="--g:21"><div class="grado-head"><span class="grado-num">21</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Ya son las diez de la noche y el dia me ha devorado como si yo no formara parte de nada, ha pasado como un suspiro olvidando que es mi dia libre, sin consideración alguna hacia mi, se ha girado y no ha vuelto la vista a atras aunque no importa porque de lejos veo venir al mañana en forma de esclavitud encubierta.</p></div></section>
+<section class="grado" data-num="22" style="--g:22"><div class="grado-head"><span class="grado-num">22</span><span class="grado-label">grados</span></div><div class="grado-body"><p>6 de la mañana y mi despertador vuelve al trabajo, el no desperdicio su dia libre, el no sufre con este calor infernal, ¿ Porque se describe el infierno como un lugar ardiente y caluroso?. Esto se parece al infierno.</p>
+<p>intervalo, tiempo perdido, trabajo, esclavitud, calor.</p>
+<p>6 de la tarde. Salgo de trabajr y decido darme una alegria con Andres. Las temperaturas han vuelto a subir y ya no hace como para ir al parque. Tomamops el metro hasta rios rosas, donde vive Andrés. La casa de Andrés es muy pequeña , pero vive solo.Paga unos 300 euros al mes gastos a parte( luz, agua, impuesto aire acondicionado...). Las entrada es un simple pasillo quie da pie a un pequeño salon con dos puertas, una da a una cocina pequeña pero bien equipada y la otra da a la habitacion donde tambien esta el baño.</p>
+<p>Este es un edificio moderno asi que en cada casa hay dos tipos de enchufe, unos de color blanco que estan destinados a apartos con un alto consumo como lavadorasw, horno, aire acondicionado y cosas por el estilo. Los otros enchufes de color azul estan destinados a aparatos con un consumo menor, menos de 500w. Estos enchufes estan conectados a unas baterias y estas a su vez a una placa solar que esta colocada en la azotea del edificio. Cada piso tiene su propia placfa en el techo conectada a sus baterias correspondientes, si se averian o se descargan tienes que rerponerlas o esperar a que se carguen y si las enchufas en las tomas blancas sufriras por contaminante, tu factura se alzara en el cielo y desde alli como un angel apocaliptico hara justicia en este mundo.</p>
+<p>Al entrarben la cocina me fije en que en una esquina tenia enchufado el frigorifico a unas baterias que a su vez estaban enchufadas a una toma azul y, bueno, yo sabia que ninguna toma azul aguanta un frigo.</p>
+<p>- Y esto, ¿ que es?- dije señalando las baterias. Andrés sonrio y me dijo</p>
+<p>- No pago casi nada de luz, un amigo me enseño este truco- Y me mostro como  conectando el frigo a unas baterias conectadas en linea con un temporizador que evitaba que el consumo medio en una hora superara lo permitido, un frigo sin pagar luz, buena idea. Mire alrededor en la cocina y me di cuenta de que no es que fuera muy pequeña, es que estaba llena de aparatos y baterias, y una lavadora para el solo, un aire acondicionado dos teles, microondas y todo conectado a las bateria, todo gratis , solo para el y yo con mi mierda de habitación comiendo las cosas calientas por no gastar, con mi despertador de cuerda con mi mierda de vida.</p>
+<p>- Por supuesto- añadio Andrés- esto también supone un gasto en baterias y mantenimiento pero desde luego nada comparable a una factura de la luz.- Le mire de arriba a abajo y me rendi ante tan grande bastardo y, aunque esto no se lo dije, tome buena nota mental de esta actitud , toma, tomalo todo que todo es tuyo.</p>
+<p>Nos sentamos al salon y Andrés me ofrecio una birra</p>
+<p>- es de las baratas- dijo</p>
+<p>- mientras no sea sin me vale- le respondi. y estuvuimos bebiendo, hablando y riendo hasta bien entrada la madrugada.</p></div></section>
+<section class="grado" data-num="23" style="--g:23"><div class="grado-head"><span class="grado-num">23</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Al dia siguiente llegue al trabajo con ojeras, Andrés también. Nos reimos un rato recordando la borrachera de la noche pasada hasta que nos pasaron la lista. Más aires acondicionados.</p>
+<p>En el descanso me acerque a Andrés y le pedí que me averiguara si habia algun piso como el suyo libre en el edificio, si el no tenia nada en contra claro esta Para mi el alquiler seria practicamente el mismo pero con mucha mas libertad.Una vida normal, comer en casa en un salon, no enclaustrado en mi habitación. A Andrés no le pareció mala idea y prometio decirme algo cuanto antes.</p></div></section>
+<section class="grado" data-num="24" style="--g:24"><div class="grado-head"><span class="grado-num">24</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Hoy es dia de visitas. Es 26 de Diciembre.</p></div></section>
+<section class="grado" data-num="25" style="--g:25"><div class="grado-head"><span class="grado-num">25</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Mi existencia va a ser fugaz y no me lamento de esto porque a fin de cuentas asi es para todos, pero desde luego no todos corremos la misma suerte.</p>
+<p>Yo visito cada 26 de Diciembre a mi amigo mas preciado. Hundido en un mundo sin retorno, no lo olvido aunque el ya no me recuerde.</p>
+<p>Ayer pense en el. Es inevitable y me llena de pena.</p></div></section>
+<section class="grado" data-num="26" style="--g:26"><div class="grado-head"><span class="grado-num">26</span><span class="grado-label">grados</span></div><div class="grado-body"><p>En los hospicios no hay aire acondicionado y los olores se reproducen, propagan y mezclan alimentados por este calor infernal. Mi amigo descansa ahora sobre una sucia alfombra. Perdió el norte, pero eso a el ya no le importa. Es el calor que le abrasó el cerebro. Quiso suicidarse encerrandose en su cohce a mas de 70 grados en una carretera abandonada, pero lo encontraron moribundoi y consiguieron salvarle la vida, pero al desperatr no recordaba nada, ni hablaba, se le caia la baba.</p>
+<p>Ha sufrido mucho mi amigo y por eso lo visito, fuimos buenos amigos, de hecho fue mi ultimo amigo, pero nuncxa me conto su problema. ¿ que le llevo a ir a aquella carretera el solo y acabar con su vida con algo tan doloroso?, ¿ que fiue tan grave que no quiso contarmelo ni a mi ni a nadie?¿sera el calor que nos vuelve locos?. Ahora, en este mundo estamos mas solos que nunca, se siente la soledad en el ambiente. Sufrimos, nos levantamos pero sufrimos mucho muchos. Yo soy unico y aunque me pongan tantas piedras en el camino que ni lo vea yo seguire haciendo lo que creo correcto.</p>
+<p>Aun pienso que lo visito cada año buscando una razon para lo que hizo, pero cada año encuentro la misma respuesta, solo que con un poco mas de calor.</p></div></section>
+<section class="grado" data-num="27" style="--g:27"><div class="grado-head"><span class="grado-num">27</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Que tristes son las calles ahora! Cuando veo fotos de hace un par de decadas me asombra ver mareas de gente andando, algunos incluso con abrigos y cazadoras, unos junto a otros como granos de arena y todos contentos. Las tiendas abiertas y vida en las calles, repleta de vida, de animales, pèrros, pajaros, flores, arboles. Ahora las calles son lugares polvorientos donde es mas facil ver a un perro cocinado al sol que anfdando tranquilamente. Es a mi manera de ver como un anden de una estación, nadie pasa alli mas tiempo del necesario. Las tiendas y las calles han cambiado. Raro es aquel que de dia anda por las calles, ahora la gente es noctambula y nos es raro ver a familias paseando a la 1 de la madrugada .</p>
+<p>Ahora las calles circulan bajo tierra,  han aprovechado las antiguas entradas del metro y han  hecho muchas mas nuevas y es alli, como si de un centro comercial subterraneo se tratara donde la gente hace sus compras en incluso pasea, con aire acondicionado, por supuesto, a una temperatura agradable para todos, 35 grados. Muchos der los portales de las casas nuevas solo tienen salida a estos pasos subterraneos y por eso cuentan con una policia especial .</p></div></section>
+<section class="grado" data-num="28" style="--g:28"><div class="grado-head"><span class="grado-num">28</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Hasta hace unos cinco años los pocos mendigos que quedaban dormian en las calles subterraneas, refrigerados y a salvo de los potentes rayos del sol. Esta situación se volvio insostenible cuando los comerciuantes se manifestaron para evitar esto ya que los mendigos molestaban, ensuciaban y mancillaban la imagen comercial de la zona, buscaban en la basura y desparramaban los restos por unas calles que podian presumir de muchas cosas pero no de ventilación desde luego. Por esto apareció una ley contra vagos y maleantes en la que se prohibia entrar en estas calles a menos que se fuera de compras o se viviera en la zona. Esto provocó que lños mendigos tuvieran que subir a la superficie donde sufrían enorme calor. Los mas hábiles se trasladaron de los bonitos tuneles comerciales a las malolientes cloacas o simplemente a cualquier agujero en la tierra .</p>
+<p>Ya no hay practicamente mendigos, de vez en cuando aparece alguno tostado al sol. Hay albergues, pero todos se llenan y siempre hay alguien que se queda fuera, ya sea por ir borracho o simplemente porque tenían mucho que ocultar.</p>
+<p>Me imagino antiguamente a los mendigos durmiendo en las calles sin temor a que una racha de calor los dejara sin aliento, o que les friera el cerebro. Ya se que antes hacia frio y que sufrían por ello, pero el frio se puede combatir con mantas, pero el calor es algo que no se puede combatir tan facilmente, es como un castigo divino, cruel.</p>
+<p>El problema es que el hombre ya nos esta en su medio natural, estamos en un medio artificial y tenemos que hacer una lucha continua para evitar ser devorados por la naturaleza, y en esta lucha no hacemos más que alimentar a la hoguera que nos esta quemando, hasta que no quede de nosotros mas que cenizas y el mundo vuelva a empezar, distinto en la forma pero con la misma esencia.</p></div></section>
+<section class="grado" data-num="29" style="--g:29"><div class="grado-head"><span class="grado-num">29</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Sufro largamente un dolor equivocado. Sufro silenciosamente un dolor que me esquiva. Me cuesdta adaptarme a esta sociedad tan rigurosa . No es el materialismo, no , son unas cadenas que me atrapan. Yo soy diferente y soy unico, yo entiendo la libertad a mi manera y por esto soy un incomprendido. El otro dia cogi un papel y escribi una poesia, no es muy buena pero me salio de dentro.</p>
+<div class="verso">“ Esclavo,<br>atado pero sin cabo,<br>con cadenas brillantes de oro pesado.”<br>esclavo:<br>no sufras dolor<br>No escapes del cercado<br>no hay nada fuera que te pueda ayudar<br>esclavo:<br>bien vestido y al trabajo<br>pero cuando sales del curro eres aun mas esclavo<br>esclavo:<br>solo tu puedes dejar de ser ganado.</div>
+<p>Y es verdad, me siento como el mas inutil de todos los animales del cercado. Me usan para su beneficio y no les puedo culpar, este es un mundo sin ley. Los politicos son gente sin escrupulo alguno, hace tiempo que solo se dedican a mantener las cosas como estan, mal. Las personas andan solas por la vida, no tienden la mano para ayudar y no les puedo culpar, este es un mundo donde no existe la fraternidad. Maldito mundo este, una epoca oscura, pero demasiado calida.</p>
+<p>A veces me siento como en otro mundo, me bebo una cerveza y me siento, simplemente a beber y a pensar y de repente cojo un avión, viajo a donde quiero, veo mis mayores sueños cumplidos y aunque se que no es mas que la imagen que yo creo me enorgullezco de lo grande que podría ser aunque me conforme con lo triste de mi existencia vacia y profundamente sin sentido. Son las cervezas. Mer ayudan a pasar los dias, pero se que no son la solucion aunque me ayudan. Me ayudan poero de una manera un poco cruel porque siempre despues de las cervezas esta la realidad esperandome y yo os digo que la jodida a veces es realmente cruel.</p></div></section>
+<section class="grado" data-num="30" style="--g:30"><div class="grado-head"><span class="grado-num">30</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Termina este dia como terminaron todos.</p>
+<p>Solo miro alrededor y las paredes me recuerdan quien soy, descascarilladas y por largo tiempo olvidadas.</p></div></section>
+<section class="grado" data-num="31" style="--g:31"><div class="grado-head"><span class="grado-num">31</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Resaca</p>
+<p>Suena el despertador y de repente si me doy cuenta de quien soy, un cuerpo castigado en una mente atenazada que busca una salida imposible de un tunel sin final. Otra vez a trabajar, y me siento cansado, de una vejez no natural, adquirida que absorve mi energia y mi alma.</p>
+<p>Más aires acondicionados, uno azul, uno amarillo, uno doble, dos para el mismo sitio sin duda uno para el salon y otro para la cocina. Cuatro aires pequeños para habitaciones, veinte juntos, quizas para un hotel o unas escuela. Los recoje un camión, funciona a electricidad, y nosotros seguimos empaquetando un poco mas de muerte para el planeta de 6 a 6 casi todos los dias.</p></div></section>
+<section class="grado" data-num="32" style="--g:32"><div class="grado-head"><span class="grado-num">32</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Hoy he tenido un golpe de suerte. Me he encontrado con Marta cuando salia de trabajar. Ella iva vestida a la moda , pero su piel no estaba blanca si no tostada por el sol, como la mia. Estuvimos hablando un rato en un bar y me conto muchas cosas mas sobre ella. Habia estudiado en un instituto en Arganda del Rey , Rosa de Luxemburgo, hasta que tuvo que marcharse a otro en Madrid, el Vega de Pardo para poder estudiar un modulo de Marketing. Ahora trabajaba en unos grandes almacenes y , según dijo ella, tenia muchas ganas de promocionarse en la empresa. Yo en cambio la conte pocas cosas sobre mi, vivo aqui, trabajo allá y sí, quizas trabajare en esa algún dia. ¿Como? Ahh, no,no creo que me promocione en la empresa.</p></div></section>
+<section class="grado" data-num="33" style="--g:33"><div class="grado-head"><span class="grado-num">33</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Tomamos tres cervezas más y se animo la fiesta.</p>
+<p>-Esta chica me gusta-</p>
+<p>Hablamos de cualquier cosa, me diverti a la vieja usanza, dos personas hablando y riendo.</p>
+<p>Por fin despues de mucho tiempo pienso que quizas haya algo detras de este calor, que el calor es solo un decorado y yo el actor que decide la acción, que no importa el calor, que mientras haga lo correcto para disfrutar de la vida, el mundo sabra darme la alegria y el calor no sera mas que un pequeño figurante dentro de mi gran opera, de mi obra maestra.</p></div></section>
+<section class="grado" data-num="34" style="--g:34"><div class="grado-head"><span class="grado-num">34</span><span class="grado-label">grados</span></div><div class="grado-body"><p>La deje en su portal después de besarnos largamente, esta vez si que me quede caliente de verdad, pero bueno.</p>
+<p>- ! hay que joderse! -resulta que mañana tiene que trabajar</p>
+<p>- Tengo que irme- Me dijo al oido mientras me derretia el cuerpo</p>
+<p>- bueno- respondi - Yo también tengo que ir a trabajar pero lo dejaba todo por estar contigo una hora más.</p></div></section>
+<section class="grado" data-num="35" style="--g:35"><div class="grado-head"><span class="grado-num">35</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Suena el despertador</p></div></section>
+<section class="grado" data-num="36" style="--g:36"><div class="grado-head"><span class="grado-num">36</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Otra vez en el trabajo, pero hoy estoy mas contento. Me he levantado con otra cara y ya no siento tanto el jodido peso del mundo ni el puto calor.</p></div></section>
+<section class="grado" data-num="37" style="--g:37"><div class="grado-head"><span class="grado-num">37</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Es 28 de Diciembre. El dia de los santos inocente. Espero que no venga nadie con sus pistolityas de agua a ducharmer. Antes se gastaban bromas de todo tipo, ahora a lo que se dedica la gente es a tocar las pelotas con sus pistolas de agua, te mojan con su agua. Encima caliente, pero a mi no me impòrta.Yo me meo en esta tradicion.  Estoy muy loco, ya no me importan tanto las cosas, es verdad, estoy loco, esas pistolas solo son  agua calentita y de eso ya se mucho.</p></div></section>
+<section class="grado" data-num="38" style="--g:38"><div class="grado-head"><span class="grado-num">38</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Malditos hijos de puta. Decirme a mi que no me dan un credito, malditos bancos. Yo estoy obligado a tener la nomina en el banco pero ellos no estan obligados a nada. ! Joder que calor!</p></div></section>
+<section class="grado" data-num="39" style="--g:39"><div class="grado-head"><span class="grado-num">39</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Ya no queda nada para el cotillón. He tirado la casa por la ventana y me he ido a cortar el pelo,me he lavado toda la ropa, me he comprado colonia, calzoncillos nuevos, desodorante. He tirado mis raidas sandalias y me he comprado unas nuevas, a la moda,de un amarillo que ciega y tan incomodas que no pueden ser malas.</p>
+<p>Pienso y pienso en Marta, no la llamare porque en dos dias estare con ella en el cotillon, pero deseo verla, hablar con ella y descubrir que tiene por dentro, en todos los sentidos se entiende. Rememoro cada momento pasado y veo la imagen de la felicidad, de una paz que hje buscado incansablemente y que a menudo he desechado, ya sea pr ignorancia, por miedo o por egoismo nunca fuí feliz, pero ahora voy a serlo.</p></div></section>
+<section class="grado" data-num="40" style="--g:40"><div class="grado-head"><span class="grado-num">40</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Estaba tirado en la cama cuando recibí la llamada de Andrés. Casi no podía ni hablar de lo borracho que estaba y daba unos gritos que casi me dejo sardo. Me pidio que por favor le fuera a buscar, estaba a unos quince minutos  y bueno no tuve opcion de lo pesado que se puso aunque estaba ya dispùesto a meterme en la cama.</p>
+<p>20 minutos después llegue al sitio donde había quedado con Andrés pero no aparecia por ningún lado. Espere un rato y entoncés me meti en un bar que estaba en frente y vi como Andrés estaba besando a una chica, no la veia bien, me acerque más y alli estaban besandose, parecia increible a mis ojos, algo impensable, como si una luz me cegara me tape los ojos y alli estaba ella, la jefa de nuestra oficina. Me quede de piedra y fue entoncés cuando Andres me vió, me hizo un signo con el dedo en frente de la boca indicandome silencio y yo raudo y veloz huí de la escena del crimen y volví andando a casa andando y pensando en lo extraño de este mundo, en lo poco que yo le pedía y lo poco que obtenía y lo mucho que otros pedian y lo mucho que obtenían. Maldito calor. 4 pisos y es la quinta vez hoy.</p></div></section>
+<section class="grado" data-num="41" style="--g:41"><div class="grado-head"><span class="grado-num">41</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Otro dia gris, otro dia más, otro más para olvidar.</p></div></section>
+<section class="grado" data-num="42" style="--g:42"><div class="grado-head"><span class="grado-num">42</span><span class="grado-label">grados</span></div><div class="grado-body"><p>30 de Diciembre. Un dia mas con mas calor que el dia anterior. Todos son iguales, empiezan con su sol y sus buenas intenciones pero en seguida te da la patada y te devuelve a tu vida normal, calurosa, seca y sucia. Siempre un dia más, hasta que ya no queden más, entonces ,el fin.</p></div></section>
+<section class="grado" data-num="43" style="--g:43"><div class="grado-head"><span class="grado-num">43</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Tengo que decidir donde voy a tomar las uvas, hasta el dia dos no entro a vivir en el edificio de Andrés y la verdad es que no me apetece nada el tomar la ultima cena con la casera, se emborrachara y tendre que aguantar sus insultos camuflados y su cara, todo esto mientras como y eso no es plato de buen gusto. Andrés se va con su familia, de Marta no se nada y ya no tengo mucha mas gente a la que acudir. No tengo dinero como para permitirme una cena en un restaurante aunque sea el más barato de todos. Me he gastado casi todo en ropa y lo que me queda quiero invertirlo en pasarlo bien  el dia 31, el inicio de una nueva vida, y todo será para mejor.</p></div></section>
+<section class="grado" data-num="44" style="--g:44"><div class="grado-head"><span class="grado-num">44</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Suena el despertador por ultima vez en mi antigua vida y me levanto con un humor neutro, a la expectativa, recojo la ropa de trabajo pero ya no me importa mucho ponermela, todo empieza a ser distinto.</p></div></section>
+<section class="grado" data-num="45" style="--g:45"><div class="grado-head"><span class="grado-num">45</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Hoy terminamos a las dos de trabajar. Cosas del convenio, hasta las dos el ultimo dia del año y todo el resto hasta la muerte.</p>
+<p>En doce horas da tiempo a pensar en muchas cosas. Nunca fui alguien reflexivo, por lo menos en mis acciones, no le vi la importancia, que mas da si estudio empresariales o si me hago barrendero, ¿ tiene alguna importancia mi destino? ¿Tiene importancia para alguien mas que para mi?.</p>
+<p>Las cajas con aires acondicionados bailan a mi alrededor como mis pensamientos, tan dulces como amargos, plausibles pero sinceramente imposibles, dentro de la estadistica pero fuera de orbita. Y me imagino en todas las situcaciones, entre pedido de aires acondicionados , yo con marta, llega un pedido para Barcelona y vuelo yo con el, imaginandome mi vida a otro nivel.</p>
+<p>Termino el turno felicitando el año a todos mis compañeros, Andres el ultimo.</p>
+<p>-Esta noche en el Felipe V, recuerda que hay que ir bien vestido- Me guiño el ojo maliciosamente y tras un abrazo nos despedimos hasta la noche. !Que gran tipo Andres!,   mañanan empieza algo grande.</p></div></section>
+<section class="grado" data-num="46" style="--g:46"><div class="grado-head"><span class="grado-num">46</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Soy virgen.</p></div></section>
+<section class="grado" data-num="47" style="--g:47"><div class="grado-head"><span class="grado-num">47</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Las 10 de la noche y aqui estoy sentado a la mesa con la casera , su madre y su hermana. ¿ porque sera que cuando hay una cosa que no quiero siempre las tengo esperando en la puerta? ¿Sere una especie de tonto encerrado en este cuerpo normal?.</p>
+<p>Ver a la madre de mi casera es el espectaculo mas escatologico que jamas tuve el valor de presenciar. La hermana tampoco es que sea muy normal. Empece a tener en mayor estima a la casera, habia gente peor y no andaban muy lejos.</p>
+<p>Las tres habían tomado unas copas de mas, la madre estaba gruñiendo todo el rato, rascandose con fuerza en la pierna( eso o el ente que se habia comido a su pierna), y la hermana que desde luego no era un bellezon pero estaba delgada y con eso la bastaba para atacar a su hermana.</p>
+<p>- Cada dia estas mejor, si fijate que bien te queda el vestido-</p>
+<p>- Gracias- No bajes la guardia casera</p>
+<p>- Que talla es?- ahi esta el ataque</p>
+<p>- pues una 44 creo- pobre moribunda</p>
+<p>- ! que pena ! no es de mi talla, el mio es una 38, has visto que bonito?-</p>
+<p>Yo la hubiera contestado algo malvado pero no era mi casera asi que oi un clásico</p>
+<p>- Me encanta-</p>
+<p>Me estan comiendo los nervios, no se para que he tenido que venir aqui con lo bien que hubioera estado tirado en la calle espertando a&lt; que abrieran el Felipe V y tengo que estar aqui con tres monstruos. Bueno por lo menos aqui a parte de un ambiente familiar tambien hay barra libre. Me servi un cubata de un ron de segunda o tercera fila con una cocacola infame y sin gas, indudablemente restos de otra fiestorra como esta. Entable conversación con la hermana de la victima y enseguida me senti incomodo, la mire de arriba a abajo la primera vez y fomentaba el estereotipo de reina de barrio, elegancia hortera. Llevaban alli tres horas bebiendo, cocinando e ignorando a su madre, que a su vez se hacia notar constantemente con peticiones.</p>
+<p>No era yo un gran experto pero Dios mio dime que esta mujer no me esta tirando los trastos. Cuarenta y nueve años de flacidez recubierta de una tela no del todo opaca no pueden estar delante de mi diciendome  que estoy muy guapo, tiemblo como una pequeña caña batida como el viento y lo peor de todo es que aunque mi mente no quiera parece que a mi cuerpo no le importaria y esto me hace dudar. Jamas sufri mayor escalofrio que cuando me plantee esta barbaridad. Tuve replicas como si fuera un terremoto y hasta la hermana me pregunto que si tenia frio, por Dios si estamos a 38 grados, pense pero la agradeci el comentario y ella me miro atravesado y me abrazo como para darme calor aunque lo unico que note fueron sus tetas restregandose con mi cuerpo,bastante caidas, pero tetas despues de todo. Mi cuerpo seguia a su rollo , ella lo noto y me sonrio. Entonces llego la casera con unos sombreros de fiesta y unos matasuegras y empezo la "diversión".</p></div></section>
+<section class="grado" data-num="48" style="--g:48"><div class="grado-head"><span class="grado-num">48</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Estuve en el mismo instituto hasta que cumpli la edad para trabajar, siempre fui un zoquete.Mis padres murieron jovenes aunque yo ya estaba trabajando y ganando lo justo para vivir. No puedo decir que la vida me haya ido mal, tampoco que me haya ido bien. Es quizas lo que menos me gusta mi vida, es un tramite. Es normal que la vida de otras personas sea un tramito para ti, pero !que mi vida sea un tramite para mi!. Se que estoy encerrado en la mediocridad, se que no se para que valgo. Soy uno mas, nada especial, nada importanmte y totaolmente prescindible y me doy cuenta. Si hoy me hubiera dicho que tenia que cenar con otras personas no hubiera importado hubiera estado en la calle y a nadie le hubiera importado porque no tengo a nadie. No culpo a la muerte de mis padres como la causa de que no tenga amigos ni conocidos. Soy asi.  No tengo derecho a la felicidad y es asi como me castigo. Veo una gran puerta abriendose delante de mi. Nunca pense que hubiera alguien para mi y alli esta, todo depende de mi y en esto si que no voy a fallar. Esta noche la hare feliz y ya no la dejare escapar por nada del mundo.</p>
+<p>Pero ¿ Como la hago feliz si no se ni hacerme feliz a mi?  ¿como la hago feliz?...¿ Como la hago feliz si soy virgen?. !!Dios!! es mi mayor secreto y no se ni como ha podido pasar, lo dejas pasar, lo dejas pasar y cuando te das cuenta eres un virgen. Siempre he pensado en contar con los servicios de una profesional para esta situacion pero no ha llegado a ser mas que un pensamiento. Una vez con una chica consegui llevarla a la cama pero resulto que tenia la regla o eso me dijo y me tuvo durmiendo con ella hasta que me libere, con otra no tuve tanta suerte me dijo que nunca lo hacia el primer dia y como no hubo un segundo... y asi en una limitada cantidad de chicas(3). La cena esta en camino y yo llevo ya mas de cuatro cubatas bien cargados del famoso ron Almirante,( decorando las estanterias de supermercados desde hace 4 años). La madre me esta mirando fijamente y yo inicio la conversación</p>
+<p>-¿ Que tal señora?-  Dios como suda, si tiene ya un cerco a su alrededor. ¿ Ha sido un pedo eso que se ha tirado? por Dios, que alguien diga algo.</p>
+<p>- Mama este es el inquilino, ya te lo hemos presentado- la dice la casera</p>
+<p>- Si ya el chico rarito. Tu que pareces fuerte echame una mano para levantarme que he de ir al baño, ya sabeis a que-</p>
+<p>Noo, esta mal decir esto pero bueno porque tengo que ayudar a levantarse a esta señora cuando estan sus dos hijas, sangre de su sangre, sudor de su sudor. Esta cena me va a salir carisima.</p>
+<p>Llego por fin la cena, nada especial, algunos langostinos y crema de esparragos. Estamos los cuatro sentados a la mesa viendo la tele y ya me siento cansado de esta situacion, aunque se que no puedo librarme de ella sin sufrir un momento violento, asi que aguanto y sigo esperando a que nos den las uvas. son las 11 y media y los dos presentadores de moda nos informan, vestidos de bañador, de los pormenores de la operacion. Cuartos, enteras, uvas, melones y mucho calor. Nos tomamos las uvas y reparto besos por doquier, tengo encima ya mas de 8 cubatas y doy largos abrazos.</p>
+<p>- Quie tebngas un bvuen año.- Me dice la casera entre lagrimas</p>
+<p>- Ojala que sea tan bueno como el tuyo- la digo y la abrazo pènsando mas en lo que me une a ella que en todsas las pequeñas ruinades que me ha dicho.</p>
+<p>- Felicidades- me dicxe la madrte- Igualmente- la respondo sin dejar de vigilar los cercosde sudor de su ropa. nadie es culpàble de sudar y yo tampoco.</p>
+<p>- Feliz año guapo- Me dice la salida y yo ya caliente por el cubata la sigo el rollo- gracias guapa, que este año te deje tan guapa como el anterioro, porque estas... para comerte- jajaja, nos reimos y despues de otro abrazo me voyal servicio mas que para mear que tambien parta librarme de todo el ambiente cargado que hay. Lo tengo todo pensado en cinco minutos me voy para el hotelk, que tardo unos veinte en llegar andando. Ahora no hace mucho calor, unos 38 grados, pero dentro de unas 7 horas la temperatura subira hasta mas de los 65, mas del limite que una persona puede soportar antes del colapso.</p>
+<p>Llaman a la puerta.</p>
+<p>- ¿Quien es?- silencio</p>
+<p>- Abre la puerta- Parece que es la hermana de la casera. Abro la puerta y la hermana se mete hasta el fondo, yo todavia estoy con la bragueta bajada y me quedo un poco de piedra. Ya me empiezo a empalmar sin querer y se lo que viene ahora. la hermana se me pega y baja la mano hasta mi bragueta y sin mediar palabra mete su mano hasta el fondo. La miro a la cara y me da asco, puro asco, pero mi cuerpo es devbil y me castiga por no haberme ido de putas antes. Soy yo el primero que da un beso, los dos en el baño, su mano en mis calzoncillos maniobrando y mis labios restregandose por una cara antigua y arrugada. Me coge la mano y la lleva a su trasero plano y yo ya no piuedo mas y me dejo llevar, meto la mano y detras de la selva negra siento calor y humedad</p>
+<p>- Vamos, sigue que no tenemos todo el dia- No se que hacer,¿ me bajo los pantalones y ya esta o  la desnudo a ella primero? No tengo necesidsad de responder porque entonces la hermana se arrodilla y me saca la polla y empieza a chuparmela. Si hubiera sido Cindy Crawford  me hubiera dado igual. La tengo cogida por el moño y no la dejo escapar, tampoco lo intenta.- Vamos- La digo. Y suena el picaporte, - ¿ que haceis? pregunta la casera- Me he manchado y me ayuda Elisa-  Y sigo disfrutando, no tanto por la accion si no por la situacion, he empezado el año , mejor imposible. Entonces se oye como mete la llave en la cerradura y entra en el baño. La imagen es la siguiente , yo agarro a Elisa por la cabeza mientras ella esta de rodillas con mi polla en su boca y sus oos torcidos todo lo que puede para ver la pùerta. Se oye un grito , un chillido agudo, que me atraviesa, por fin suelto la cabeza de la hermana y me quedo con la peluca de la mano , no aguanto mas y me entran tales aracads al ver a la hermana calva restregandose la boca y yo con la bragueta abierta y con el miembro de paseo que empiezo a vomitar por el suelo, hasta que alcanzo el retrete y me quedo alli, con mi cabeza metida hasta el fondo y desenado no ser yo mismo y no hallartme en esta situación. De repente me viene a la cabeza una canción, no se si suena pòr algun altavoz lejano, quizas este sonando en Murcia y me lleguen sus vibraciones, o solo suena en mi mente como un hilo musical que decora mi vida, ¿ quien sabe? pero la tarareo y me insulfa la fuerza para levantarme y afrontar lo inevitable. Recojo las cosas de mi habitación ,una maleta no muy grande y no muy llena, ropa y poco mas y me marcho, la cabeza gacha mientras escucho mi hilo musical y alrededor insultos e improperios hacia mi ndirigidos, dardos que repelo con mi hilo musical, hasta que llego al umbral y me giro ya prgulloso los ojos altivos, tiro las llaves al suelo.</p>
+<p>- Aqui tienes las llaves- La dije a la casera</p>
+<p>- No vuelvas por aqui, Por Dios, hacer eso a mi hermana- La hermana callaba en el fondo</p>
+<p>- Tu hermana es una cerda- La dije yo - Y no volveria por aqui ni aunque fuera el unico sitio donde me pusieran una cerveza-</p>
+<p>Me marche dando la espalda a una vida lamentable y comenzando una nueva, me fui como me queria ir, el mundo es mio y cojo de el todo lo que quiero. Me voy porque me tenia que ir y me he ido como me tenia que ir. Con un portazo cerre el circulo y comence otro.</p></div></section>
+<section class="grado" data-num="49" style="--g:49"><div class="grado-head"><span class="grado-num">49</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Nada mas llegar al portal, pare un momento y reflexioné, ¿me acababan de hacer una mamada en el baño 20 segundos despuesd e que dieran las doce? ¿ Me ha pillado la casera?¿ Me he marchado?. Dios lo que puede cambiar la vida cuando cambias tu mentalidad. Cuando vas a coger algo la vida te spoya, te lo dsa todo, necesitas confianza. Si te falla la confianza la vida nunca te apoyara, es la evolucion, la gnte que no quiere mas, que no lucha, la gente que se cpnfroma no tiene mas porque no debe temner mas, los que siempre quieren mas ,tendran mas porque esa es su esencia y ese es su destino.</p>
+<p>Localizo mi cabina favorita y desde alli llamo a casa de Andres a ver si le pillo.</p>
+<p>-piiiiiiii- Creo que hara unos cuarenta grados, otra vez duben loas temperatura</p>
+<p>-piiiiiiii- Espero que este todavia</p>
+<p>-piiiiiiii- Sino tendré que dejar lña maleta en uan estación o en el guardarropa del hotel</p>
+<p>-¿Diga?- Por fin</p>
+<p>- Hola, ¿ Esta Andrés?-</p>
+<p>- Si, un momento,-</p>
+<p>- ¿Si?-</p>
+<p>- soy yo, tio, he dejado el piso y ando con la maleta por ahi a ver si me puedes ir a buscar y ya vamos juntos al cotillon-</p>
+<p>- Bueno,..l donde estas?-</p>
+<p>- Si quieres quedamos en la plaza alberti, en media hora mas o menos-</p>
+<p>- Bueno, no me va muy bien pero vale, en cuarenta minutos , que antes tengo que ir a nrecoger a Marta-</p>
+<p>- Vale perfecto, tio, muchas gracias, nos vemos en la plaza en cuarenta minutos-.</p>
+<p>Tardo diez minutos en llegar ala plaza y alli me dsiento tranquilamente a ver pasar el tiempo, ya me he arreglado y voy a la moda, estoy total!.</p></div></section>
+<section class="grado" data-num="50" style="--g:50"><div class="grado-head"><span class="grado-num">50</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Son las 2 de la mañana y aqui no hay nadie. Llevo esperando mas de una hora  y ya no hay nadie, estoy solo en la plaza con una maleta medio llena con todas mis cosas. Me levanto y me acerco a una calle mas importante y espero a un taxi. Pasan varios hasta que uno se digna a parar.</p>
+<p>-Al hotel felipe V, por favor -</p>
+<p>Conversación insulsa y casi en silencio navegamos por la ciudad. Yo estaba haciendo mi mudanza en el taxi, de madrugada, entre un año y otro, quizas en un espacio temporal que no existe  con una maleta, siempre fui un cutre...</p>
+<p>Al llegar allí pagué al taxista con una pena en el corazón enorme, este hombre debe  de ser millonario pensé, en un taxi todo sudado, escuchando a un extremista, no se si de derechas o de izquierdas lo mismo da, la misma mierda..</p>
+<p>Mas me apene cuando recorde quien tenia la  entrada y si alguien debía de ser millonario debia de ser el dueño de este hotel porque me dejo mas pelado que un mono. Como en todo siempre hay una puntilla que todo lo corona, y si bien seguramentre no fuera millonario tampoco le iria mal al del guaradropa y ya me quede tan pelado que seguramente necesitaria comer por tres dias en el buffet  para no arruinarme del todo. Entre con cara de poco amigos en la fiesta y rapidamente localice a Andres que bailaba con Marta en la pista.</p>
+<p>- ¿ Que pasa?- Andres se giro y pego un saltito cuando me vio</p>
+<p>- Alaaaa, tio, se me ha olvidado totalmente- Se le veia sorprendidisimoy realmente arrepentido asi que le perdone.</p>
+<p>- ¿Que tal? Marta- Estaba guapisima!!</p>
+<p>- Muy bien, gracias- Dos besos tipicos en donde la tension fue enorme , un momento de pelicula.</p>
+<p>- Bueno dejame la entrada - le dije a andres- me ha tocado compar una para entrar y si le doy la  otra me devuelve el dinero ,que ya lo he hablado con el portero-.</p>
+<p>- Toma las llaves del coche que lo tengo fuera aparcado, en la guantera esta tu entrada y tambnien hay un chismin que te lo puedes quedar en compensacion, perdona tio, -se me olvido Me marche contento y disfrutando la vida.. Lo volvia a tener todo.</p></div></section>
+<section class="grado" data-num="51" style="--g:51"><div class="grado-head"><span class="grado-num">51</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Una maniobra rápida, limpia, pim pam pum. Entre al coche, encontré la entrada, encontré el chisme, me guardé la entrada me metí una loncha y navegue como un corsario por el mar . Senti cada pequeña particula que me introducia, sin duda un momento intenso ,en mi mente ,de una felicidad encontrada . El portero se comporto elegantemente y me devolvio el dinero. Pim pam pum, asi es la vida, tu lo quieres, tu lo coges. Es la ley, ahora es mi ley.</p></div></section>
+<section class="grado" data-num="52" style="--g:52"><div class="grado-head"><span class="grado-num">52</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Fui directo al baño y había cola, los billetes volaban de lado a lado mientras las narices chisporreteaban, es un vicio malo, pero es un vicio. Busque en mis bolsillos y encontre el chisme. Desde que me encontre con el un buen dia 31 de Diciembre de hace 14 años nunca falto en un dia tan especial y este año no iva a ser menos. No queria dar el cante ,vine directamente del coche y no dije nada a estos asi que Marta y Raul se habían quedado atras en la pista de Baile.</p>
+<p>-Mi mundo es increible- Pense mientras preparaba todo el estaribel- Estoy aqui resurgiendo de mis abismos, con mi vicio, mi chica y mi vida controlada. Raul no ha tenido tanta suerte hoy, su chica le ha dado planton, !normal! no le va a salir bien todos los dias- Zas... y mi nariz explosiono en mil y una emociones.</p>
+<p>Hay momentos en mi vida en que de verdad olvido el calor. Pocas veces me ha pasado. Alguna vez olvido este horno y ya no siento el calor. En esos momentos no importan las circunstancias, el ambiente ni el decorado, solo importas tu. Esa sensación de paz, ! es tu sensación!, ! todo va a salir bien!, ! eres especial y es tu destino! Sali del baño con esa sensación y nunca lo olvidare.</p></div></section>
+<section class="grado" data-num="53" style="--g:53"><div class="grado-head"><span class="grado-num">53</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Lo siento en el aire. Suena mi canción favorita, adornando el mejor momento de mi vida en un momento tan estelar que veo todo a camara lenta. !!Es como una señal que solo yo puedo escuchar ,del baño hasta marta con esta banda sonora!!, Feel tonight del señor Phil Collins me eleva al peldaño mas alto de la felicidad. No puedo creerlo, !!soy feliz!!, eswto es lo que es la felicidad , un estadoa caballo entrte las drogas y la mas bella realidad,  es algo que para mi es unico y dificil de expresar, estas cosas no pasan y ahora me esta pasando a mi !!</p></div></section>
+<section class="grado" data-num="54" style="--g:54"><div class="grado-head"><span class="grado-num">54</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Una vez, en un lugar, un tiempo, un espacio: electrones, neutrones y atomos, celulas,mitocondrias y ribosomas, el soplo unico de la vida, una vez, una sola fue la primera vez en que un ser humano fue consciente de su existencia, de su vida, de su ser, de su felicidad y de su desgracia, una sola, solo una vez y cambio para siempre el mundo e incluso el universo. Ahora todo estaba en sus manos, un solo ser es toda la humanidad, en todo el mundo, un solo ser con la capacidad de saber que existe, un solo ser para las penas y las desgracias, un solo ser para la culpa y la pena, un solo ser . A fin de cuentas, unas celulas, mitocondrias, atomos, sustancia gris, la misma sangre seguramente que el resto de sus padres, la misma vida, el mismo cerebro pero una chispa ardio en su interior, ya no solo era comer, era comer lo que te gustaba, ya no era reproducirse, ahora era amar, ya no era dormir, ahora era soñar, ya no era existir ahora era vivir. Aun Rodeado de todos sus congeneres seguramente vivio una vida dura e infeliz producto de esa gran virtud con la que fue obsequiado, Y digo yo, ¿para que sirve ser consciente de ti mismo y de tu felicidad  si no eres feliz?, que alguien me lo diga.</p></div></section>
+<section class="grado" data-num="55" style="--g:55"><div class="grado-head"><span class="grado-num">55</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Soy feliz, yo, soy feliz.</p></div></section>
+<section class="grado" data-num="56" style="--g:56"><div class="grado-head"><span class="grado-num">56</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Salgo de mi estado ideal , empujado por una energia descoinocida, yo mismo no me reconozco, rebosante de felicidad, la sonrisa por bandera y ya no me fijo en los pequeños detalles que me producen tanto desasosiego, ahora solo veo un camino, recto y brillante, metalico, que me guia hasta mi destino y es que soy feliz.</p>
+<p>Raul esta besando a mi chica.</p>
+<div class="centro-shock">SHOCK</div>
+<p>Mis ojos se desviaron un momento, !dios!</p>
+<p>Es increible lo relativo que es el tiempo, yo he tenido horas de trabajo que me han parecido meses y semanas de vacaciones que me han parecido horas pero lo que me paso fue todavia peor, en una decima de segundo vivi toda una vida, imagenes diseminadas, sensaciones, olores, disgustos y alegrias todo en una decima de segundo, hasta que mis tripas se absorvieron  mientras mi corazon se paraba, pude oir como mi corazon se colapsaba y de verdad podria decir el momento exacto en que me converti en un cadaver.</p>
+<p>Tropeze en la mayor altura por mi alcanzada y la caida fue tan alta que al caer ya no recojo mis trozos rotos, esparcidos por el suelo, diseminandose por doquier y aterrizando en cuaqlquier sitio, ¿ a quien le importa?, ya no me recompongo y lo noto, algo ha cambiado dentro de mi, hay sensaciones tan fuertes que no se olvidan, se quedan marcadas a fuego en tu esencia y ya no te puedes desprender de ella. Subi a lo mas alto por un minuto y fue esta felicidad la que me hizo caer tan fuerte. Me fui vacio y decidi emprender mi camino, cabizbajo y resentido. Esta fue mi ultima accion como ser humano, lo demas, pura farsa, ya estaba muerto.</p>
+<p>Esta claro que era mi destino.</p>
+<p>Caer en los abismos de la mediocridad y sustentar la vida privilegiada de quien ha sido bendecido. Por mi mente se cruzaron muchas venganzas y mucho odio acumulado, estaba escrito en mis genes que no podria ser feliz.</p>
+<p>Cogi lo que tenia y me marche, me fui de la fiesta, deje el cubata en la barra y me marche. Se que algo me deje alli, que no me fui igual que como entre, una claridad total en mi mente, el pulso firme, no se ,pero quizas abandone en aquel hotel alguna pesada carga. Y a mi me gustaban las cragas, ¿ que es la vida sin retos?, es como una pelicula de la que ya conces el final . Me arrebataron mi alma y ya supe que nunca jamas conseguiria nada. No llore porque todo ese odio lo guarde, no hable ni dije nada, todo estaba claro para mi.</p>
+<p>¿ Como pudieron acabar conmigo? No culpo a Andres ni a Marta ellos no son mi enemigo</p>
+<p>En el dia de año nuevo todo empezo y termino para mi, y ya solo se que no soy el mismo.</p></div></section>
+<section class="grado" data-num="57" style="--g:57"><div class="grado-head"><span class="grado-num">57</span><span class="grado-label">grados</span></div><div class="grado-body"><p>¿Que haces cuando ya no existes? ¿ Como haces para salir de un coma y empezar a vivir? .</p>
+<div class="verso">He muerto esta noche o me han matado,<br>me da igual<br>se que alguien ha muerto esta noche de sábado.<br>Mis cenizas<br>Encontradas cerca de un aire acondicionado<br>están sobre el suelo tiradas<br>como una errata en el mundo<br>o un chiste malo<br>Miro alrededor<br>y las sucias paredes recuerdan quien soy<br>descascarilladas,<br>y por largo tiempo olvidadas.<br>Yo soy victima de la desidia<br>de este mundo encantado<br>y si el mundo no cambia<br>lo hare yo<br>porque alguien ha muerto esta noche<br>o le han matado.</div>
+<div class="carta"><p>Querida Marta:</p><p>Tu y yo nos encontramos en una isla desierta, tu y yo Marta, los dos cogidos de la mano vivimos grandes momentos del verdadero amor. Pero llego el ocaso, malos momentos.</p><p>Decidiste que no eramos ninguno la solucion del otro y te lo agradezco. Te quiero y siempre te querre. Seras por siempre una parte de mi mismo y veras en mis acciones cosas que aprendi de ti. Este camino se ha acabdo pero otro se abre ante nosotros y espero que podamos seguirlo  como amigos ayudandonos y apoyandonos. Has sido lo mejor y eso es lo que me llevo.</p><p>Gracias.</p></div>
+<div class="nota-autor"><span>nota del autor</span>Escribe carta despidiendose como si fuera a suicidarse, pero no lo hace y el siguiente capitulo es este.</div></div></section>
+<section class="grado" data-num="58" style="--g:58"><div class="grado-head"><span class="grado-num">58</span><span class="grado-label">grados</span></div><div class="grado-body"><p>Suena el despertador y ya estoy vencido, acabado, esclavo. Por eso enciendo el cd y pongo la canción que lleva toda la noche sonando en mi corazon , no puedo evitar recoradr a mi amigo aparacado en la carretera , inconsciente, ahogado mientras de su coche sonaba esta cancion de Van Morrison, The Bright side of the road. ¿fue casualidad o no?,  creo que puso a repetir la cancion para que le encontraran con esa musica de fondo, siempre pense que fue un acto de rebeldía, le vencieron pero el pudo dar un ultimo golpe al destino y se despidio del mundo dando un portazo y no subyugado y arrodillado.</p></div></section>
+<section class="grado" data-num="59" style="--g:59"><div class="grado-head"><span class="grado-num">59</span><span class="grado-label">grados</span></div><div class="grado-body"><p>“Termino esta historia como la he empezado, la vida sigue igual y el calor me esta matando. Tuve que dejar el trabajo. Ahora me dedico a la fabricacion de carpas acondicionadas, no tienen techo para poder ventilar el humo de la barbacoa. Con un boton eliges la temperatura que mas te guste y con otro boton creas sombras en ambos lados. Los rayos ultravioleta son eliminados de la luz para asi evitar posibles enfermedades endemicas de nuestro tiempo.</p>
+<p>Ya no fumo, estoy cansado. He decidido rendirme a los anuncios de la tele que pone el gobierno para cuidarnos.</p>
+<p>Estoy saliendo con una chica del trabajo, se llama Linda y por lo menos me aguanta, ya no busco mas de esta vida, estoy cansado. Con este calor ya no puedo seguir luchando. De Andres no se nada, ni de Marta, supongo que ya no estaran saliendo, dos años es mucho tiempo, je, sin querer me ha salido un pareado,.</p>
+<p>No importa nada, porque yo no soy nadie, pero a mi amigo le sigo visitando, para mi es un deber no dejarle olvidado, porque la vida es dura  y aunque sea solo a el ,quiero ayudar en algo a que este mundo cambie y que todos vivamos algo mas felices aunque sea a 60 Grados.</p></div></section>
+<section class="grado" data-num="60" style="--g:60"><div class="grado-head"><span class="grado-num">60</span><span class="grado-label">grados</span></div><div class="grado-body"><p>FIN.</p></div></section>
+  <div class="fin-bloque">
+    <div class="l">· · ·</div>
+    <div class="l">Has llegado a los <b>60 grados</b>.</div>
+    <div class="l">Sonando: <b>Deseo</b></div>
+  </div>
+</main>
+
+<script>
+const AUDIO_DATA = "";
+const audio = document.getElementById('audio');
+const music = document.getElementById('music');
+const mbtn = document.getElementById('mbtn');
+const mlabel = document.getElementById('mlabel');
+const mfile = document.getElementById('mfile');
+const root = document.documentElement;
+const tnum = document.getElementById('tnum');
+const merc = document.querySelector('.merc');
+const prog = document.getElementById('prog');
+
+let hasAudio = false;
+if(AUDIO_DATA && AUDIO_DATA.length > 20){
+  audio.src = AUDIO_DATA;
+  hasAudio = true;
+}else{
+  mlabel.textContent = 'Cargar Deseo';
+}
+
+// fondo que se calienta: interpola frio -> ascua -> verde enfermizo
+function lerp(a,b,t){return a+(b-a)*t}
+function mix(c1,c2,t){return [Math.round(lerp(c1[0],c2[0],t)),Math.round(lerp(c1[1],c2[1],t)),Math.round(lerp(c1[2],c2[2],t))]}
+const COOL=[24,26,29], EMBER=[46,30,20], GREEN=[40,46,30];
+function heatColor(h){
+  let c;
+  if(h<0.66){c=mix(COOL,EMBER,h/0.66);}
+  else{c=mix(EMBER,GREEN,(h-0.66)/0.34);}
+  const top=mix(c,[Math.min(c[0]+40,90),Math.round(c[1]+18),c[2]],0.6);
+  return `radial-gradient(ellipse at 50% 0%, rgb(${top[0]},${top[1]},${top[2]}) 0%, rgb(${c[0]},${c[1]},${c[2]}) 60%, rgb(${Math.max(c[0]-10,8)},${Math.max(c[1]-8,8)},${Math.max(c[2]-6,8)}) 100%)`;
+}
+function setHeat(h){
+  h=Math.max(0,Math.min(1,h));
+  root.style.setProperty('--heat',h.toFixed(3));
+  document.getElementById('heatbg').style.background=heatColor(h);
+}
+setHeat(0);
+
+// observar grados
+const secciones=[...document.querySelectorAll('.grado')];
+let current=1;
+const io=new IntersectionObserver((entries)=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      const n=+e.target.dataset.num;
+      current=n;
+      tnum.textContent=n;
+      setHeat(n/60);
+    }
+  });
+},{rootMargin:'-45% 0px -45% 0px',threshold:0});
+secciones.forEach(s=>io.observe(s));
+
+// barra de progreso
+addEventListener('scroll',()=>{
+  const h=document.documentElement;
+  const p=h.scrollTop/(h.scrollHeight-h.clientHeight||1);
+  prog.style.width=(p*100)+'%';
+},{passive:true});
+
+// audio: arrancar y fundir
+function fadeIn(){
+  audio.volume=0;
+  audio.play().then(()=>{
+    music.classList.add('playing');
+    let v=0;const id=setInterval(()=>{v+=0.04;audio.volume=Math.min(v,0.85);if(v>=0.85)clearInterval(id);},90);
+  }).catch(()=>{});
+}
+function toggle(){
+  if(!hasAudio){ mfile.click(); return; }
+  if(audio.paused){ fadeIn(); }
+  else{ audio.pause(); music.classList.remove('playing'); }
+}
+mbtn.addEventListener('click',toggle);
+mfile.addEventListener('change',e=>{
+  const f=e.target.files[0]; if(!f) return;
+  audio.src=URL.createObjectURL(f);
+  hasAudio=true; mlabel.textContent='Deseo';
+  fadeIn();
+});
+
+// comenzar
+document.getElementById('start').addEventListener('click',()=>{
+  document.getElementById('portada').classList.add('go');
+  if(hasAudio) fadeIn();
+});
+</script>
+<script src="/apps/mando.js"></script>
+</body>
+</html>

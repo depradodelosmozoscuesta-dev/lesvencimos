@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob: ; object-src 'none'; base-uri 'self'">
+<link rel="icon" href="/brand/favicon/favicon.svg" type="image/svg+xml">
+
+    <title>MandoCoche Pro</title>
+    <script>window.tailwind={};</script>
+<style>
+        body { background: #f1f5f9; padding: 20px; font-family: sans-serif; }
+        .box { background: white; padding: 1.5rem; border-radius: 1rem; box-shadow: 0 4px 6px -1px #0002; }
+        select { width: 100%; padding: 0.8rem; border: 2px solid #e2e8f0; border-radius: 0.8rem; margin-top: 0.5rem; font-weight: 600; }
+    </style>
+<link rel="stylesheet" href="tailwind.css">
+</head>
+<body>
+    <div class="max-w-xl mx-auto">
+        <h1 class="text-3xl font-black text-blue-600 mb-6 uppercase">MandoCoche Pro</h1>
+        <div class="box">
+            <label class="text-[10px] font-bold text-slate-400 uppercase">Marca</label>
+            <select id="s-m" onchange="updMod()"></select>
+            
+            <label class="text-[10px] font-bold text-slate-400 uppercase mt-4 block">Modelo</label>
+            <select id="s-o"></select>
+            
+            <button onclick="render()" class="w-full bg-slate-900 text-white font-bold p-4 rounded-xl mt-6 hover:bg-blue-600 transition-colors">VER MANUAL</button>
+        </div>
+        <div id="res" class="mt-6"></div>
+    </div>
+    <script>
+        const DB = {};
+
+        function updMod() {
+            const m = document.getElementById('s-m').value;
+            const o = document.getElementById('s-o');
+            o.innerHTML = '';
+            if(DB[m]) {
+                DB[m].m.forEach(x => {
+                    let opt = new Option(x, x);
+                    o.add(opt);
+                });
+            }
+        }
+
+        function render() {
+            const m = document.getElementById('s-m').value;
+            const o = document.getElementById('s-o').value;
+            const r = document.getElementById('res');
+            if(!DB[m]) return;
+            r.innerHTML = `
+                <div class="box border-2 border-blue-500 animate-in fade-in duration-500">
+                    <h2 class="text-xl font-black">${DB[m].n} ${o}</h2>
+                    <p class="text-blue-600 font-bold">PILA: ${DB[m].p}</p>
+                    <div class="mt-4 text-sm text-slate-600 leading-relaxed">${DB[m].i}</div>
+                    <a href="https://www.youtube.com/results?search_query=cambiar+pila+llave+${DB[m].n}+${o}" 
+                       target="_blank" class="block mt-4 text-center font-bold text-red-600 border-2 border-red-100 p-2 rounded-lg hover:bg-red-50">
+                       🎥 VER VÍDEO TUTORIAL
+                    </a>
+                </div>`;
+        }
+        function init() {
+            const sm = document.getElementById('s-m');
+            Object.keys(DB).forEach(k => {
+                let opt = new Option(DB[k].n, k);
+                sm.add(opt);
+            });
+            updMod();
+        }
+
+        DB.audi = {
+            n: "Audi",
+            p: "CR2032 / CR2025",
+            m: ['A1 (8X, GB)', 'A3 (8P, 8V, 8Y)', 'A4 (B7, B8, B9)', 'A5 (8T, F5)', 'A6 (C6, C7, C8)', 'A7 (4G, 4K)', 'A8 (4H, 4N)', 'Q2 (GA)', 'Q3 (8U, F3)', 'Q5 (8R, FY)', 'Q7 (4L, 4M)', 'Q8 (4M)', 'TT (8J, 8S)', 'e-tron GT'],
+            i: `<b>1. Smart Key (2017+):</b> Pulsa los botones laterales del cabezal y extrae el soporte.<br>
+                <b>2. Keyless (2009-16):</b> Saca el espadín, mételo en la muesca interna y haz palanca.<br>
+                <b>3. Plegable:</b> Abre la llave y haz palanca en la ranura de la carcasa.`
+        };
+        DB.bmw = {
+            n: "BMW",
+            p: "CR2032 / CR2450 / VL2020",
+            m: ['Serie 1 (E87, F20, F40)', 'Serie 2 (F22, F44, G42)', 'Serie 3 (E46, E90, F30, G20)', 'Serie 4 (F32, G22)', 'Serie 5 (E60, F10, G30)', 'Serie 7 (G11, G70)', 'X1 (F48)', 'X3 (G01)', 'X5 (F15, G05)', 'Z4 (G29)', 'i3', 'iX'],
+            i: `<b>1. G-Series (Nueva):</b> Pulsa el botón del lateral para sacar el espadín. Usa el propio espadín para hacer palanca en la muesca y retirar la tapa trasera.<br>
+                <b>2. F-Series:</b> Extrae el espadín y busca una pequeña ranura en el borde para separar la tapa.<br>
+                <b>3. E-Series (Diamante):</b> Pila recargable VL2020. No se cambia fácilmente, requiere abrir y soldar.`
+        };
+        DB.citroen = {
+            n: "Citroën",
+            p: "CR2032 / CR1620",
+            m: ['C1', 'C3 (Aircross, Picasso)', 'C4 (Cactus, SpaceTourer)', 'C5 (Aircross, X)', 'Berlingo', 'Jumpy', 'DS3', 'DS4', 'DS5', 'Ami'],
+            i: `<b>1. Mando Moderno (Rectangular):</b> Introduce un destornillador plano pequeño en la ranura lateral o inferior y gira suavemente para abrir la carcasa en dos.<br>
+                <b>2. Llave Plegable:</b> Despliega el espadín. En el hueco que deja la llave, verás una muesca. Haz palanca allí para soltar la tapa de la batería.<br>
+                <b>3. Modelos Antiguos:</b> Usa una moneda en la hendidura de la base para separar las tapas.`
+        };
+        DB.dacia = {
+            n: "Dacia",
+            p: "CR2032 / CR1620 / CR2016",
+            m: ['Sandero (I, II, III)', 'Stepway', 'Duster (I, II)', 'Logan (I, II, III)', 'Jogger', 'Lodgy', 'Spring (Eléctrico)', 'Dokker'],
+            i: `<b>1. Llave de Tarjeta (Keyless):</b> Extrae el espadín de emergencia del lateral. Introduce la punta del espadín en la muesca circular interna y empuja para liberar la tapa circular.<br>
+                <b>2. Mando de 2/3 Botones (Plegable):</b> Introduce un destornillador plano en la pequeña ranura del lateral y haz palanca con cuidado para separar las dos mitades.<br>
+                <b>3. Llave Fija:</b> Quita el tornillo pequeño de la parte trasera (si lo tiene) y separa la carcasa.`
+        };
+        DB.hyundai = {
+            n: "Hyundai",
+            p: "CR2032",
+            m: ['i10', 'i20', 'i30 (N)', 'Ioniq (5, 6)', 'Kona', 'Tucson (TL, NX4)', 'Santa Fe', 'Bayon', 'Staria', 'Nexo'],
+            i: `<b>1. Smart Key (Botón lateral):</b> Presiona el botón pequeño para liberar el espadín. Inserta la punta del espadín en la muesca rectangular del hueco y gira para abrir la carcasa.<br>
+                <b>2. Mando Plegable:</b> Abre el espadín. Introduce un destornillador plano en la ranura situada en el compartimento donde se aloja el espadín y haz palanca.<br>
+                <b>3. Modelos Ioniq 5/6:</b> Desliza la tapa trasera hacia arriba o abajo (según versión) para acceder al compartimento.`
+        };
+        DB.kia = {
+            n: "Kia",
+            p: "CR2032",
+            m: ['Picanto', 'Rio', 'Ceed', 'Proceed', 'Sportage (QL, NQ5)', 'Niro', 'Stonic', 'XCeed', 'Sorento', 'EV6', 'EV9', 'Stinger'],
+            i: `<b>1. Mando "Detonador" (Botones laterales):</b> Extrae el espadín pulsando el botón superior. Usa la punta del espadín para hacer palanca en la ranura interna y separar la carcasa.<br>
+                <b>2. Smart Key Estándar:</b> Saca el espadín, inserta la punta en la hendidura central del hueco y gira para abrir el mando en dos mitades.<br>
+                <b>3. Modelos EV (Nuevos):</b> Desliza la cubierta trasera hacia afuera o busca el botón de liberación oculto bajo la moldura estética.`
+        };
+        DB.peugeot = {
+            n: "Peugeot",
+            p: "CR2032 / CR1620",
+            m: ['108', '208 (I, II)', '308 (II, III)', '408', '508', '2008', '3008', '5008', 'Rifter', 'Partner', 'Expert', 'Traveller'],
+            i: `<b>1. Mando Moderno (Canto cromado):</b> Introduce un destornillador plano pequeño en la ranura lateral o inferior (según versión) y haz palanca suavemente.<br>
+                <b>2. Llave Plegable:</b> Despliega el espadín. Verás una pequeña hendidura en el hueco que deja la llave; introduce un objeto plano y separa la tapa trasera.<br>
+                <b>3. Modelos Keyless (2020-2026):</b> Usa el espadín manual para hacer palanca en la pequeña muesca situada en el interior del puerto de la llave.`
+        };
+        DB.renault = {
+            n: "Renault",
+            p: "CR2032 / CR2025",
+            m: ['Clio (IV, V)', 'Captur (I, II)', 'Mégane (III, IV, E-Tech)', 'Arkana', 'Austral', 'Rafale', 'Kadjar', 'Koleos', 'Zoe', 'Scenic', 'Twingo'],
+            i: `<b>1. Tarjeta Inteligente:</b> Extrae el espadín lateral. Desliza la tapa circular o cuadrada de la batería hacia un lado para liberarla (no hace falta palanca).<br>
+                <b>2. Llave Plegable (Clio/Captur):</b> Abre el espadín y haz palanca en la ranura interna del compartimento para separar las carcasas.<br>
+                <b>3. Mando Nuevo (E-Tech):</b> Desliza la carcasa trasera completa hacia arriba para descubrir el compartimento estanco de la pila.`
+        };
+        DB.toyota = {
+            n: "Toyota",
+            p: "CR2032 / CR1632",
+            m: ['Yaris (Cross)', 'Corolla', 'C-HR', 'RAV4', 'Prius', 'Hilux', 'Land Cruiser', 'Aygo X', 'Proace', 'BZ4X'],
+            i: `<b>1. Smart Key (Botón lateral):</b> Pulsa el botón "PUSH" para sacar el espadín. Introduce la punta del espadín en la muesca interna y gira para separar las tapas.<br>
+                <b>2. Mando de 2/3 Botones:</b> Busca la pequeña hendidura en la base del mando. Introduce un destornillador plano y haz palanca con cuidado.<br>
+                <b>3. Modelos Híbridos:</b> Ten cuidado al abrir; la placa electrónica suele estar suelta. Asegúrate de que la junta de goma quede bien sellada al cerrar.`
+        };
+        window.onload = init;
+    </script>
+<script src="/apps/mando.js"></script>
+</body>
+</html>

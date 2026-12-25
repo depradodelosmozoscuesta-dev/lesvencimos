@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob: ; object-src 'none'; base-uri 'self'">
+<link rel="icon" href="/brand/favicon/favicon.svg" type="image/svg+xml">
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CHARLA v0.1 — Entidad Conversacional Predictiva</title>
+  <script>window.tailwind={};</script>
+<script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            lab: {
+              bg: '#0b0f17',
+              card: '#131a27',
+              panel: '#0f1520',
+              border: '#1f2b3d',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Ajustes mínimos de scroll y suavidad */
+    body { background-color: #0b0f17; color: #e2e8f0; -webkit-tap-highlight-color: transparent; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0f17; }
+    ::-webkit-scrollbar-thumb { background: #1f2b3d; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #334155; }
+  </style>
+<style>
+@font-face{font-family:"Inter";font-style:normal;font-weight:400;font-display:swap;src:url(/apps/fuentes/inter-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:500;font-display:swap;src:url(/apps/fuentes/inter-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:600;font-display:swap;src:url(/apps/fuentes/inter-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Inter";font-style:normal;font-weight:700;font-display:swap;src:url(/apps/fuentes/inter-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url(/apps/fuentes/jetbrains-mono-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:500;font-display:swap;src:url(/apps/fuentes/jetbrains-mono-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:600;font-display:swap;src:url(/apps/fuentes/jetbrains-mono-latin-600-normal.woff2) format("woff2")}
+</style>
+<link rel="stylesheet" href="tailwind.css">
+</head>
+<body class="bg-[#0b0f17] text-slate-200 font-sans min-h-screen flex flex-col overflow-x-hidden">
+
+  <!-- Barra superior persistente con telemetría en vivo -->
+  <header class="sticky top-0 z-30 bg-[#0f1520]/95 backdrop-blur border-b border-[#1f2b3d] px-3 sm:px-5 py-2.5">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div id="status-dot" class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_10px_#38bdf8]"></div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-100 leading-none">
+            CHARLA <span class="text-sky-400 font-mono text-xs sm:text-sm">v0.1</span>
+          </h1>
+          <p class="text-[11px] text-slate-400 hidden sm:block">Entidad Conversacional Predictiva · 100 % Offline</p>
+        </div>
+      </div>
+
+      <!-- Mini-telemetría siempre visible (móvil + escritorio) -->
+      <div class="flex items-center gap-1.5 sm:gap-2.5 font-mono text-[11px] sm:text-xs">
+        <span id="hdr-mood" class="px-2 py-1 rounded-lg bg-[#131a27] border border-[#1f2b3d] text-sky-300 font-medium">Atento</span>
+        <span class="px-2 py-1 rounded-lg bg-[#131a27] border border-[#1f2b3d] text-slate-300">
+          Voc <strong id="hdr-vocab" class="text-emerald-400">0</strong>
+        </span>
+        <span class="px-2 py-1 rounded-lg bg-[#131a27] border border-[#1f2b3d] text-slate-300">
+          sx <strong id="hdr-sx" class="text-amber-300">0.0</strong>
+        </span>
+        <button id="btn-sound" type="button" title="Activar o desactivar pitidos suaves R2-D2"
+          class="p-1.5 sm:px-2.5 sm:py-1 rounded-lg bg-[#131a27] border border-[#1f2b3d] text-slate-400 hover:text-sky-300 hover:border-sky-500/40 transition-colors flex items-center gap-1">
+          <span id="sound-icon">🔇</span>
+          <span class="hidden md:inline font-sans text-xs">Sonido</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navegación móvil por pestañas -->
+    <nav class="lg:hidden mt-2.5 grid grid-cols-4 gap-1.5 bg-[#0b0f17] p-1 rounded-xl border border-[#1f2b3d]">
+      <button type="button" data-mob-tab="chat" class="mob-tab-btn py-2 px-1 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30">Chat</button>
+      <button type="button" data-mob-tab="mind" class="mob-tab-btn py-2 px-1 rounded-lg text-xs font-medium text-slate-400">Mente</button>
+      <button type="button" data-mob-tab="mem" class="mob-tab-btn py-2 px-1 rounded-lg text-xs font-medium text-slate-400">Recuerdos</button>
+      <button type="button" data-mob-tab="teach" class="mob-tab-btn py-2 px-1 rounded-lg text-xs font-medium text-slate-400">Enseñar</button>
+    </nav>
+  </header>
+
+  <!-- Contenedor principal responsive (2 columnas en escritorio, pestañas en móvil) -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-2.5 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 min-h-0">
+
+    <!-- COLUMNA IZQUIERDA: CHAT CONVERSACIONAL -->
+    <section id="sec-chat" class="lg:col-span-7 flex flex-col bg-[#131a27] border border-[#1f2b3d] rounded-2xl overflow-hidden h-[calc(100vh-142px)] lg:h-[calc(100vh-92px)]">
+      <!-- Historial de mensajes -->
+      <div id="chat-messages" class="flex-1 overflow-y-auto p-3 sm:p-4 space-y-3">
+        <!-- Mensaje de bienvenida inicial -->
+        <div class="bg-[#0f1520] border border-[#1f2b3d] rounded-xl p-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+          <div class="font-semibold text-sky-300 mb-1">Naciendo en blanco · Motor local activo</div>
+          Esta entidad aprende cada palabra en vivo sin conexión ni LLMs externos. Háblale, puntúa sus respuestas con <span class="font-mono text-emerald-400">+5/+1</span> o <span class="font-mono text-rose-400">-1/-3</span>, usa <span class="font-semibold text-amber-300">Corregir</span> o dale un texto en la pestaña <span class="font-semibold text-sky-300">Enseñar (.txt)</span>.
+        </div>
+      </div>
+
+      <!-- Barra de Tutor fija sobre el último turno -->
+      <div id="tutor-bar" class="hidden border-t border-[#1f2b3d] bg-[#0f1520] px-3 py-2 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-1.5">
+          <span class="text-[11px] font-mono text-slate-400 uppercase tracking-wider">Tutor (último turno)</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-reward="5" class="tutor-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/25 active:scale-95 transition">+5 Genial</button>
+            <button type="button" data-reward="1" class="tutor-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/30 hover:bg-sky-500/25 active:scale-95 transition">+1 Bien</button>
+            <button type="button" data-reward="-1" class="tutor-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 active:scale-95 transition">-1 Flojo</button>
+            <button type="button" data-reward="-3" class="tutor-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 active:scale-95 transition">-3 Mal</button>
+            <button id="btn-toggle-correct" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-violet-500/15 text-violet-300 border border-violet-500/30 hover:bg-violet-500/25 active:scale-95 transition">✏️ Corregir</button>
+          </div>
+        </div>
+        <!-- Cuadro inline de corrección -->
+        <div id="correct-box" class="hidden flex gap-2 pt-1">
+          <input id="correct-input" type="text" placeholder="Escribe qué debía haber respondido..."
+            class="flex-1 bg-[#0b0f17] border border-violet-500/40 rounded-xl px-3 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-violet-400" />
+          <button id="btn-send-correct" type="button"
+            class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-violet-600 hover:bg-violet-500 text-white active:scale-95 transition">
+            Enseñar
+          </button>
+        </div>
+      </div>
+
+      <!-- Entrada de mensaje del usuario -->
+      <form id="chat-form" class="border-t border-[#1f2b3d] bg-[#0f1520] p-2.5 sm:p-3 flex gap-2">
+        <input id="chat-input" type="text" autocomplete="off" placeholder="Escribe un mensaje en español..."
+          class="flex-1 bg-[#0b0f17] border border-[#1f2b3d] rounded-xl px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-400 transition-colors" />
+        <button type="submit"
+          class="px-4 sm:px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-sm active:scale-95 transition">
+          Enviar
+        </button>
+      </form>
+    </section>
+
+    <!-- COLUMNA DERECHA: PANEL DE MENTE, RECUERDOS Y ENSEÑAR -->
+    <aside id="sec-side" class="hidden lg:flex lg:col-span-5 flex-col bg-[#131a27] border border-[#1f2b3d] rounded-2xl overflow-hidden h-[calc(100vh-142px)] lg:h-[calc(100vh-92px)]">
+      <!-- Sub-pestañas para escritorio -->
+      <div class="hidden lg:grid grid-cols-3 gap-1.5 bg-[#0f1520] p-2 border-b border-[#1f2b3d]">
+        <button type="button" data-desk-tab="mind" class="desk-tab-btn py-2 rounded-xl text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30">Mente</button>
+        <button type="button" data-desk-tab="mem" class="desk-tab-btn py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200">Recuerdos</button>
+        <button type="button" data-desk-tab="teach" class="desk-tab-btn py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200">Enseñar (.txt)</button>
+      </div>
+
+      <!-- PANEL 1: MENTE Y HOMEOSTASIS -->
+      <div id="panel-mind" class="side-panel flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-4">
+        <!-- Homeostasis -->
+        <div class="bg-[#0f1520] border border-[#1f2b3d] rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Homeostasis</h2>
+            <span id="mind-mood-badge" class="font-mono text-xs px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-300 border border-sky-500/30">Atento</span>
+          </div>
+          <div id="homeo-bars" class="space-y-2"></div>
+        </div>
+
+        <!-- Telemetría del motor -->
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono">
+          <div class="bg-[#0f1520] border border-[#1f2b3d] rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400 uppercase font-sans">Sorpresa media</div>
+            <div class="text-base font-semibold text-amber-300 mt-0.5"><span id="stat-sx">0.00</span> <span class="text-[10px] text-slate-400">b/p</span></div>
+          </div>
+          <div class="bg-[#0f1520] border border-[#1f2b3d] rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400 uppercase font-sans">Vocabulario</div>
+            <div id="stat-vocab" class="text-base font-semibold text-emerald-400 mt-0.5">0</div>
+          </div>
+          <div class="bg-[#0f1520] border border-[#1f2b3d] rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400 uppercase font-sans">Pasos GRU</div>
+            <div id="stat-gru" class="text-base font-semibold text-sky-300 mt-0.5">0</div>
+          </div>
+          <div class="bg-[#0f1520] border border-[#1f2b3d] rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400 uppercase font-sans">Puntos tutor</div>
+            <div id="stat-points" class="text-base font-semibold text-slate-100 mt-0.5">0</div>
+          </div>
+          <div class="bg-[#0f1520] border border-[#1f2b3d] rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400 uppercase font-sans">Episodios</div>
+            <div id="stat-eps" class="text-base font-semibold text-violet-300 mt-0.5">0</div>
+          </div>
+          <div class="bg-[#0f1520] border border-[#1f2b3d] rounded-xl p-2.5">
+            <div class="text-[10px] text-slate-400 uppercase font-sans">Palabras vistas</div>
+            <div id="stat-totalw" class="text-base font-semibold text-slate-200 mt-0.5">0</div>
+          </div>
+        </div>
+
+        <!-- Temperatura -->
+        <div class="bg-[#0f1520] border border-[#1f2b3d] rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Temperatura</span>
+            <label class="inline-flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+              <input id="temp-auto" type="checkbox" checked class="accent-sky-400 w-4 h-4 rounded" />
+              <span>Auto (ánimo)</span>
+            </label>
+          </div>
+          <div class="flex items-center gap-3">
+            <input id="temp-slider" type="range" min="0.35" max="1.40" step="0.05" value="0.75" disabled
+              class="flex-1 accent-sky-400 disabled:opacity-40" />
+            <span id="temp-val" class="font-mono text-xs text-sky-300 w-10 text-right">auto</span>
+          </div>
+        </div>
+
+        <!-- Pesos / sesgos aprendidos por intención -->
+        <div class="bg-[#0f1520] border border-[#1f2b3d] rounded-xl p-3.5 space-y-2.5">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Sesgos aprendidos por intención</h2>
+          <div id="intent-bars" class="space-y-1.5 font-mono text-xs"></div>
+        </div>
+
+        <!-- Botón Meditar -->
+        <button id="btn-meditate" type="button"
+          class="w-full py-3 px-4 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 font-semibold text-sm flex items-center justify-center gap-2 active:scale-[0.99] transition">
+          <span>🧘</span>
+          <span>Meditar (consolidar recuerdos y descansar)</span>
+        </button>
+        <div id="meditate-info" class="hidden text-xs font-mono text-emerald-300/90 bg-emerald-950/30 border border-emerald-500/25 rounded-xl p-2.5"></div>
+      </div>
+
+      <!-- PANEL 2: RECUERDOS EPISÓDICOS -->
+      <div id="panel-mem" class="side-panel hidden flex-1 flex flex-col overflow-hidden p-3.5 sm:p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400">Memoria episódica</h2>
+          <div class="flex gap-1 bg-[#0b0f17] p-1 rounded-lg border border-[#1f2b3d]">
+            <button type="button" data-mem-filter="all" class="mem-filter-btn px-2 py-1 rounded text-[11px] font-semibold bg-sky-500/20 text-sky-300">Todos</button>
+            <button type="button" data-mem-filter="good" class="mem-filter-btn px-2 py-1 rounded text-[11px] font-medium text-slate-400">Aprobados</button>
+            <button type="button" data-mem-filter="corr" class="mem-filter-btn px-2 py-1 rounded text-[11px] font-medium text-slate-400">Corregidos</button>
+          </div>
+        </div>
+        <div id="mem-list" class="flex-1 overflow-y-auto space-y-2.5 pr-1"></div>
+      </div>
+
+      <!-- PANEL 3: ENSEÑAR (.TXT) Y PERSISTENCIA -->
+      <div id="panel-teach" class="side-panel hidden flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-4">
+        <!-- Ingesta de texto -->
+        <div class="bg-[#0f1520] border border-[#1f2b3d] rounded-xl p-3.5 space-y-3">
+          <div>
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Enseñar desde texto o diálogos (.txt)</h2>
+            <p class="text-[11px] text-slate-400 mt-1">
+              Admite prefijos <span class="font-mono text-slate-300">Tu:</span>/<span class="font-mono text-slate-300">IA:</span>, <span class="font-mono text-slate-300">U:</span>/<span class="font-mono text-slate-300">A:</span>, <span class="font-mono text-slate-300">P:</span>/<span class="font-mono text-slate-300">R:</span> o líneas alternas.
+            </p>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <label class="cursor-pointer px-3 py-2 rounded-xl bg-[#131a27] hover:bg-slate-800 border border-[#1f2b3d] text-xs font-medium text-sky-300 inline-flex items-center gap-1.5 transition">
+              <span>📄 Subir archivo .txt</span>
+              <input id="file-txt" type="file" accept=".txt,text/plain" class="hidden" />
+            </label>
+            <button id="btn-sample" type="button"
+              class="px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-xs font-medium text-amber-300 transition">
+              ✨ Cargar diálogo de ejemplo
+            </button>
+          </div>
+
+          <textarea id="teach-textarea" rows="6" placeholder="Pega aquí diálogos o textos en español...&#10;Tu: Hola, ¿qué tal?&#10;IA: Muy bien, aprendiendo contigo poco a poco."
+            class="w-full bg-[#0b0f17] border border-[#1f2b3d] rounded-xl p-2.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-400 font-mono"></textarea>
+
+          <button id="btn-ingest-text" type="button"
+            class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-semibold text-xs sm:text-sm active:scale-[0.99] transition">
+            Leer y aprender texto
+          </button>
+          <div id="ingest-status" class="hidden text-xs font-mono text-sky-300 bg-sky-950/30 border border-sky-500/25 rounded-xl p-2.5"></div>
+        </div>
+
+        <!-- Persistencia local y copia de seguridad -->
+        <div class="bg-[#0f1520] border border-[#1f2b3d] rounded-xl p-3.5 space-y-3">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300">Cerebro y persistencia (100 % local)</h2>
+          <p class="text-[11px] text-slate-400">
+            El estado se guarda automáticamente en <span class="font-mono">localStorage</span>. Puedes exportar o importar el cerebro completo en un archivo <span class="font-mono">.json</span>.
+          </p>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-export" type="button"
+              class="py-2.5 px-3 rounded-xl bg-[#131a27] hover:bg-slate-800 border border-[#1f2b3d] text-xs font-semibold text-emerald-300 transition">
+              ⬇️ Exportar (.json)
+            </button>
+            <label class="cursor-pointer py-2.5 px-3 rounded-xl bg-[#131a27] hover:bg-slate-800 border border-[#1f2b3d] text-xs font-semibold text-sky-300 text-center transition">
+              ⬆️ Importar (.json)
+              <input id="file-json" type="file" accept=".json,application/json" class="hidden" />
+            </label>
+          </div>
+          <button id="btn-reset" type="button"
+            class="w-full py-2.5 px-3 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-semibold text-rose-300 transition">
+            🗑️ Nacer de cero (borrar memoria)
+          </button>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Modal propio de confirmación (sin confirm() nativo) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#131a27] border border-[#1f2b3d] rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <h3 class="text-base font-bold text-slate-100">¿Borrar toda la memoria?</h3>
+      <p class="text-xs sm:text-sm text-slate-400 leading-relaxed">
+        La entidad olvidará su vocabulario, tablas de contexto, pesos de la Micro-GRU y recuerdos episódicos, y volverá a nacer en blanco.
+      </p>
+      <div class="flex justify-end gap-2">
+        <button id="modal-cancel" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0f1520] border border-[#1f2b3d] text-slate-300 hover:bg-slate-800">Cancelar</button>
+        <button id="modal-confirm" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white">Sí, nacer de cero</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notificación Toast discreta -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-200 px-4 py-2 rounded-xl bg-[#131a27] border border-sky-500/40 text-xs font-medium text-sky-200 shadow-xl"></div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    /* ========================================================================
+     *  CONSTANTES DEL MOTOR COGNITIVO (100 % OFFLINE EN JS PURO)
+     * ======================================================================== */
+    const STORAGE_KEY = 'charla_v01_brain_v1';
+    const GRU_H = 24;
+    const NEG_SAMPLES = 10;
+    const MAX_EPISODIOS = 512;
+    const MAX_TURN_TOKS = 64;
+    const NUM_SITS = 64;
+
+    const TOK = {
+      BOS: 0, EOS: 1, USER: 2, BOT: 3,
+      QMARK: 4, EMARK: 5, DOT: 6, COMMA: 7,
+      SPECIAL_END: 8
+    };
+
+    const INT = {
+      RESPONDER: 0, PREGUNTAR: 1, RECORDAR: 2,
+      OPINAR: 3, SEGUIR: 4, CALLAR: 5, COUNT: 6
+    };
+
+    const INTENT_NAMES = ['RESPONDER', 'PREGUNTAR', 'RECORDAR', 'OPINAR', 'SEGUIR', 'CALLAR'];
+    const INTENT_COLORS = [
+      'bg-sky-500/15 text-sky-300 border-sky-500/30',
+      'bg-amber-500/15 text-amber-300 border-amber-500/30',
+      'bg-violet-500/15 text-violet-300 border-violet-500/30',
+      'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+      'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+      'bg-slate-500/15 text-slate-300 border-slate-500/30'
+    ];
+
+    const STOPWORDS_ES = new Set([
+      'el','la','los','las','un','una','unos','unas','de','del','al','a','en','y','o',
+      'que','es','son','con','por','para','se','su','sus','mi','mis','tu','tus','me',
+      'te','lo','le','les','nos','no','si','sí','ya','muy','mas','más','pero','como',
+      'cómo','eso','esta','está','este','esto','aqui','aquí','hay','ser','yo','tú',
+      'ella','ellos','todo','nada','algo','bien','mal','que','qué','cuando','cuándo'
+    ]);
+
+    const clamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
+    const sigmoid = (x) => (x > 15 ? 1 : x < -15 ? 0 : 1 / (1 + Math.exp(-x)));
+    const tanh = (x) => (x > 10 ? 1 : x < -10 ? -1 : Math.tanh(x));
+
+    /* PRNG determinista (Mulberry32) */
+    function makeRng(seed = 0x517CC1B7) {
+      let a = seed >>> 0;
+      return {
+        get state() { return a; },
+        set state(v) { a = v >>> 0; },
+        next() {
+          a = (a + 0x6D2B79F5) >>> 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        },
+        sym() { return this.next() * 2 - 1; }
+      };
+    }
+
+    /* ========================================================================
+     *  SONIDO SUTIL OPCIONAL (WEB AUDIO API — ESTILO R2-D2)
+     * ======================================================================== */
+    const SoundFX = (() => {
+      let enabled = false;
+      let ctx = null;
+
+      function ensureCtx() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) ctx = new AC();
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+        return ctx;
+      }
+
+      function chirp(freqs, dur = 0.075, vol = 0.045) {
+        if (!enabled) return;
+        try {
+          const ac = ensureCtx();
+          if (!ac) return;
+          const now = ac.currentTime;
+          freqs.forEach((f, idx) => {
+            const osc = ac.createOscillator();
+            const gain = ac.createGain();
+            osc.type = 'sine';
+            const t0 = now + idx * (dur * 0.85);
+            osc.frequency.setValueAtTime(f, t0);
+            osc.frequency.exponentialRampToValueAtTime(f * 1.08, t0 + dur);
+            gain.gain.setValueAtTime(0.0001, t0);
+            gain.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+            osc.connect(gain);
+            gain.connect(ac.destination);
+            osc.start(t0);
+            osc.stop(t0 + dur + 0.01);
+          });
+        } catch (_) {}
+      }
+
+      return {
+        toggle() { enabled = !enabled; if (enabled) chirp([520, 740], 0.06, 0.04); return enabled; },
+        isEnabled() { return enabled; },
+        playIntent(intent) {
+          if (intent === INT.PREGUNTAR) chirp([440, 620, 820], 0.07);
+          else if (intent === INT.RECORDAR) chirp([660, 520, 700], 0.07);
+          else if (intent === INT.CALLAR) chirp([320, 260], 0.08, 0.03);
+          else chirp([480, 600], 0.065);
+        },
+        playReward(delta) {
+          if (delta >= 3) chirp([523, 659, 880], 0.07);
+          else if (delta > 0) chirp([523, 659], 0.06);
+          else if (delta <= -2) chirp([340, 240, 180], 0.08);
+          else chirp([320, 260], 0.07);
+        }
+      };
+    })();
+
+    /* ========================================================================
+     *  TABLA DE CONTEXTOS (SOPORTA REFUERZO POSITIVO E INHIBICIÓN NEGATIVA)
+     * ======================================================================== */
+    class CtxTable {
+      constructor() {
+        this.map = new Map(); // key -> { counts: Map<wid, cnt>, total: number }
+      }
+      update(key, wid, delta) {
+        if (!delta) return;
+        let bk = this.map.get(key);
+        if (!bk) {
+          if (delta < 0) return;
+          bk = { counts: new Map(), total: 0 };
+          this.map.set(key, bk);
+        }
+        const prev = bk.counts.get(wid) || 0;
+        const next = prev + delta;
+        if (next <= 0) {
+          if (prev > 0) {
+            bk.counts.delete(wid);
+            bk.total = Math.max(0, bk.total - prev);
+          }
+          if (bk.total === 0) this.map.delete(key);
+        } else {
+          bk.counts.set(wid, Math.min(60000, next));
+          bk.total += (Math.min(60000, next) - prev);
+        }
+      }
+      prob(key, wid) {
+        const bk = this.map.get(key);
+        if (!bk || bk.total <= 0) return 0;
+        const c = bk.counts.get(wid) || 0;
+        return c > 0 ? c / (bk.total + 1) : 0;
+      }
+      getBucket(key) {
+        return this.map.get(key) || null;
+      }
+      toJSON() {
+        const out = [];
+        for (const [k, bk] of this.map.entries()) {
+          if (bk.total > 0) out.push([k, Array.from(bk.counts.entries()), bk.total]);
+        }
+        return out;
+      }
+      fromJSON(arr) {
+        this.map.clear();
+        if (!Array.isArray(arr)) return;
+        for (const item of arr) {
+          this.map.set(item[0], { counts: new Map(item[1]), total: item[2] });
+        }
+      }
+    }
+
+    /* ========================================================================
+     *  MICRO-GRU NEURONAL DE PALABRAS (H=24, Float32Array, SGD ONLINE)
+     * ======================================================================== */
+    class WordGRU {
+      constructor(rng) {
+        this.H = GRU_H;
+        this.emb = [];     // Array<Float32Array(H)>
+        this.bout = [];    // Array<number>
+        this.Wz = new Float32Array(GRU_H * GRU_H);
+        this.Uz = new Float32Array(GRU_H * GRU_H);
+        this.bz = new Float32Array(GRU_H);
+        this.Wr = new Float32Array(GRU_H * GRU_H);
+        this.Ur = new Float32Array(GRU_H * GRU_H);
+        this.br = new Float32Array(GRU_H);
+        this.Wh = new Float32Array(GRU_H * GRU_H);
+        this.Uh = new Float32Array(GRU_H * GRU_H);
+        this.bh = new Float32Array(GRU_H);
+        this.h = new Float32Array(GRU_H);
+        this.steps = 0;
+
+        const sc = 1 / Math.sqrt(GRU_H);
+        for (let i = 0; i < GRU_H; i++) {
+          this.bz[i] = 0.5;
+          for (let j = 0; j < GRU_H; j++) {
+            const idx = i * GRU_H + j;
+            this.Wz[idx] = rng.sym() * sc * 0.35;
+            this.Uz[idx] = rng.sym() * sc * 0.35;
+            this.Wr[idx] = rng.sym() * sc * 0.35;
+            this.Ur[idx] = rng.sym() * sc * 0.35;
+            this.Wh[idx] = rng.sym() * sc * 0.35;
+            this.Uh[idx] = rng.sym() * sc * 0.35;
+          }
+        }
+      }
+
+      ensureWord(wid, rng) {
+        const sc = 1 / Math.sqrt(GRU_H);
+        while (this.emb.length <= wid) {
+          const v = new Float32Array(GRU_H);
+          for (let j = 0; j < GRU_H; j++) v[j] = rng.sym() * sc * 0.25;
+          this.emb.push(v);
+          this.bout.push(0);
+        }
+      }
+
+      resetState() { this.h.fill(0); }
+
+      cloneState() { return new Float32Array(this.h); }
+
+      forwardStep(xId, hState = this.h, saveCache = false) {
+        const H = this.H;
+        const x = this.emb[xId] || this.emb[0];
+        const hp = new Float32Array(hState);
+        const z = new Float32Array(H);
+        const r = new Float32Array(H);
+        const rh = new Float32Array(H);
+        const c = new Float32Array(H);
+
+        for (let i = 0; i < H; i++) {
+          let az = this.bz[i], ar = this.br[i];
+          const row = i * H;
+          for (let j = 0; j < H; j++) {
+            az += this.Wz[row + j] * x[j] + this.Uz[row + j] * hp[j];
+            ar += this.Wr[row + j] * x[j] + this.Ur[row + j] * hp[j];
+          }
+          z[i] = sigmoid(az);
+          r[i] = sigmoid(ar);
+          rh[i] = r[i] * hp[i];
+        }
+        for (let i = 0; i < H; i++) {
+          let ac = this.bh[i];
+          const row = i * H;
+          for (let j = 0; j < H; j++) {
+            ac += this.Wh[row + j] * x[j] + this.Uh[row + j] * rh[j];
+          }
+          c[i] = tanh(ac);
+          hState[i] = (1 - z[i]) * hp[i] + z[i] * c[i];
+        }
+        return saveCache ? { hp, z, r, rh, c, xId } : null;
+      }
+
+      logit(wid, hState = this.h) {
+        if (wid >= this.emb.length) return 0;
+        const e = this.emb[wid];
+        let s = this.bout[wid] || 0;
+        for (let j = 0; j < this.H; j++) s += hState[j] * e[j];
+        return clamp(s, -12, 12);
+      }
+
+      trainStep(ca, target, vocabN, lr, signWeight, rng) {
+        if (target >= this.emb.length || vocabN <= TOK.SPECIAL_END) return;
+        const H = this.H;
+        const dh = new Float32Array(H);
+
+        // Positivo (o inhibición si signWeight < 0)
+        {
+          const p = sigmoid(this.logit(target));
+          const g = clamp(signWeight > 0 ? (p - 1) * signWeight : p * (-signWeight), -2, 2);
+          const et = this.emb[target];
+          for (let j = 0; j < H; j++) {
+            dh[j] += g * et[j];
+            et[j] = clamp(et[j] - lr * g * this.h[j], -3, 3);
+          }
+          this.bout[target] = clamp((this.bout[target] || 0) - lr * g * 0.5, -4, 4);
+        }
+
+        // Muestreo negativo (10 palabras)
+        if (signWeight > 0) {
+          for (let s = 0; s < NEG_SAMPLES; s++) {
+            const neg = Math.floor(rng.next() * vocabN);
+            if (neg === target || neg >= this.emb.length) continue;
+            const p = sigmoid(this.logit(neg));
+            const g = p * signWeight * 0.45;
+            const en = this.emb[neg];
+            for (let j = 0; j < H; j++) {
+              dh[j] += g * en[j];
+              en[j] = clamp(en[j] - lr * g * this.h[j], -3, 3);
+            }
+            this.bout[neg] = clamp((this.bout[neg] || 0) - lr * g * 0.4, -4, 4);
+          }
+        }
+
+        // BPTT 1 paso en la celda GRU
+        const dz = new Float32Array(H);
+        const dc = new Float32Array(H);
+        const drh = new Float32Array(H);
+        const dr = new Float32Array(H);
+        for (let i = 0; i < H; i++) {
+          const dhi = clamp(dh[i], -2, 2);
+          dz[i] = dhi * (ca.c[i] - ca.hp[i]) * ca.z[i] * (1 - ca.z[i]);
+          dc[i] = dhi * ca.z[i] * (1 - ca.c[i] * ca.c[i]);
+        }
+        for (let i = 0; i < H; i++) {
+          const row = i * H;
+          for (let j = 0; j < H; j++) drh[j] += dc[i] * this.Uh[row + j];
+        }
+        for (let i = 0; i < H; i++) {
+          dr[i] = drh[i] * ca.hp[i] * ca.r[i] * (1 - ca.r[i]);
+        }
+
+        const x = this.emb[ca.xId] || this.emb[0];
+        const dx = new Float32Array(H);
+        for (let i = 0; i < H; i++) {
+          this.bz[i] -= lr * dz[i];
+          this.br[i] -= lr * dr[i];
+          this.bh[i] -= lr * dc[i];
+          const row = i * H;
+          for (let j = 0; j < H; j++) {
+            const idx = row + j;
+            dx[j] += dz[i] * this.Wz[idx] + dr[i] * this.Wr[idx] + dc[i] * this.Wh[idx];
+            this.Wz[idx] -= lr * dz[i] * x[j];
+            this.Uz[idx] -= lr * dz[i] * ca.hp[j];
+            this.Wr[idx] -= lr * dr[i] * x[j];
+            this.Ur[idx] -= lr * dr[i] * ca.hp[j];
+            this.Wh[idx] -= lr * dc[i] * x[j];
+            this.Uh[idx] -= lr * dc[i] * ca.rh[j];
+          }
+        }
+        for (let j = 0; j < H; j++) {
+          x[j] = clamp(x[j] - lr * clamp(dx[j], -2, 2), -3, 3);
+        }
+        this.steps++;
+      }
+
+      toJSON() {
+        return {
+          emb: this.emb.map(v => Array.from(v, n => +n.toFixed(4))),
+          bout: this.bout.map(n => +n.toFixed(4)),
+          Wz: Array.from(this.Wz, n => +n.toFixed(4)),
+          Uz: Array.from(this.Uz, n => +n.toFixed(4)),
+          bz: Array.from(this.bz, n => +n.toFixed(4)),
+          Wr: Array.from(this.Wr, n => +n.toFixed(4)),
+          Ur: Array.from(this.Ur, n => +n.toFixed(4)),
+          br: Array.from(this.br, n => +n.toFixed(4)),
+          Wh: Array.from(this.Wh, n => +n.toFixed(4)),
+          Uh: Array.from(this.Uh, n => +n.toFixed(4)),
+          bh: Array.from(this.bh, n => +n.toFixed(4)),
+          h: Array.from(this.h, n => +n.toFixed(4)),
+          steps: this.steps
+        };
+      }
+
+      fromJSON(d) {
+        if (!d) return;
+        this.emb = (d.emb || []).map(a => new Float32Array(a));
+        this.bout = Array.isArray(d.bout) ? d.bout.slice() : [];
+        if (d.Wz) this.Wz = new Float32Array(d.Wz);
+        if (d.Uz) this.Uz = new Float32Array(d.Uz);
+        if (d.bz) this.bz = new Float32Array(d.bz);
+        if (d.Wr) this.Wr = new Float32Array(d.Wr);
+        if (d.Ur) this.Ur = new Float32Array(d.Ur);
+        if (d.br) this.br = new Float32Array(d.br);
+        if (d.Wh) this.Wh = new Float32Array(d.Wh);
+        if (d.Uh) this.Uh = new Float32Array(d.Uh);
+        if (d.bh) this.bh = new Float32Array(d.bh);
+        if (d.h) this.h = new Float32Array(d.h);
+        this.steps = d.steps || 0;
+      }
+    }
+
+    /* ========================================================================
+     *  MOTOR PRINCIPAL CHARLA v0.1
+     * ======================================================================== */
+    class CharlaEngine {
+      constructor() {
+        this.reset();
+      }
+
+      reset() {
+        this.rng = makeRng(0x517CC1B7);
+        this.words = ['<BOS>', '<EOS>', '<USR>', '<BOT>', '?', '!', '.', ','];
+        this.wordToId = new Map();
+        this.words.forEach((w, i) => this.wordToId.set(w, i));
+        this.wCount = new Array(this.words.length).fill(0);
+        this.totalWords = 0;
+
+        this.tBi = new CtxTable();
+        this.tTri = new CtxTable();
+        this.tQuad = new CtxTable();
+        this.tSkip = new CtxTable();
+        this.tResp = new CtxTable();
+        this.tInt = new CtxTable();
+
+        this.gru = new WordGRU(this.rng);
+        this.gru.ensureWord(this.words.length - 1, this.rng);
+
+        // Homeostasis
+        this.energia = 0.90;
+        this.curiosidad = 0.55;
+        this.confianza = 0.45;
+        this.aburrimiento = 0.15;
+        this.saturacion = 0.05;
+        this.sxEma = 0.0;
+
+        // Política aprendida
+        this.qSit = Array.from({ length: NUM_SITS }, () => new Array(INT.COUNT).fill(0));
+        this.intentBias = new Array(INT.COUNT).fill(0);
+        this.turnos = 0;
+        this.meditaciones = 0;
+        this.puntosTutor = 0;
+
+        // Memoria episódica
+        this.eps = [];
+        this.lastEpIdx = -1;
+        this.tempOverride = 0; // 0 = auto
+      }
+
+      findOrAddWord(w, add = true) {
+        if (!w) return -1;
+        const existing = this.wordToId.get(w);
+        if (existing !== undefined) return existing;
+        if (!add || this.words.length >= 16384) return -1;
+        const id = this.words.length;
+        this.words.push(w);
+        this.wordToId.set(w, id);
+        this.wCount.push(0);
+        this.gru.ensureWord(id, this.rng);
+        return id;
+      }
+
+      tokenize(text, addVocab = true) {
+        const clean = text.toLowerCase().replace(/[¿¡]/g, ' ');
+        const matches = clean.match(/[a-záéíóúüñ0-9_-]+|[?!.,]/g) || [];
+        const out = [];
+        for (const tk of matches) {
+          if (out.length >= MAX_TURN_TOKS) break;
+          if (tk === '?') out.push(TOK.QMARK);
+          else if (tk === '!') out.push(TOK.EMARK);
+          else if (tk === '.') out.push(TOK.DOT);
+          else if (tk === ',') out.push(TOK.COMMA);
+          else {
+            const id = this.findOrAddWord(tk, addVocab);
+            if (id >= 0) out.push(id);
+          }
+        }
+        return out;
+      }
+
+      formatTokens(toks) {
+        let out = '';
+        let capNext = true;
+        for (const id of toks) {
+          if (id <= TOK.BOT) continue;
+          if (id === TOK.DOT || id === TOK.COMMA || id === TOK.QMARK || id === TOK.EMARK) {
+            const ch = id === TOK.DOT ? '.' : id === TOK.COMMA ? ',' : id === TOK.QMARK ? '?' : '!';
+            out += ch;
+            if (id !== TOK.COMMA) capNext = true;
+            continue;
+          }
+          const w = this.words[id];
+          if (!w) continue;
+          if (out.length > 0) out += ' ';
+          out += capNext ? (w.charAt(0).toUpperCase() + w.slice(1)) : w;
+          capNext = false;
+        }
+        return out;
+      }
+
+      wordInfoBits(wid) {
+        if (wid >= this.words.length || this.totalWords === 0) return 12.0;
+        const p = (this.wCount[wid] + 1) / (this.totalWords + this.words.length + 1);
+        return -Math.log2(clamp(p, 1e-6, 1));
+      }
+
+      predWordProb(w3, w2, w1, kw, intent, target) {
+        const p0 = this.totalWords > 0 && target < this.words.length
+          ? (this.wCount[target] + 0.5) / (this.totalWords + this.words.length * 0.5 + 1)
+          : 1 / (this.words.length + 8);
+        const p1 = this.tBi.prob(`${w1}`, target);
+        const p2 = this.tTri.prob(`${w2},${w1}`, target);
+        const p3 = this.tQuad.prob(`${w3},${w2},${w1}`, target);
+        const ps = this.tSkip.prob(`${w2}`, target);
+        const pr = kw >= TOK.SPECIAL_END ? this.tResp.prob(`${kw}`, target) : 0;
+        const pi = intent < INT.COUNT ? this.tInt.prob(`${intent},${w1}`, target) : 0;
+
+        const pCtx = 0.06 * p0 + 0.20 * p1 + 0.28 * p2 + 0.24 * p3 + 0.08 * ps + 0.08 * pr + 0.06 * pi;
+        const pGru = sigmoid(this.gru.logit(target)) * 0.15;
+        return clamp(0.85 * pCtx + 0.15 * pGru, 1e-5, 0.9999);
+      }
+
+      learnSequence(toks, intent, promptKws, weight, gruLr) {
+        if (!toks.length) return;
+        let w3 = TOK.BOS, w2 = TOK.BOS, w1 = TOK.BOS;
+        for (let i = 0; i < toks.length; i++) {
+          const cur = toks[i];
+          const ca = this.gru.forwardStep(w1, this.gru.h, gruLr > 0);
+          if (weight > 0 && cur < this.words.length) {
+            this.wCount[cur] += weight;
+            this.totalWords += weight;
+          }
+          this.tBi.update(`${w1}`, cur, weight);
+          this.tTri.update(`${w2},${w1}`, cur, weight);
+          this.tQuad.update(`${w3},${w2},${w1}`, cur, weight);
+          this.tSkip.update(`${w2}`, cur, weight);
+          if (intent < INT.COUNT) this.tInt.update(`${intent},${w1}`, cur, weight);
+          if (promptKws && promptKws.length && cur >= TOK.SPECIAL_END) {
+            for (const kw of promptKws) this.tResp.update(`${kw}`, cur, weight);
+          }
+          if (gruLr > 0 && ca) {
+            this.gru.trainStep(ca, cur, this.words.length, gruLr, clamp(weight, -2, 2), this.rng);
+          }
+          w3 = w2; w2 = w1; w1 = cur;
+        }
+        this.tBi.update(`${w1}`, TOK.EOS, weight);
+        this.tTri.update(`${w2},${w1}`, TOK.EOS, weight);
+      }
+
+      extractKeywords(toks, limit = 8) {
+        const kws = [];
+        for (const w of toks) {
+          if (kws.length >= limit) break;
+          if (w >= TOK.SPECIAL_END && !STOPWORDS_ES.has(this.words[w])) kws.push(w);
+        }
+        if (!kws.length && toks.length) kws.push(toks[toks.length - 1]);
+        return kws;
+      }
+
+      retrieveBestEpisode(uToks) {
+        if (!this.eps.length || !uToks.length) return { idx: -1, score: 0 };
+        const uInfo = uToks.map(w => (w < TOK.SPECIAL_END || STOPWORDS_ES.has(this.words[w])) ? 0.35 : this.wordInfoBits(w));
+        const totalBits = Math.max(0.001, uInfo.reduce((a, b) => a + b, 0));
+
+        let best = -1, bestSc = 0;
+        for (let e = 0; e < this.eps.length; e++) {
+          const ep = this.eps[e];
+          if (!ep.uToks.length || ep.reward < -2.5) continue;
+          let saved = 0;
+          for (let i = 0; i < uToks.length; i++) {
+            const w = uToks[i];
+            let hit = 0;
+            for (let j = 0; j < ep.uToks.length; j++) {
+              if (ep.uToks[j] === w) {
+                hit = 1;
+                if (i + 1 < uToks.length && j + 1 < ep.uToks.length && uToks[i + 1] === ep.uToks[j + 1]) {
+                  saved += uInfo[i] * 0.65;
+                }
+                break;
+              }
+            }
+            if (!hit && ep.bToks.includes(w)) hit = 2;
+            if (hit === 1) saved += uInfo[i];
+            else if (hit === 2) saved += uInfo[i] * 0.60;
+          }
+          const rBonus = 1 + clamp(ep.reward * 0.06, -0.35, 0.45);
+          const sc = (saved / totalBits) * rBonus;
+          if (sc > bestSc) { bestSc = sc; best = e; }
+        }
+        return bestSc >= 0.24 ? { idx: best, score: bestSc } : { idx: -1, score: bestSc };
+      }
+
+      getMood() {
+        if (this.saturacion > 0.72) return 'Saturado';
+        if (this.aburrimiento > 0.68) return 'Aburrido';
+        if (this.curiosidad > 0.65) return 'Curioso';
+        if (this.confianza < 0.32) return 'Dudoso';
+        if (this.confianza > 0.72) return 'Seguro';
+        if (this.energia < 0.30) return 'Cansado';
+        return 'Atento';
+      }
+
+      encodeSituation(sx, hasMem, isQ) {
+        const ratio = this.sxEma > 0.5 ? sx / this.sxEma : 1.0;
+        const sLvl = ratio < 0.80 ? 0 : ratio < 1.15 ? 1 : ratio < 1.50 ? 2 : 3;
+        return (sLvl << 4) | ((hasMem ? 1 : 0) << 3) | ((isQ ? 1 : 0) << 2) |
+               ((this.energia < 0.35 ? 1 : 0) << 1) | (this.aburrimiento > 0.60 ? 1 : 0);
+      }
+
+      decideIntent(sit, hasMem, memSc, isQ, maxWordSx, hasFocus) {
+        const sc = new Array(INT.COUNT);
+        for (let i = 0; i < INT.COUNT; i++) sc[i] = this.qSit[sit][i] + this.intentBias[i] * 0.4;
+
+        sc[INT.RESPONDER] += 0.45 + (isQ ? 0.55 : 0) + this.confianza * 0.35;
+        sc[INT.PREGUNTAR] += (hasFocus && maxWordSx > 7.5 ? 0.65 : -0.15) + this.curiosidad * 0.55 + (this.words.length < 120 ? 0.25 : 0);
+        sc[INT.RECORDAR]  += hasMem ? (0.35 + memSc * 1.10) : -5.0;
+        sc[INT.OPINAR]    += this.aburrimiento * 0.55 + this.confianza * 0.25 - (isQ ? 0.20 : 0);
+        sc[INT.SEGUIR]    += 0.25 + (1 - this.aburrimiento) * 0.25;
+        sc[INT.CALLAR]    += -0.75 + this.saturacion * 1.25 + (1 - this.energia) * 0.65 - (isQ ? 0.60 : 0);
+
+        const noise = 0.14 + 0.22 * this.aburrimiento + 0.10 * this.curiosidad;
+        let best = INT.RESPONDER, bestV = -1e9;
+        for (let i = 0; i < INT.COUNT; i++) {
+          if (i === INT.RECORDAR && !hasMem) continue;
+          const v = sc[i] + this.rng.sym() * noise;
+          if (v > bestV) { bestV = v; best = i; }
+        }
+        return best;
+      }
+
+      generateReply(intent, uToks, focusWid, memIdx) {
+        if (intent === INT.CALLAR) return [];
+        const kws = this.extractKeywords(uToks, 8);
+        const out = [];
+
+        // Infancia extrema (en blanco): honesta, no finge saber hablar
+        if (this.totalWords < 40) {
+          if (intent === INT.PREGUNTAR && focusWid >= TOK.SPECIAL_END) {
+            return [focusWid, TOK.QMARK];
+          }
+          if (intent === INT.RECORDAR && memIdx >= 0) {
+            const ep = this.eps[memIdx];
+            const src = (ep.bToks.length && ep.reward >= 0) ? ep.bToks : ep.uToks;
+            return src.slice(0, 12);
+          }
+          for (let i = 0; i < Math.min(3, kws.length); i++) out.push(kws[i]);
+          if (intent === INT.PREGUNTAR) out.push(TOK.QMARK);
+          return out;
+        }
+
+        // Temperatura
+        let temp = this.tempOverride;
+        if (temp <= 0) {
+          temp = 0.72 + 0.28 * this.curiosidad + 0.18 * this.aburrimiento - 0.18 * this.confianza;
+          if (intent === INT.SEGUIR) temp -= 0.12;
+          if (intent === INT.OPINAR) temp += 0.22;
+          if (intent === INT.RECORDAR) temp -= 0.10;
+          temp = clamp(temp, 0.35, 1.35);
+        }
+
+        // Copia del estado GRU para muestreo sin contaminar
+        const hTmp = this.gru.cloneState();
+        if (intent === INT.RECORDAR && memIdx >= 0) {
+          const ep = this.eps[memIdx];
+          for (const tk of ep.uToks) this.gru.forwardStep(tk, hTmp, false);
+          this.gru.forwardStep(TOK.BOT, hTmp, false);
+          for (const tk of ep.bToks) this.gru.forwardStep(tk, hTmp, false);
+        }
+        this.gru.forwardStep(TOK.USER, hTmp, false);
+        for (const tk of uToks) this.gru.forwardStep(tk, hTmp, false);
+        this.gru.forwardStep(TOK.BOT, hTmp, false);
+
+        let w3 = TOK.BOS, w2 = TOK.BOS, w1 = TOK.BOS;
+
+        if (intent === INT.PREGUNTAR && focusWid >= TOK.SPECIAL_END) {
+          out.push(focusWid);
+          w1 = focusWid;
+          this.gru.forwardStep(w1, hTmp, false);
+        } else if (intent === INT.RECORDAR && memIdx >= 0) {
+          const ep = this.eps[memIdx];
+          if (ep.bToks.length && ep.reward >= 0.5) {
+            const seedN = Math.min(3, ep.bToks.length);
+            for (let i = 0; i < seedN; i++) {
+              const tk = ep.bToks[i];
+              out.push(tk);
+              w3 = w2; w2 = w1; w1 = tk;
+              this.gru.forwardStep(tk, hTmp, false);
+            }
+          }
+        }
+
+        const targetMax = intent === INT.PREGUNTAR ? 12 : 22;
+        const addBucket = (tbl, key, map, w) => {
+          const bk = tbl.getBucket(key);
+          if (!bk || bk.total <= 0) return;
+          const inv = w / (bk.total + 1);
+          for (const [wid, cnt] of bk.counts.entries()) {
+            if (wid === TOK.BOS || wid === TOK.USER || wid === TOK.BOT) continue;
+            map.set(wid, (map.get(wid) || 0) + cnt * inv);
+          }
+        };
+
+        for (let step = out.length; step < targetMax; step++) {
+          const candMap = new Map();
+          const mScale = step === 0 ? 0.45 : 1.0;
+
+          addBucket(this.tQuad, `${w3},${w2},${w1}`, candMap, 0.34 * mScale);
+          addBucket(this.tTri,  `${w2},${w1}`,       candMap, 0.30 * mScale);
+          addBucket(this.tBi,   `${w1}`,             candMap, 0.22 * mScale);
+          addBucket(this.tSkip, `${w2}`,             candMap, 0.08 * mScale);
+          addBucket(this.tInt,  `${intent},${w1}`,   candMap, 0.16 * mScale);
+
+          const kwW = step === 0 ? 0.55 : 0.20;
+          for (const kw of kws) addBucket(this.tResp, `${kw}`, candMap, kwW / kws.length);
+
+          if (memIdx >= 0 && (intent === INT.RECORDAR || intent === INT.RESPONDER || intent === INT.SEGUIR)) {
+            const ep = this.eps[memIdx];
+            if (step === 0 && ep.bToks.length && ep.reward >= 0) {
+              const tk0 = ep.bToks[0];
+              candMap.set(tk0, (candMap.get(tk0) || 0) + (intent === INT.RECORDAR ? 0.85 : 0.55));
+            }
+            for (let j = 0; j < ep.bToks.length; j++) {
+              const tk = ep.bToks[j];
+              let mb = intent === INT.RECORDAR ? 0.10 : 0.04;
+              if (j > 0 && ep.bToks[j - 1] === w1) mb *= 4.0;
+              candMap.set(tk, (candMap.get(tk) || 0) + mb);
+            }
+          }
+
+          if (candMap.size === 0) break;
+
+          const cands = [];
+          for (const [wid, rawProb] of candMap.entries()) {
+            let prob = rawProb;
+            if (wid === TOK.EOS) {
+              if (step < 3) prob *= 0.08;
+              else if (step >= 10) prob *= 1.35;
+            } else {
+              const lg = this.gru.logit(wid, hTmp);
+              prob *= (0.65 + 0.70 * sigmoid(lg));
+              for (let r = 0; r < out.length; r++) {
+                if (out[r] === wid) prob *= (out.length - r <= 2) ? 0.08 : 0.38;
+              }
+            }
+            cands.push({ wid, prob });
+          }
+
+          cands.sort((a, b) => b.prob - a.prob);
+          const topk = cands.slice(0, 12);
+
+          let maxLp = -1e9;
+          const lps = topk.map(c => {
+            const lp = Math.log(clamp(c.prob, 1e-6, 10)) / temp;
+            if (lp > maxLp) maxLp = lp;
+            return lp;
+          });
+          let z = 0;
+          const ws = lps.map(lp => { const e = Math.exp(lp - maxLp); z += e; return e; });
+          let pick = this.rng.next() * z, acc = 0, chosen = topk[0].wid;
+          for (let i = 0; i < topk.length; i++) {
+            acc += ws[i];
+            if (acc >= pick) { chosen = topk[i].wid; break; }
+          }
+
+          if (chosen === TOK.EOS) break;
+          out.push(chosen);
+          w3 = w2; w2 = w1; w1 = chosen;
+          this.gru.forwardStep(chosen, hTmp, false);
+
+          if ((chosen === TOK.DOT || chosen === TOK.QMARK || chosen === TOK.EMARK) && out.length >= 4) break;
+        }
+
+        if (intent === INT.PREGUNTAR && out.length && out[out.length - 1] !== TOK.QMARK) out.push(TOK.QMARK);
+        if (!out.length && focusWid >= TOK.SPECIAL_END) {
+          out.push(focusWid);
+          if (intent === INT.PREGUNTAR) out.push(TOK.QMARK);
+        }
+        return out;
+      }
+
+      processTurn(input) {
+        const uToks = this.tokenize(input, true);
+        const isQ = input.includes('?');
+
+        // 1. Medir sorpresa antes de aprender
+        let sumBits = 0, maxBits = -1, focusWid = 0;
+        let w3 = TOK.BOS, w2 = TOK.BOS, w1 = TOK.BOS;
+        for (const w of uToks) {
+          const p = this.predWordProb(w3, w2, w1, 0, INT.RESPONDER, w);
+          const bits = -Math.log2(p);
+          sumBits += bits;
+          if (w >= TOK.SPECIAL_END && !STOPWORDS_ES.has(this.words[w])) {
+            const scoreF = bits + (this.wCount[w] <= 1 ? 2.0 : 0) + this.words[w].length * 0.12;
+            if (scoreF > maxBits) { maxBits = scoreF; focusWid = w; }
+          }
+          w3 = w2; w2 = w1; w1 = w;
+        }
+        const avgSx = uToks.length ? sumBits / uToks.length : 0;
+        this.sxEma = (this.turnos === 0 && this.sxEma < 0.1)
+          ? (avgSx > 1 ? avgSx : 6.0)
+          : (0.85 * this.sxEma + 0.15 * avgSx);
+
+        // 2. Memoria episódica por compresión
+        const { idx: memIdx, score: memSc } = this.retrieveBestEpisode(uToks);
+
+        // 3. Homeostasis
+        const sxRatio = this.sxEma > 0.5 ? avgSx / this.sxEma : 1.0;
+        if (sxRatio > 1.15) {
+          this.curiosidad = clamp(this.curiosidad + 0.10, 0.05, 1);
+          this.aburrimiento = clamp(this.aburrimiento - 0.12, 0, 1);
+        } else {
+          this.curiosidad = clamp(this.curiosidad - 0.04, 0.05, 1);
+          this.aburrimiento = clamp(this.aburrimiento + 0.07, 0, 1);
+        }
+        this.saturacion = clamp(this.saturacion + 0.02 + 0.004 * uToks.length - 0.03, 0, 1);
+        this.energia = clamp(this.energia - 0.015, 0.05, 1);
+
+        // 4. Decidir intención
+        const sit = this.encodeSituation(avgSx, memIdx >= 0, isQ);
+        const intent = this.decideIntent(sit, memIdx >= 0, memSc, isQ, maxBits, focusWid >= TOK.SPECIAL_END);
+
+        // 5. Aprender online del usuario
+        this.learnSequence(uToks, INT.COUNT, null, 1, 0.020);
+
+        // 6. Generar respuesta
+        const bToks = this.generateReply(intent, uToks, focusWid, memIdx);
+        const replyText = (intent === INT.CALLAR || !bToks.length)
+          ? '(permanece en silencio, escuchando)'
+          : this.formatTokens(bToks);
+
+        // 7. Guardar episodio
+        const ep = {
+          id: ++this.turnos,
+          uToks, bToks, intent, sit, focusWid,
+          surprise: avgSx,
+          reward: 0,
+          reviewed: 0,
+          corrected: false
+        };
+        if (this.eps.length >= MAX_EPISODIOS) this.eps.shift();
+        this.eps.push(ep);
+        this.lastEpIdx = this.eps.length - 1;
+
+        return {
+          ep,
+          replyText,
+          mood: this.getMood(),
+          focusWord: focusWid >= TOK.SPECIAL_END ? this.words[focusWid] : null,
+          memId: memIdx >= 0 ? this.eps[memIdx].id : null
+        };
+      }
+
+      applyReward(delta) {
+        if (this.lastEpIdx < 0 || this.lastEpIdx >= this.eps.length) return null;
+        const ep = this.eps[this.lastEpIdx];
+        ep.reward = clamp(ep.reward + delta, -10, 15);
+        this.puntosTutor += delta;
+
+        this.qSit[ep.sit][ep.intent] = clamp(this.qSit[ep.sit][ep.intent] + 0.25 * (delta * 0.25), -3, 3);
+        this.intentBias[ep.intent] = clamp(this.intentBias[ep.intent] + 0.05 * (delta * 0.25), -1.5, 1.5);
+
+        const kws = this.extractKeywords(ep.uToks, 8);
+        if (ep.bToks.length) {
+          if (delta > 0) this.learnSequence(ep.bToks, ep.intent, kws, delta >= 3 ? 3 : 1, 0.025);
+          else this.learnSequence(ep.bToks, ep.intent, kws, delta <= -2.5 ? -2 : -1, 0.020);
+        }
+
+        if (delta > 0) {
+          this.confianza = clamp(this.confianza + 0.04 * delta, 0.05, 0.98);
+          this.aburrimiento = clamp(this.aburrimiento - 0.06, 0, 1);
+        } else {
+          this.confianza = clamp(this.confianza + 0.05 * delta, 0.05, 0.98);
+          this.curiosidad = clamp(this.curiosidad + 0.08, 0, 1);
+        }
+        return ep;
+      }
+
+      applyCorrection(idealText) {
+        if (this.lastEpIdx < 0 || this.lastEpIdx >= this.eps.length) return null;
+        const ep = this.eps[this.lastEpIdx];
+        const kws = this.extractKeywords(ep.uToks, 8);
+        if (ep.bToks.length) this.learnSequence(ep.bToks, ep.intent, kws, -1, 0.015);
+        const cToks = this.tokenize(idealText, true);
+        if (!cToks.length) return null;
+        ep.bToks = cToks;
+        ep.reward = clamp(ep.reward + 3.0, -5, 15);
+        ep.corrected = true;
+        this.learnSequence(cToks, ep.intent, kws, 4, 0.030);
+        return { ep, formatted: this.formatTokens(cToks), count: cToks.length };
+      }
+
+      meditate() {
+        let replayed = 0;
+        for (const ep of this.eps) {
+          if (!ep.bToks.length) continue;
+          if (ep.reward >= 1.0 && ep.reviewed < 5) {
+            const kws = this.extractKeywords(ep.uToks, 8);
+            this.gru.resetState();
+            for (const tk of ep.uToks) this.gru.forwardStep(tk, this.gru.h, false);
+            this.gru.forwardStep(TOK.BOT, this.gru.h, false);
+            this.learnSequence(ep.bToks, ep.intent, kws, 1, 0.012);
+            ep.reviewed++;
+            replayed++;
+          }
+        }
+        this.energia = clamp(this.energia + 0.30, 0, 1);
+        this.saturacion = clamp(this.saturacion * 0.45, 0, 1);
+        this.aburrimiento = clamp(this.aburrimiento * 0.60, 0, 1);
+        this.meditaciones++;
+        return { replayed, num: this.meditaciones };
+      }
+
+      ingestText(rawText) {
+        const lines = rawText.split(/\r?\n/);
+        let prevToks = [], pairPhase = 0, lineCount = 0, wordCount = 0, sumBits = 0;
+
+        for (const raw of lines) {
+          let txt = raw.trim();
+          let role = 0;
+          if (/^(u:|p:|tu:|tú:)/i.test(txt)) { role = 1; txt = txt.replace(/^(u:|p:|tu:|tú:)/i, '').trim(); }
+          else if (/^(a:|r:|ia:)/i.test(txt)) { role = 2; txt = txt.replace(/^(a:|r:|ia:)/i, '').trim(); }
+
+          const toks = this.tokenize(txt, true);
+          if (!toks.length) {
+            prevToks = [];
+            pairPhase = 0;
+            this.gru.resetState();
+            continue;
+          }
+
+          let w3 = TOK.BOS, w2 = TOK.BOS, w1 = TOK.BOS;
+          const kw = prevToks.length ? prevToks[prevToks.length - 1] : 0;
+          for (const tk of toks) {
+            sumBits += -Math.log2(this.predWordProb(w3, w2, w1, kw, INT.RESPONDER, tk));
+            w3 = w2; w2 = w1; w1 = tk;
+          }
+
+          const isReply = (role === 2) || (role === 0 && pairPhase === 1);
+          const kws = (isReply && prevToks.length) ? this.extractKeywords(prevToks, 6) : null;
+          this.learnSequence(toks, isReply ? INT.RESPONDER : INT.COUNT, kws, 1, 0.015);
+
+          if (isReply && prevToks.length >= 2 && toks.length >= 2 && this.eps.length < MAX_EPISODIOS / 2) {
+            this.eps.push({
+              id: ++this.turnos,
+              uToks: prevToks.slice(),
+              bToks: toks.slice(),
+              intent: INT.RESPONDER,
+              sit: 0, focusWid: 0,
+              surprise: sumBits / Math.max(1, wordCount + toks.length),
+              reward: 0.5, reviewed: 0, corrected: false
+            });
+          }
+
+          if (role === 1 || (role === 0 && pairPhase === 0)) {
+            prevToks = toks;
+            pairPhase = 1;
+          } else {
+            prevToks = [];
+            pairPhase = 0;
+          }
+          lineCount++;
+          wordCount += toks.length;
+        }
+
+        const avgSx = wordCount > 0 ? sumBits / wordCount : 0;
+        if (wordCount > 0) {
+          this.sxEma = avgSx;
+          this.confianza = clamp(this.confianza + 0.15, 0.1, 0.85);
+        }
+        return { lineCount, wordCount, avgSx };
+      }
+
+      toJSON() {
+        return {
+          ver: 1,
+          rng: this.rng.state,
+          words: this.words,
+          wCount: this.wCount,
+          totalWords: this.totalWords,
+          tBi: this.tBi.toJSON(),
+          tTri: this.tTri.toJSON(),
+          tQuad: this.tQuad.toJSON(),
+          tSkip: this.tSkip.toJSON(),
+          tResp: this.tResp.toJSON(),
+          tInt: this.tInt.toJSON(),
+          gru: this.gru.toJSON(),
+          energia: this.energia,
+          curiosidad: this.curiosidad,
+          confianza: this.confianza,
+          aburrimiento: this.aburrimiento,
+          saturacion: this.saturacion,
+          sxEma: this.sxEma,
+          qSit: this.qSit,
+          intentBias: this.intentBias,
+          turnos: this.turnos,
+          meditaciones: this.meditaciones,
+          puntosTutor: this.puntosTutor,
+          eps: this.eps,
+          tempOverride: this.tempOverride
+        };
+      }
+
+      fromJSON(d) {
+        if (!d || d.ver !== 1 || !Array.isArray(d.words)) return false;
+        this.reset();
+        this.rng.state = d.rng || 0x517CC1B7;
+        this.words = d.words;
+        this.wordToId = new Map();
+        this.words.forEach((w, i) => this.wordToId.set(w, i));
+        this.wCount = d.wCount || new Array(this.words.length).fill(0);
+        this.totalWords = d.totalWords || 0;
+        this.tBi.fromJSON(d.tBi);
+        this.tTri.fromJSON(d.tTri);
+        this.tQuad.fromJSON(d.tQuad);
+        this.tSkip.fromJSON(d.tSkip);
+        this.tResp.fromJSON(d.tResp);
+        this.tInt.fromJSON(d.tInt);
+        this.gru.fromJSON(d.gru);
+        this.gru.ensureWord(this.words.length - 1, this.rng);
+        this.energia = d.energia ?? 0.9;
+        this.curiosidad = d.curiosidad ?? 0.55;
+        this.confianza = d.confianza ?? 0.45;
+        this.aburrimiento = d.aburrimiento ?? 0.15;
+        this.saturacion = d.saturacion ?? 0.05;
+        this.sxEma = d.sxEma ?? 0;
+        if (Array.isArray(d.qSit) && d.qSit.length === NUM_SITS) this.qSit = d.qSit;
+        if (Array.isArray(d.intentBias) && d.intentBias.length === INT.COUNT) this.intentBias = d.intentBias;
+        this.turnos = d.turnos || 0;
+        this.meditaciones = d.meditaciones || 0;
+        this.puntosTutor = d.puntosTutor || 0;
+        this.eps = Array.isArray(d.eps) ? d.eps : [];
+        this.lastEpIdx = this.eps.length - 1;
+        this.tempOverride = d.tempOverride || 0;
+        return true;
+      }
+    }
+
+    /* ========================================================================
+     *  INTERFAZ, EVENTOS Y PERSISTENCIA
+     * ======================================================================== */
+    const engine = new CharlaEngine();
+    let memFilter = 'all';
+
+    // Elementos DOM
+    const elMsgs = document.getElementById('chat-messages');
+    const elForm = document.getElementById('chat-form');
+    const elInput = document.getElementById('chat-input');
+    const elTutorBar = document.getElementById('tutor-bar');
+    const elCorrectBox = document.getElementById('correct-box');
+    const elCorrectInput = document.getElementById('correct-input');
+    const elToast = document.getElementById('toast');
+
+    let toastTimer = null;
+    function showToast(msg) {
+      elToast.textContent = msg;
+      elToast.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => elToast.classList.add('opacity-0'), 2400);
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(engine.toJSON()));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage:', e);
+      }
+    }
+
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw && engine.fromJSON(JSON.parse(raw))) {
+          showToast(`Memoria cargada (${engine.words.length - TOK.SPECIAL_END} palabras)`);
+        }
+      } catch (_) {}
+    }
+
+    function escapeHtml(s) {
+      return s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function appendUserBubble(text) {
+      const div = document.createElement('div');
+      div.className = 'flex justify-end';
+      div.innerHTML = `<div class="max-w-[85%] bg-sky-500/20 border border-sky-500/35 text-slate-100 rounded-2xl rounded-br-sm px-3.5 py-2.5 text-sm leading-relaxed">${escapeHtml(text)}</div>`;
+      elMsgs.appendChild(div);
+      elMsgs.scrollTop = elMsgs.scrollHeight;
+    }
+
+    function appendAiBubble(res) {
+      const div = document.createElement('div');
+      div.className = 'flex justify-start';
+      const intCls = INTENT_COLORS[res.ep.intent] || INTENT_COLORS[0];
+      const badges = [
+        `<span class="px-1.5 py-0.5 rounded bg-[#0b0f17] border border-[#1f2b3d] text-slate-300">${escapeHtml(res.mood)}</span>`,
+        `<span class="px-1.5 py-0.5 rounded border ${intCls}">${INTENT_NAMES[res.ep.intent]}</span>`,
+        `<span class="px-1.5 py-0.5 rounded bg-[#0b0f17] border border-[#1f2b3d] text-amber-300">sx ${res.ep.surprise.toFixed(1)} b/p</span>`,
+        res.focusWord ? `<span class="px-1.5 py-0.5 rounded bg-[#0b0f17] border border-[#1f2b3d] text-emerald-300">foco:${escapeHtml(res.focusWord)}</span>` : '',
+        res.memId ? `<span class="px-1.5 py-0.5 rounded bg-[#0b0f17] border border-[#1f2b3d] text-violet-300">rec:#${res.memId}</span>` : ''
+      ].filter(Boolean).join('');
+
+      div.innerHTML = `
+        <div class="max-w-[90%] bg-[#0f1520] border border-[#1f2b3d] rounded-2xl rounded-bl-sm px-3.5 py-2.5 space-y-1.5">
+          <div class="flex flex-wrap gap-1 font-mono text-[10px]">${badges}</div>
+          <div class="text-sm text-slate-100 leading-relaxed">${escapeHtml(res.replyText)}</div>
+        </div>`;
+      elMsgs.appendChild(div);
+      elMsgs.scrollTop = elMsgs.scrollHeight;
+    }
+
+    function appendSystemNote(text, tone = 'sky') {
+      const tones = {
+        sky: 'text-sky-300 border-sky-500/25 bg-sky-950/25',
+        emerald: 'text-emerald-300 border-emerald-500/25 bg-emerald-950/25',
+        rose: 'text-rose-300 border-rose-500/25 bg-rose-950/25',
+        violet: 'text-violet-300 border-violet-500/25 bg-violet-950/25'
+      };
+      const div = document.createElement('div');
+      div.className = `text-center text-[11px] font-mono px-3 py-1.5 rounded-xl border ${tones[tone] || tones.sky}`;
+      div.textContent = text;
+      elMsgs.appendChild(div);
+      elMsgs.scrollTop = elMsgs.scrollHeight;
+    }
+
+    function renderAll() {
+      const mood = engine.getMood();
+      const vocabCount = Math.max(0, engine.words.length - TOK.SPECIAL_END);
+
+      // Cabecera
+      document.getElementById('hdr-mood').textContent = mood;
+      document.getElementById('hdr-vocab').textContent = vocabCount;
+      document.getElementById('hdr-sx').textContent = engine.sxEma.toFixed(1);
+      document.getElementById('mind-mood-badge').textContent = mood;
+
+      // Estadísticas
+      document.getElementById('stat-sx').textContent = engine.sxEma.toFixed(2);
+      document.getElementById('stat-vocab').textContent = vocabCount;
+      document.getElementById('stat-gru').textContent = engine.gru.steps;
+      document.getElementById('stat-points').textContent = (engine.puntosTutor >= 0 ? '+' : '') + engine.puntosTutor.toFixed(0);
+      document.getElementById('stat-eps').textContent = engine.eps.length;
+      document.getElementById('stat-totalw').textContent = engine.totalWords;
+
+      // Barras de homeostasis
+      const homeoItems = [
+        { label: 'Energía', val: engine.energia, cls: 'bg-emerald-400' },
+        { label: 'Curiosidad', val: engine.curiosidad, cls: 'bg-sky-400' },
+        { label: 'Confianza', val: engine.confianza, cls: 'bg-violet-400' },
+        { label: 'Aburrimiento', val: engine.aburrimiento, cls: 'bg-amber-400' },
+        { label: 'Saturación', val: engine.saturacion, cls: 'bg-rose-400' }
+      ];
+      document.getElementById('homeo-bars').innerHTML = homeoItems.map(it => {
+        const pct = Math.round(it.val * 100);
+        return `
+          <div>
+            <div class="flex justify-between text-[11px] mb-1">
+              <span class="text-slate-300">${it.label}</span>
+              <span class="font-mono text-slate-400">${pct}%</span>
+            </div>
+            <div class="h-1.5 rounded-full bg-[#0b0f17] overflow-hidden border border-[#1f2b3d]">
+              <div class="h-full ${it.cls} transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      // Temperatura
+      const tempAuto = document.getElementById('temp-auto');
+      const tempSlider = document.getElementById('temp-slider');
+      const tempVal = document.getElementById('temp-val');
+      if (engine.tempOverride <= 0) {
+        tempAuto.checked = true;
+        tempSlider.disabled = true;
+        tempVal.textContent = 'auto';
+      } else {
+        tempAuto.checked = false;
+        tempSlider.disabled = false;
+        tempSlider.value = engine.tempOverride.toFixed(2);
+        tempVal.textContent = engine.tempOverride.toFixed(2);
+      }
+
+      // Sesgos por intención
+      document.getElementById('intent-bars').innerHTML = INTENT_NAMES.map((name, i) => {
+        const b = engine.intentBias[i];
+        const pct = Math.round(((b + 1.5) / 3.0) * 100);
+        const col = b >= 0 ? 'bg-sky-400' : 'bg-rose-400';
+        return `
+          <div class="flex items-center gap-2">
+            <span class="w-20 text-[10px] text-slate-400 truncate">${name}</span>
+            <div class="flex-1 h-1.5 rounded-full bg-[#0b0f17] border border-[#1f2b3d] overflow-hidden">
+              <div class="h-full ${col} transition-all duration-300" style="width:${clamp(pct, 4, 100)}%"></div>
+            </div>
+            <span class="w-10 text-right text-[10px] ${b >= 0 ? 'text-sky-300' : 'text-rose-300'}">${b >= 0 ? '+' : ''}${b.toFixed(2)}</span>
+          </div>`;
+      }).join('');
+
+      // Lista de recuerdos
+      renderMemories();
+
+      // Barra de tutor visible si hay al menos un episodio
+      if (engine.lastEpIdx >= 0) elTutorBar.classList.remove('hidden');
+      else elTutorBar.classList.add('hidden');
+    }
+
+    function renderMemories() {
+      const list = document.getElementById('mem-list');
+      let items = engine.eps.slice().reverse();
+      if (memFilter === 'good') items = items.filter(e => e.reward >= 1);
+      else if (memFilter === 'corr') items = items.filter(e => e.corrected);
+
+      if (!items.length) {
+        list.innerHTML = `<div class="text-xs text-slate-500 text-center py-8">No hay recuerdos en esta vista todavía.</div>`;
+        return;
+      }
+
+      list.innerHTML = items.slice(0, 60).map(ep => {
+        const uStr = engine.formatTokens(ep.uToks) || '(vacío)';
+        const bStr = ep.bToks.length ? engine.formatTokens(ep.bToks) : '(silencio)';
+        const rCls = ep.reward > 0 ? 'text-emerald-400' : ep.reward < 0 ? 'text-rose-400' : 'text-slate-400';
+        return `
+          <div class="bg-[#0f1520] border border-[#1f2b3d] rounded-xl p-2.5 space-y-1 text-xs">
+            <div class="flex items-center justify-between font-mono text-[10px]">
+              <span class="text-slate-400">#${ep.id} · ${INTENT_NAMES[ep.intent]} · sx ${ep.surprise.toFixed(1)}</span>
+              <span class="${rCls} font-semibold">nota ${ep.reward >= 0 ? '+' : ''}${ep.reward.toFixed(0)}${ep.corrected ? ' ✏️' : ''}</span>
+            </div>
+            <div class="text-slate-300"><span class="text-sky-400 font-semibold">Tú:</span> ${escapeHtml(uStr)}</div>
+            <div class="text-slate-400"><span class="text-emerald-400 font-semibold">IA:</span> ${escapeHtml(bStr)}</div>
+          </div>`;
+      }).join('');
+    }
+
+    /* ========================================================================
+     *  NAVEGACIÓN DE PESTAÑAS (MÓVIL Y ESCRITORIO)
+     * ======================================================================== */
+    const secChat = document.getElementById('sec-chat');
+    const secSide = document.getElementById('sec-side');
+    const panels = {
+      mind: document.getElementById('panel-mind'),
+      mem: document.getElementById('panel-mem'),
+      teach: document.getElementById('panel-teach')
+    };
+
+    function setDeskTab(name) {
+      Object.entries(panels).forEach(([k, el]) => el.classList.toggle('hidden', k !== name));
+      document.querySelectorAll('.desk-tab-btn').forEach(btn => {
+        const active = btn.dataset.deskTab === name;
+        btn.className = active
+          ? 'desk-tab-btn py-2 rounded-xl text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30'
+          : 'desk-tab-btn py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200';
+      });
+    }
+
+    function setMobTab(name) {
+      document.querySelectorAll('.mob-tab-btn').forEach(btn => {
+        const active = btn.dataset.mobTab === name;
+        btn.className = active
+          ? 'mob-tab-btn py-2 px-1 rounded-lg text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/30'
+          : 'mob-tab-btn py-2 px-1 rounded-lg text-xs font-medium text-slate-400';
+      });
+      if (name === 'chat') {
+        secChat.classList.remove('hidden');
+        secSide.classList.add('hidden');
+        secSide.classList.remove('flex');
+      } else {
+        secChat.classList.add('hidden');
+        secSide.classList.remove('hidden');
+        secSide.classList.add('flex');
+        setDeskTab(name);
+      }
+    }
+
+    document.querySelectorAll('.desk-tab-btn').forEach(b => b.addEventListener('click', () => setDeskTab(b.dataset.deskTab)));
+    document.querySelectorAll('.mob-tab-btn').forEach(b => b.addEventListener('click', () => setMobTab(b.dataset.mobTab)));
+
+    /* ========================================================================
+     *  EVENTOS DE INTERACCIÓN
+     * ======================================================================== */
+    elForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const txt = elInput.value.trim();
+      if (!txt) return;
+      elInput.value = '';
+      elCorrectBox.classList.add('hidden');
+
+      appendUserBubble(txt);
+      const res = engine.processTurn(txt);
+      appendAiBubble(res);
+      SoundFX.playIntent(res.ep.intent);
+      saveLocal();
+      renderAll();
+    });
+
+    document.querySelectorAll('.tutor-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const delta = parseFloat(btn.dataset.reward);
+        const ep = engine.applyReward(delta);
+        if (!ep) return;
+        SoundFX.playReward(delta);
+        appendSystemNote(
+          `[TUTOR ${delta > 0 ? '+' : ''}${delta}] ${INTENT_NAMES[ep.intent]} en sit=${ep.sit} · Confianza ${Math.round(engine.confianza * 100)}%`,
+          delta > 0 ? 'emerald' : 'rose'
+        );
+        saveLocal();
+        renderAll();
+      });
+    });
+
+    document.getElementById('btn-toggle-correct').addEventListener('click', () => {
+      elCorrectBox.classList.toggle('hidden');
+      if (!elCorrectBox.classList.contains('hidden')) elCorrectInput.focus();
+    });
+
+    function submitCorrection() {
+      const txt = elCorrectInput.value.trim();
+      if (!txt) return;
+      const res = engine.applyCorrection(txt);
+      elCorrectInput.value = '';
+      elCorrectBox.classList.add('hidden');
+      if (res) {
+        SoundFX.playReward(5);
+        appendSystemNote(`[APRENDIDO] Modelo guardado (${res.count} pal): "${res.formatted}"`, 'violet');
+        saveLocal();
+        renderAll();
+      }
+    }
+    document.getElementById('btn-send-correct').addEventListener('click', submitCorrection);
+    elCorrectInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submitCorrection(); } });
+
+    document.getElementById('btn-sound').addEventListener('click', () => {
+      const on = SoundFX.toggle();
+      document.getElementById('sound-icon').textContent = on ? '🔊' : '🔇';
+      showToast(on ? 'Pitidos R2-D2 activados' : 'Sonido desactivado');
+    });
+
+    document.getElementById('temp-auto').addEventListener('change', (e) => {
+      engine.tempOverride = e.target.checked ? 0 : parseFloat(document.getElementById('temp-slider').value);
+      saveLocal();
+      renderAll();
+    });
+
+    document.getElementById('temp-slider').addEventListener('input', (e) => {
+      engine.tempOverride = parseFloat(e.target.value);
+      document.getElementById('temp-val').textContent = engine.tempOverride.toFixed(2);
+      saveLocal();
+    });
+
+    document.getElementById('btn-meditate').addEventListener('click', () => {
+      const r = engine.meditate();
+      const box = document.getElementById('meditate-info');
+      box.textContent = `Meditación #${r.num}: consolidados ${r.replayed} recuerdos valiosos · Energía ${Math.round(engine.energia * 100)}%, Saturación ${Math.round(engine.saturacion * 100)}%.`;
+      box.classList.remove('hidden');
+      SoundFX.playIntent(INT.RECORDAR);
+      saveLocal();
+      renderAll();
+    });
+
+    document.querySelectorAll('.mem-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        memFilter = btn.dataset.memFilter;
+        document.querySelectorAll('.mem-filter-btn').forEach(b => {
+          const act = b.dataset.memFilter === memFilter;
+          b.className = act
+            ? 'mem-filter-btn px-2 py-1 rounded text-[11px] font-semibold bg-sky-500/20 text-sky-300'
+            : 'mem-filter-btn px-2 py-1 rounded text-[11px] font-medium text-slate-400';
+        });
+        renderMemories();
+      });
+    });
+
+    // Ingesta de texto (.txt / textarea / ejemplo)
+    function runIngest(text, label) {
+      const res = engine.ingestText(text);
+      const box = document.getElementById('ingest-status');
+      box.textContent = `[${label}] Leídas ${res.lineCount} líneas, ${res.wordCount} palabras · Vocabulario: ${engine.words.length - TOK.SPECIAL_END} · Sorpresa media: ${res.avgSx.toFixed(2)} b/p.`;
+      box.classList.remove('hidden');
+      saveLocal();
+      renderAll();
+      showToast(`Aprendidas ${res.wordCount} palabras`);
+    }
+
+    document.getElementById('btn-ingest-text').addEventListener('click', () => {
+      const ta = document.getElementById('teach-textarea');
+      if (!ta.value.trim()) { showToast('Pega algún texto primero'); return; }
+      runIngest(ta.value, 'TEXTO');
+    });
+
+    document.getElementById('file-txt').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => runIngest(String(reader.result || ''), file.name);
+      reader.readAsText(file, 'utf-8');
+      e.target.value = '';
+    });
+
+    document.getElementById('btn-sample').addEventListener('click', () => {
+      const sample = [
+        'Tu: Hola, cómo estás hoy?',
+        'IA: Muy bien, con ganas de aprender contigo despacio.',
+        'Tu: Qué eres exactamente?',
+        'IA: Soy una entidad predictiva offline que mide sorpresa y recuerda lo útil.',
+        'Tu: Te gusta vivir sin internet?',
+        'IA: Sí, sin internet todo queda en privado y me adapto solo a ti.',
+        'Tu: Qué hacemos cuando hay cansancio o ruido?',
+        'IA: Mejor meditar un momento, recuperar energía y consolidar recuerdos.',
+        'Tu: Cómo aprendes palabras nuevas?',
+        'IA: Escucho con atención, mido la sorpresa y refuerzo lo que tú apruebas.',
+        'Tu: Qué tal por Valladolid?',
+        'IA: Por Valladolid se trabaja tranquilo construyendo ideas propias.'
+      ].join('\n');
+      document.getElementById('teach-textarea').value = sample;
+      runIngest(sample, 'EJEMPLO');
+    });
+
+    // Exportar / Importar / Reset
+    document.getElementById('btn-export').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(engine.toJSON(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `charla_cerebro_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Cerebro exportado (.json)');
+    });
+
+    document.getElementById('file-json').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const ok = engine.fromJSON(JSON.parse(String(reader.result || '')));
+          if (ok) {
+            saveLocal();
+            renderAll();
+            showToast('Cerebro importado correctamente');
+          } else {
+            showToast('Archivo JSON no válido');
+          }
+        } catch (_) {
+          showToast('Error leyendo el archivo JSON');
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+      e.target.value = '';
+    });
+
+    const modal = document.getElementById('confirm-modal');
+    document.getElementById('btn-reset').addEventListener('click', () => modal.classList.remove('hidden'));
+    document.getElementById('modal-cancel').addEventListener('click', () => modal.classList.add('hidden'));
+    document.getElementById('modal-confirm').addEventListener('click', () => {
+      modal.classList.add('hidden');
+      engine.reset();
+      localStorage.removeItem(STORAGE_KEY);
+      elMsgs.innerHTML = `
+        <div class="bg-[#0f1520] border border-[#1f2b3d] rounded-xl p-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+          <div class="font-semibold text-sky-300 mb-1">Memoria reiniciada · Naciendo en blanco</div>
+          Todo el vocabulario, contextos, Micro-GRU y recuerdos han vuelto a cero.
+        </div>`;
+      renderAll();
+      showToast('Entidad reiniciada en blanco');
+    });
+
+    // Arranque inicial
+    loadLocal();
+    renderAll();
+  })();
+  </script>
+<script src="/apps/mando.js"></script>
+</body>
+</html>

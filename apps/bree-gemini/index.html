@@ -1,0 +1,2950 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob: ; object-src 'none'; base-uri 'self'">
+<link rel="icon" href="/brand/favicon/favicon.svg" type="image/svg+xml">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Del vacio al sentido - la desventura Conversacional M4</title>
+<style>
+:root {
+  --bg: #14110e;
+  --panel: #1f1a15;
+  --border: #4a3b2a;
+  --text: #efe3cf;
+  --muted: #b7a387;
+  --gold: #d8a84e;
+  --danger: #c95248;
+  --ok: #6fa36f;
+  --accent: #352b21;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: radial-gradient(circle at top, #241d16 0%, var(--bg) 70%);
+  color: var(--text);
+  font-family: Georgia, "Times New Roman", serif;
+  line-height: 1.55;
+  min-height: 100vh;
+}
+.wrap {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 14px;
+}
+h1 {
+  margin: 0 0 4px 0;
+  color: var(--gold);
+  font-size: 1.45rem;
+  letter-spacing: 0.4px;
+}
+.sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 12px; }
+.hud {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.stat {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  text-align: center;
+}
+.stat .lbl {
+  display: block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-family: system-ui, sans-serif;
+}
+.stat .val {
+  font-size: 1.05rem;
+  font-weight: bold;
+  color: var(--gold);
+}
+.stat.peligro .val { color: var(--danger); }
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 12px;
+}
+@media (max-width: 560px) {
+  .hud { grid-template-columns: repeat(2, 1fr); }
+}
+@keyframes m4LluviaCaer {
+  0% { transform: translate(0px, -24px); opacity: 0; }
+  15% { opacity: 0.78; }
+  85% { opacity: 0.72; }
+  100% { transform: translate(-22px, 195px); opacity: 0; }
+}
+@keyframes m4FarolPulso {
+  0%, 100% { opacity: 0.82; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+@keyframes m4Respirar {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-1.8px); }
+}
+@keyframes m4NieblaDeriva {
+  0%, 100% { transform: translateX(-8px); opacity: 0.16; }
+  50% { transform: translateX(10px); opacity: 0.28; }
+}
+@keyframes m4OndaCharco {
+  0% { transform: scale(0.4); opacity: 0.7; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+.m4-gota { animation: m4LluviaCaer 0.85s linear infinite; }
+.m4-gota-lenta { animation: m4LluviaCaer 1.15s linear infinite; }
+.m4-farol { transform-box: fill-box; transform-origin: center; animation: m4FarolPulso 2.6s ease-in-out infinite; }
+.m4-hobbit { animation: m4Respirar 3.4s ease-in-out infinite; }
+.m4-hobbit-b { animation: m4Respirar 3.9s ease-in-out infinite 0.7s; }
+.m4-niebla { animation: m4NieblaDeriva 7.5s ease-in-out infinite; }
+.m4-onda { transform-box: fill-box; transform-origin: center; animation: m4OndaCharco 1.8s ease-out infinite; }
+@keyframes m4LlamaBailar {
+  0%, 100% { transform: scaleY(1) skewX(0deg); opacity: 0.92; }
+  35% { transform: scaleY(1.12) skewX(-3deg); opacity: 1; }
+  70% { transform: scaleY(0.9) skewX(3deg); opacity: 0.85; }
+}
+@keyframes m4LuzHogar {
+  0%, 100% { opacity: 0.42; transform: scale(1); }
+  50% { opacity: 0.58; transform: scale(1.05); }
+}
+@keyframes m4HumoSubir {
+  0% { transform: translate(0px, 0px) scale(0.7); opacity: 0; }
+  25% { opacity: 0.45; }
+  100% { transform: translate(12px, -36px) scale(1.55); opacity: 0; }
+}
+@keyframes m4ChispaSubir {
+  0% { transform: translate(0px, 0px); opacity: 0; }
+  20% { opacity: 0.95; }
+  100% { transform: translate(-8px, -28px); opacity: 0; }
+}
+.m4-llama { transform-box: fill-box; transform-origin: bottom center; animation: m4LlamaBailar 1.15s ease-in-out infinite; }
+.m4-llama-b { transform-box: fill-box; transform-origin: bottom center; animation: m4LlamaBailar 0.88s ease-in-out infinite 0.3s; }
+.m4-luz-hogar { transform-box: fill-box; transform-origin: center; animation: m4LuzHogar 2.1s ease-in-out infinite; }
+.m4-humo { transform-box: fill-box; transform-origin: center; animation: m4HumoSubir 3.6s ease-out infinite; }
+.m4-chispa { animation: m4ChispaSubir 1.9s ease-out infinite; }
+.log {
+  max-height: 44vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+.entry { margin: 0 0 11px 0; }
+.entry.titulo {
+  color: var(--gold);
+  font-weight: bold;
+  font-size: 1.12rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 4px;
+}
+.entry.evento { color: #d6c29f; font-style: italic; }
+.entry.alerta { color: #f08a7e; }
+.entry.ok { color: #9ad19a; }
+.choices {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+button {
+  background: var(--accent);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 0.96rem;
+  font-family: inherit;
+  cursor: pointer;
+}
+button:hover, button:active { border-color: var(--gold); background: #453728; }
+.cmdbar { display: flex; gap: 8px; margin-top: 8px; }
+.cmdbar input {
+  flex: 1;
+  background: #120f0c;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 10px;
+  font-size: 0.95rem;
+}
+.tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.tools button { flex: 1; text-align: center; font-size: 0.85rem; padding: 8px; }
+.escena-gfx { padding: 10px; position: relative; }
+.svg-escena { position: relative; }
+.svg-escena svg, .mapa-ruta svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: #120f0c;
+}
+.mapa-ruta { margin-top: 8px; }
+.leyenda-ruta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--muted);
+  margin-top: 4px;
+  font-family: system-ui, sans-serif;
+}
+.m4-hotspot {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.m4-hotspot-halo {
+  fill: transparent;
+  fill-opacity: 0;
+  stroke: none;
+  stroke-opacity: 0;
+  pointer-events: all;
+}
+.m4-bocadillo {
+  margin-top: 6px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: #17120d;
+  border: 1px solid #6b5336;
+  color: #f3e4c6;
+  font-size: 0.86rem;
+  line-height: 1.35;
+  display: none;
+}
+.m4-bocadillo.visible { display: block; }
+.m4-mochila-wrap {
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--border);
+}
+.m4-mochila-tit {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-family: system-ui, sans-serif;
+  margin-bottom: 5px;
+  display: flex;
+  justify-content: space-between;
+}
+.m4-mochila-grid {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.m4-item-btn {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 68px;
+  padding: 5px 4px;
+  background: #17120e;
+  border: 1px solid #4a3b2a;
+  border-radius: 7px;
+  color: #e6d5b8;
+  font-size: 0.68rem;
+  text-align: center;
+  font-family: system-ui, sans-serif;
+}
+.m4-item-btn svg { width: 34px; height: 34px; margin-bottom: 3px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>De Bree a Rivendel</h1>
+  <div class="sub">Aventura conversacional en fichas M4 &middot; El Senor de los Anillos</div>
+  <div class="hud">
+    <div class="stat"><span class="lbl">Salud de Frodo</span><span class="val" id="hudSalud">100</span></div>
+    <div class="stat peligro"><span class="lbl">Peligro Nazgul</span><span class="val" id="hudPeligro">10</span></div>
+    <div class="stat"><span class="lbl">Jornada</span><span class="val" id="hudDia">Dia 1</span></div>
+    <div class="stat"><span class="lbl">Lugar</span><span class="val" id="hudLugar">Bree</span></div>
+  </div>
+  <div class="panel escena-gfx" id="panelGraficos">
+    <div id="ilustracionEscena" class="svg-escena"></div>
+    <div id="mapaRuta" class="mapa-ruta"></div>
+    <div class="leyenda-ruta"><span id="txtTramo">Tramo: Bree</span><span id="txtAlertaGfx">Senda tranquila</span></div>
+  </div>
+  <div class="panel">
+    <div class="log" id="diario"></div>
+    <div class="choices" id="opciones"></div>
+  </div>
+  <div class="panel">
+    <div class="cmdbar">
+      <input id="entrada" type="text" placeholder="Escribe una orden: mirar, inventario, usar athelas, ayuda...">
+      <button id="btnEnviar" style="text-align:center;">Enviar</button>
+    </div>
+    <div class="tools">
+      <button id="btnInv">Inventario</button>
+      <button id="btnProgreso">Diario de viaje</button>
+      <button id="btnAyuda">Ayuda</button>
+      <button id="btnReiniciar">Reiniciar</button>
+    </div>
+  </div>
+</div>
+<script>
+const CLAVE_GUARDADO = "m4_bree_rivendel_v1";
+const SALUD_MAX = 100;
+const PELIGRO_MAX = 100;
+const ESCENAS = {};
+
+function crearEstadoInicial() {
+  return {
+    escena: "puerta_bree",
+    salud: 100,
+    peligro: 10,
+    dia: 1,
+    lugar: "Puerta de Bree",
+    heridoMorgul: false,
+    confiaEnTrancos: false,
+    tienePoni: false,
+    anilloUsado: 0,
+    inventario: ["anillo", "capa_hobbit", "daga_tumulos"],
+    visitadas: [],
+    banderas: {},
+    terminado: false
+  };
+}
+
+let estado = crearEstadoInicial();
+const OBJETOS = {
+  anillo: {
+    nombre: "El Anillo Unico",
+    desc: "Un aro de oro frio que pesa mas a cada paso. Te vuelve invisible, pero atrae a los Nueve."
+  },
+  capa_hobbit: {
+    nombre: "Capa de viaje de la Comarca",
+    desc: "Capa gruesa de lana verde oscuro que abriga contra la lluvia de Eriador."
+  },
+  daga_tumulos: {
+    nombre: "Espada de los Tumulos",
+    desc: "Hoja antigua forjada en Arnor con runas contra el poder de Angmar."
+  },
+  carta_gandalf: {
+    nombre: "Carta de Gandalf",
+    desc: "Un pliego sellado que confirma que Trancos es Aragorn, hijo de Arathorn."
+  },
+  antorcha: {
+    nombre: "Tea resinosa",
+    desc: "Una rama seca impregnada en resina. El fuego repele a las sombras."
+  },
+  athelas: {
+    nombre: "Hojas de athelas",
+    desc: "Hierba de reyes de aroma limpio. Calma la fiebre y frena el veneno de Morgul."
+  },
+  berilo: {
+    nombre: "Piedra berilo verde",
+    desc: "Gema elfica dejada por Glorfindel en el Ultimo Puente como senal segura."
+  },
+  frasco_agua: {
+    nombre: "Cantimplora de Bree",
+    desc: "Agua fresca de pozo para recuperar el aliento en las largas caminatas."
+  }
+};
+function escribir(texto, clase) {
+  const diario = document.getElementById("diario");
+  const p = document.createElement("p");
+  p.className = "entry" + (clase ? " " + clase : "");
+  p.textContent = texto;
+  diario.appendChild(p);
+  diario.scrollTop = diario.scrollHeight;
+}
+
+function limpiarDiario() {
+  document.getElementById("diario").innerHTML = "";
+}
+
+function actualizarHud() {
+  document.getElementById("hudSalud").textContent = estado.salud + "/100";
+  document.getElementById("hudPeligro").textContent = estado.peligro + "%";
+  document.getElementById("hudDia").textContent = "Dia " + estado.dia;
+  document.getElementById("hudLugar").textContent = estado.lugar;
+}
+function tiene(id) {
+  return estado.inventario.indexOf(id) !== -1;
+}
+
+function darObjeto(id) {
+  if (!tiene(id) && OBJETOS[id]) {
+    estado.inventario.push(id);
+    escribir("Has conseguido: " + OBJETOS[id].nombre + ".", "ok");
+  }
+}
+
+function quitarObjeto(id) {
+  const idx = estado.inventario.indexOf(id);
+  if (idx !== -1) estado.inventario.splice(idx, 1);
+}
+
+function cambiarSalud(delta) {
+  estado.salud = Math.max(0, Math.min(SALUD_MAX, estado.salud + delta));
+  actualizarHud();
+  if (estado.salud <= 0 && !estado.terminado) irA("final_caido");
+}
+
+function cambiarPeligro(delta) {
+  estado.peligro = Math.max(0, Math.min(PELIGRO_MAX, estado.peligro + delta));
+  actualizarHud();
+  if (estado.peligro >= 100 && !estado.terminado) irA("final_nazgul");
+}
+
+function ponerseAnillo() {
+  estado.anilloUsado += 1;
+  escribir("El mundo se vuelve gris y neblinoso. Oyes un chillido helado a lo lejos: te han sentido.", "alerta");
+  cambiarPeligro(25);
+  cambiarSalud(-10);
+}
+function guardarPartida() {
+  try {
+    localStorage.setItem(CLAVE_GUARDADO, JSON.stringify(estado));
+  } catch (e) {
+    /* almacenamiento desactivado en modo privado */
+  }
+}
+
+function cargarPartida() {
+  try {
+    const raw = localStorage.getItem(CLAVE_GUARDADO);
+    if (!raw) return false;
+    const cargado = JSON.parse(raw);
+    if (cargado && cargado.escena && ESCENAS[cargado.escena]) {
+      estado = Object.assign(crearEstadoInicial(), cargado);
+      return true;
+    }
+  } catch (e) {
+    return false;
+  }
+  return false;
+}
+
+function reiniciarPartida() {
+  try { localStorage.removeItem(CLAVE_GUARDADO); } catch (e) {}
+  estado = crearEstadoInicial();
+  limpiarDiario();
+  mostrarEscena(estado.escena);
+}
+ESCENAS.puerta_bree = {
+  titulo: "1. La Puerta Oeste de Bree",
+  lugar: "Puerta de Bree",
+  texto: function () {
+    return "La lluvia golpea los muros de tierra y el seto espeso de Bree. " +
+      "A vuestra espalda, los ponis resoplando humean bajo la llovizna mientras Sam sujeta las riendas. " +
+      "Tras la mirilla de la verja aparece el rostro malhumorado del guardian con un farol de aceite: " +
+      "'Quienes sois y que os trae tan tarde por el Camino del Este?'";
+  },
+  opciones: function () {
+    return [
+      { texto: "Presentarte como 'Sotocolina' y llevar los ponis al patio de El Poney Pisador", destino: "patio_poney" },
+      { texto: "Preguntar al guardian si han pasado jinetes vestidos de negro", accion: function () {
+        escribir("El guardian baja la voz: 'No me hables de esos forasteros helados. Pasad rapido a la posada.'", "evento");
+        cambiarPeligro(5);
+        irA("patio_poney");
+      }},
+      { texto: "Llenar la cantimplora en el abrevadero de la puerta y cruzar hacia la posada", accion: function () {
+        darObjeto("frasco_agua");
+        irA("patio_poney");
+      }}
+    ];
+  }
+};
+const AMBIENTACION_BREE = {
+  lluvia: "Las calles empedradas de Bree brillan bajo la lluvia y el humo dulce de hoja de pipa sale de las chimeneas.",
+  posada: "El Poney Pisador tiene tres pisos de ventanas iluminadas, un letrero pintado con un poni blanco y olor a pan recien hecho.",
+  establo: "El establo huele a heno seco, cuero mojado y avena tibia; los ponis patean suavemente sobre la paja limpia."
+};
+
+const PERSONAJES_BREE = {
+  cebadilla: {
+    nombre: "Cebadilla Mantecona",
+    papel: "Posadero de El Poney Pisador",
+    saludo: "Un hombre bajo, calvo y colorado con delantal blanco se seca las manos corriendo: " +
+      "'Bienvenidos, senores de la Comarca! Una cosa detras de otra y no doy abasto... Nob! Las llaves del ala norte!'",
+    rumor: "'Dicen que andan forasteros raros por el Camino Verde, pero aqui hay buena cerveza, estofado y camas a vuestra medida.'"
+  },
+  nob: {
+    nombre: "Nob",
+    papel: "Hobbit mozo de la posada",
+    saludo: "Nob, un hobbit espabilado de pies peludos y sonrisa rapida, aparece con una bandeja humeante: " +
+      "'Os he encendido la chimenea del saloncito y he preparado estofado de cordero y pan caliente, senor Sotocolina.'",
+    rumor: "'Mucho ojo con Bill Helechal en la barra, senor. Hace preguntas de mas y ayer hablo con un jinete de capa negra junto al seto.'"
+  },
+  bob: {
+    nombre: "Bob",
+    papel: "Mozo de cuadras de El Poney Pisador",
+    saludo: "Bob sale del establo con un farol alto y una brazada de heno: " +
+      "'Dejadme a los ponis, estan calados hasta los huesos. Les dare agua templada, avena y buena cama de paja.'",
+    rumor: "'Mis caballos llevan toda la tarde nerviosos, como si olieran lobos... o algo peor fuera del pueblo.'"
+  },
+  ponis: {
+    nombre: "Los ponis de la Comarca",
+    papel: "Companeros de carga desde Los Gamos",
+    saludo: "Los cinco ponis sacuden las crines mojadas y meten el hocico en el pesebre de avena. " +
+      "Sam les revisa las herraduras uno por uno con carino.",
+    rumor: "Mientras comen tranquilos, uno de ellos agacha las orejas hacia el porton oscuro del patio."
+  }
+};
+ESCENAS.patio_poney = {
+  titulo: "1b. El patio y las cuadras de El Poney Pisador",
+  lugar: "Cuadras de Bree",
+  texto: function () {
+    return AMBIENTACION_BREE.lluvia + " " + AMBIENTACION_BREE.posada + " " +
+      "Al cruzar el arco de entrada al patio empedrado, la luz calida de las ventanas cae sobre el agua. " +
+      PERSONAJES_BREE.bob.saludo;
+  },
+  opciones: function () {
+    return [
+      { texto: "Ayudar a Sam y a Bob a acomodar a los ponis en el establo", accion: function () {
+        escribir(AMBIENTACION_BREE.establo, "evento");
+        escribir(PERSONAJES_BREE.ponis.saludo, "ok");
+        escribir("Bob murmura: " + PERSONAJES_BREE.bob.rumor, "evento");
+        estado.banderas.ponisCuidados = true;
+        cambiarSalud(6);
+        irA("poney_salon");
+      }},
+      { texto: "Entregar las riendas a Bob y entrar directo al calor de la posada", accion: function () {
+        escribir("Bob silba suavemente y guia a los ponis hacia las cuadras mientras entrais por la puerta principal.", "evento");
+        irA("poney_salon");
+      }},
+      { texto: "Escuchar a Nob en el zaguan antes de entrar al salon comun", accion: function () {
+        escribir(PERSONAJES_BREE.nob.saludo, "ok");
+        escribir("Nob baja la voz: " + PERSONAJES_BREE.nob.rumor, "alerta");
+        estado.banderas.avisoNob = true;
+        irA("poney_salon");
+      }}
+    ];
+  }
+};
+ESCENAS.poney_salon = {
+  titulo: "2. El salon comun de El Poney Pisador",
+  lugar: "El Poney Pisador",
+  texto: function () {
+    return "El salon bulle de voces, jarras de cerveza negra, humo azulado de pipa y olor a estofado especiado. " +
+      "Hombres altos de Bree y hobbits locales charlan junto al fuego mientras Nob va y viene con platos calientes. " +
+      PERSONAJES_BREE.cebadilla.saludo + " " +
+      "En un rincon en penumbra, un montaraz de capa manchada de barro os observa en silencio: lo llaman Trancos.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Hablar con Cebadilla Mantecona y con Nob junto a la barra", destino: "charlas_poney" },
+      { texto: "Acercarte al rincon sombrio y hablar con Trancos", destino: "sala_trancos" },
+      { texto: "Quedarte cerca de la chimenea para frenar a Pippin, que habla de mas", destino: "incidente_salon" }
+    ];
+  }
+};
+ESCENAS.charlas_poney = {
+  titulo: "2b. Charlas con Mantecona y Nob",
+  lugar: "Barra del Poney",
+  texto: function () {
+    return "Cebadilla Mantecona apoya los codos en el mostrador secandose el sudor de la frente mientras Nob " +
+      "os acerca cuencos de estofado humeante y jarras de cerveza fresca. " +
+      PERSONAJES_BREE.cebadilla.rumor + " " +
+      "Desde una mesa cercana, Bill Helechal os mira de reojo sin soltar su jarra.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Preguntar a Cebadilla Mantecona por noticias de Gandalf el Gris", accion: function () {
+        escribir("Mantecona se golpea la frente: 'Gandalf! Que cabeza la mia! Tengo una carta suya desde hace meses, luego os la llevo!'", "ok");
+        estado.banderas.pidioCarta = true;
+        irA("incidente_salon");
+      }},
+      { texto: "Cenar el estofado que trae Nob y escuchar sus advertencias sobre Bree", accion: function () {
+        escribir("El estofado caliente os devuelve el color a las mejillas (+10 salud).", "ok");
+        if (!estado.banderas.avisoNob) {
+          escribir("Nob susurra: " + PERSONAJES_BREE.nob.rumor, "alerta");
+          estado.banderas.avisoNob = true;
+        }
+        cambiarSalud(10);
+        irA("incidente_salon");
+      }},
+      { texto: "Preguntar a Nob por el montaraz del rincon y acercarte luego a Trancos", accion: function () {
+        escribir("Nob asiente con respeto: 'Es Trancos, senor. Nadie sabe de donde viene, pero sabe mas de los caminos que cualquiera.'", "evento");
+        irA("sala_trancos");
+      }}
+    ];
+  }
+};
+ESCENAS.incidente_salon = {
+  titulo: "3. El alboroto en el salon",
+  lugar: "Salon comun",
+  texto: function () {
+    return "Pippin esta a punto de contar la fiesta de despedida de Bilbo ante hombres de ojos astutos como Bill Helechal. " +
+      "Para distraer al publico te subes a una mesa y entonas una vieja cancion de la Comarca. " +
+      "Al dar un salto resbalas: el Anillo en tu bolsillo parece tirar de tu mano con fuerza.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Sujetar el bolsillo con fuerza y caer al suelo sin tocar el Anillo", accion: function () {
+          escribir("Te das un buen golpe y todos rien, pero nadie vio nada extrano. Trancos asiente desde la sombra.", "ok");
+          cambiarSalud(-5);
+          irA("sala_trancos");
+      }},
+      { texto: "Dejar que el Anillo se deslice en tu dedo al caer y desaparecer", accion: function () {
+          ponerseAnillo();
+          escribir("El salon estalla en panico. Bill Helechal sale corriendo hacia la lluvia.", "alerta");
+          estado.banderas.desaparecioEnBree = true;
+          irA("sala_trancos");
+      }}
+    ];
+  }
+};
+ESCENAS.sala_trancos = {
+  titulo: "4. La sala privada de Trancos",
+  lugar: "Cuarto de Bree",
+  texto: function () {
+    return "A puerta cerrada, Trancos se quita la capucha y muestra ojos grises y cansados. " +
+      "Os advierte que los Jinetes Negros ya rondan Bree. En ese instante entra Mantecona con la carta olvidada de Gandalf: " +
+      "'No es oro todo lo que reluce... el verdadero nombre de Trancos es Aragorn.'";
+  },
+  opciones: function () {
+    return [
+      { texto: "Aceptar a Trancos como guia hacia Rivendel y guardar la carta", accion: function () {
+          estado.confiaEnTrancos = true;
+          darObjeto("carta_gandalf");
+          irA("noche_asalto");
+      }},
+      { texto: "Desconfiar al principio pero aceptar pasar la noche en su habitacion", accion: function () {
+          darObjeto("carta_gandalf");
+          escribir("Sam no le quita el ojo de encima, pero acepta el plan por seguridad.", "evento");
+          cambiarPeligro(5);
+          irA("noche_asalto");
+      }}
+    ];
+  }
+};
+ESCENAS.noche_asalto = {
+  titulo: "5. La noche del asalto",
+  lugar: "Posada de noche",
+  texto: function () {
+    return "Por consejo de Trancos dejais almohadas bajo las mantas en vuestro cuarto y dormis en su sala. " +
+      "Antes del alba se oye el crujir de madera y un silbido frio en el pasillo. " +
+      "Al asomaros despues, las camas de vuestro cuarto estan acuchilladas de arriba abajo.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Recoger una tea resinosa del pasillo y bajar en silencio al establo", accion: function () {
+          darObjeto("antorcha");
+          estado.dia += 1;
+          irA("establo_alba");
+      }},
+      { texto: "Salir cuanto antes sin perder un segundo", accion: function () {
+          estado.dia += 1;
+          irA("establo_alba");
+      }}
+    ];
+  }
+};
+ESCENAS.establo_alba = {
+  titulo: "6. El establo al alba y Bill el Poni",
+  lugar: "Establos de Bree",
+  texto: function () {
+    return "Todos los ponis de la posada han huido en la noche. " +
+      "Solo queda un poni flaco y maltrecho que Bill Helechal vende a precio abusivo, " +
+      "mirando con una sonrisa torcida mientras calcula vuestro rumbo.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Comprar al poni (Sam lo llamara Bill) para cargar las mochilas", accion: function () {
+          estado.tienePoni = true;
+          escribir("Sam acaricia al poni y promete cuidarlo. Vuestras espaldas lo agradecen.", "ok");
+          cambiarSalud(5);
+          irA("bosque_chet");
+      }},
+      { texto: "Rechazar el trato de Helechal y cargar todo a pie", accion: function () {
+          escribir("El peso de las mochilas os agota pronto, pero no dais ni una moneda a Helechal.", "evento");
+          cambiarSalud(-10);
+          irA("bosque_chet");
+      }}
+    ];
+  }
+};
+ESCENAS.bosque_chet = {
+  titulo: "7. Los bosques de Chet",
+  lugar: "Bosque de Chet",
+  texto: function () {
+    return "Atras quedan las colinas de Bree. El Camino del Este es ancho y rapido, " +
+      "pero Trancos advierte que los Jinetes vigilan cada recodo de la calzada. " +
+      "Al norte se abren senderos humedos entre robles espesos.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Seguir a Trancos por los senderos ocultos del bosque de Chet", accion: function () {
+          estado.dia += 1;
+          escribir("Tardais mas, pero ningun ojo os sigue desde la calzada.", "ok");
+          cambiarPeligro(-5);
+          irA("marismas_moscagua");
+      }},
+      { texto: "Ahorrar tiempo avanzando un tramo por el Camino del Este", accion: function () {
+          escribir("Un jinete oscuro recorta su silueta a lo lejos; os lanzais a la cuneta justo a tiempo.", "alerta");
+          cambiarPeligro(18);
+          irA("marismas_moscagua");
+      }}
+    ];
+  }
+};
+ESCENAS.marismas_moscagua = {
+  titulo: "8. Las Marismas de Moscagua",
+  lugar: "Marismas",
+  texto: function () {
+    return "Durante dos dias chapoteais entre juncos, charcas frias y nubes de mosquitos. " +
+      "Nadie canta ya. Sin embargo, junto a un arroyo limpio Trancos senala unas hojas estrechas de olor fresco: " +
+      "athelas, la hierba que trajeron los antiguos reyes.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Recoger hojas de athelas antes de seguir hacia las colinas", accion: function () {
+          darObjeto("athelas");
+          estado.dia += 2;
+          irA("brillo_noche");
+      }},
+      { texto: "No detenerse y apretar el paso para salir del barro cuanto antes", accion: function () {
+          estado.dia += 1;
+          cambiarSalud(-5);
+          irA("brillo_noche");
+      }}
+    ];
+  }
+};
+ESCENAS.brillo_noche = {
+  titulo: "9. Relampagos en la lejania",
+  lugar: "Tierras Salvajes",
+  texto: function () {
+    return "Al caer la noche en un claro seco, el cielo hacia el este se ilumina con destellos blancos y azules " +
+      "sobre una colina solitaria: la Cima de los Vientos. No hay nubes ni truenos. " +
+      "Trancos murmura que aquella luz no es natural y que quiza Gandalf haya pasado por alli.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Mantener guardia por turnos sin encender fuego", accion: function () {
+          estado.dia += 1;
+          escribir("La noche es helada, pero pasais inadvertidos hasta el amanecer.", "ok");
+          irA("cima_ladera");
+      }},
+      { texto: "Encender una hoguera pequena para entrar en calor", accion: function () {
+          estado.dia += 1;
+          cambiarSalud(10);
+          cambiarPeligro(15);
+          escribir("El calor os reconforta, aunque el humo delata vuestra posicion en la llanura.", "alerta");
+          irA("cima_ladera");
+      }}
+    ];
+  }
+};
+ESCENAS.cima_ladera = {
+  titulo: "10. La Cima de los Vientos (Amon Sul)",
+  lugar: "Amon Sul",
+  texto: function () {
+    return "En lo alto de la colina yacen las piedras rotas de la antigua atalaya. " +
+      "Sobre un canto quemado encontrais una marca reciente: una runa G con tres trazos debajo. " +
+      "Desde el borde se ven cinco puntos oscuros avanzando despacio por el camino del sur.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Bajar a la hondonada protegida del lado oeste antes del anochecer", destino: "hondonada_noche" },
+      { texto: "Inspeccionar bien las cenizas de la torre antes de bajar", accion: function () {
+          escribir("Confirmas que Gandalf combatio aqui hace tres dias y partio hacia el este.", "ok");
+          darObjeto("antorcha");
+          cambiarPeligro(5);
+          irA("hondonada_noche");
+      }}
+    ];
+  }
+};
+ESCENAS.hondonada_noche = {
+  titulo: "11. La hondonada al anochecer",
+  lugar: "Hondonada",
+  texto: function () {
+    return "La noche cae como una losa sobre Amon Sul. Trancos relata la balada de Beren y Luthien para calmar los animos, " +
+      "pero de pronto las sombras al borde del talud parecen espesarse y el aire se hiela. " +
+      "Cinco siluetas altas y silenciosas descienden hacia vosotros.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Empunar la espada de los Tumulos y mantener el fuego vivo", destino: "ataque_nazgul" },
+      { texto: "Preparar la tea resinosa para ayudar a Trancos a repelerlos", accion: function () {
+          if (tiene("antorcha")) {
+            escribir("Alzas la tea encendida junto a Trancos; las sombras dudan un instante.", "ok");
+            estado.banderas.usoFuego = true;
+          } else {
+            escribir("Buscas ramas secas a toda prisa junto a la fogata.", "evento");
+          }
+          irA("ataque_nazgul");
+      }}
+    ];
+  }
+};
+ESCENAS.ataque_nazgul = {
+  titulo: "12. El ataque en la Cima de los Vientos",
+  lugar: "Amon Sul",
+  texto: function () {
+    return "El mas alto de los espectros avanza con una corona palida y un punal largo que brilla con luz fria. " +
+      "El terror paraliza a Merry y Pippin. Sientes una orden silenciosa que te empuja a ponerte el Anillo.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Gritar 'O Elbereth! Gilthoniel!' y lanzar un tajo con tu espada sin usar el Anillo", accion: function () {
+          escribir("Tu hoja rasga su manto, pero el punal helado te alcanza el hombro antes de que Trancos salte con fuego!", "alerta");
+          estado.heridoMorgul = true;
+          cambiarSalud(-30);
+          cambiarPeligro(15);
+          irA("herida_athelas");
+      }},
+      { texto: "Ceder al terror y ponerte el Anillo Unico", accion: function () {
+          ponerseAnillo();
+          escribir("Los ves con rostros palidos y ojos ardientes. El rey espectro te clava su hoja en el hombro!", "alerta");
+          estado.heridoMorgul = true;
+          cambiarSalud(-40);
+          irA("herida_athelas");
+      }}
+    ];
+  }
+};
+ESCENAS.herida_athelas = {
+  titulo: "13. La herida de Morgul",
+  lugar: "Hondonada",
+  texto: function () {
+    return "Los espectros se han retirado en la oscuridad, pero la hoja se deshace como humo en manos de Trancos. " +
+      "Una esquirla helada avanza hacia tu corazon: solo en Rivendel podra curarse del todo.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Entregar las hojas de athelas a Trancos para que prepare una infusion", accion: function () {
+          if (tiene("athelas")) {
+            quitarObjeto("athelas");
+            escribir("El aroma fresco de athelas despeja el hielo del hombro. Podras resistir varios dias mas.", "ok");
+            cambiarSalud(22);
+            estado.banderas.curadoAthelas = true;
+          } else {
+            escribir("No llevabas athelas; Trancos busca entre las rocas y apenas halla unas briznas.", "evento");
+            cambiarSalud(8);
+          }
+          estado.dia += 1;
+          irA("descenso_camino");
+      }},
+      { texto: "Beber de la cantimplora y ponerse en marcha de inmediato", accion: function () {
+          if (tiene("frasco_agua")) { quitarObjeto("frasco_agua"); cambiarSalud(10); }
+          estado.dia += 1;
+          irA("descenso_camino");
+      }}
+    ];
+  }
+};
+ESCENAS.descenso_camino = {
+  titulo: "14. El descenso febril",
+  lugar: "Colinas del Este",
+  texto: function () {
+    return "El brazo izquierdo pesa como el plomo y el mundo parece desenfocado en los bordes. " +
+      "Sam te sostiene si vas a pie, o guia con cuidado a Bill el Poni si lo trajiste desde Bree. " +
+      "A lo lejos serpentea el rio Mitheithel y el Ultimo Puente.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Avanzar despacio a cubierto hasta el Ultimo Puente", accion: function () {
+          estado.dia += 2;
+          cambiarSalud(estado.tienePoni ? -4 : -10);
+          irA("ultimo_puente");
+      }},
+      { texto: "Forzar la marcha para llegar antes de que la fiebre empeore", accion: function () {
+          estado.dia += 1;
+          cambiarSalud(-8);
+          cambiarPeligro(8);
+          irA("ultimo_puente");
+      }}
+    ];
+  }
+};
+ESCENAS.ultimo_puente = {
+  titulo: "15. El Ultimo Puente",
+  lugar: "Ultimo Puente",
+  texto: function () {
+    return "Los tres arcos de piedra cruzan las aguas grises del Mitheithel. " +
+      "Trancos se adelanta solo a explorar y regresa con una sonrisa seria: " +
+      "sobre el barro del puente hallo una piedra verde berilo, senal de un amigo elfo de Rivendel.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Guardar la piedra berilo como amuleto de esperanza y cruzar rapido", accion: function () {
+          darObjeto("berilo");
+          cambiarPeligro(-8);
+          irA("bosque_trolls");
+      }},
+      { texto: "Cruzar el puente en silencio y internarse al norte en los bosques", destino: "bosque_trolls" }
+    ];
+  }
+};
+ESCENAS.bosque_trolls = {
+  titulo: "16. El Bosque de los Trolls",
+  lugar: "Bosque de Trolls",
+  texto: function () {
+    return "La lluvia arrecia entre pinos oscuros y quebradas de piedra. " +
+      "Las provisiones escasean y cada noche te cuesta mas distinguir las ramas reales de las sombras. " +
+      "Aun asi, el olor de las montanas lejanas anuncia que Rivendel esta mas cerca.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Seguir un sendero lateral entre rocas musgosas", accion: function () {
+          estado.dia += 2;
+          cambiarSalud(-6);
+          irA("trolls_piedra");
+      }},
+      { texto: "Descansar medio dia bajo un saliente seco para recuperar fuerzas", accion: function () {
+          estado.dia += 2;
+          cambiarSalud(8);
+          cambiarPeligro(10);
+          irA("trolls_piedra");
+      }}
+    ];
+  }
+};
+ESCENAS.trolls_piedra = {
+  titulo: "17. Los tres trolls de piedra",
+  lugar: "Claro de los Trolls",
+  texto: function () {
+    return "Entre los arboles aparecen tres figuras enormes cubiertas de liquen: " +
+      "son los trolls que el amanecer convirtio en piedra en la vieja aventura de Bilbo. " +
+      "Al verlos, Sam recita una copla graciosa sobre trolls y consigue arrancarte una sonrisa en mitad de la fiebre.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Agradecer la copla a Sam y volver hacia el borde del camino", accion: function () {
+          escribir("El animo renovado frena el frio de la herida.", "ok");
+          cambiarSalud(10);
+          irA("glorfindel_camino");
+      }},
+      { texto: "Buscar hierbas en el claro antes de partir", accion: function () {
+          if (!tiene("athelas")) darObjeto("athelas");
+          else escribir("Solo hallas helechos humedos, pero recobras el aliento.", "evento");
+          irA("glorfindel_camino");
+      }}
+    ];
+  }
+};
+ESCENAS.glorfindel_camino = {
+  titulo: "18. Cascabeles en el camino",
+  lugar: "Camino a Bruinen",
+  texto: function () {
+    return "Al acercaros de nuevo a la calzada resuena el galope veloz de un caballo. " +
+      "Os ocultais entre los matorrales, pero el sonido trae campanillas de plata: " +
+      "un senor elfo de capa blanca, Glorfindel de Rivendel, frena a su corcel Asfaloth y saluda a Aragorn.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Montar en Asfaloth por orden de Glorfindel para ganar velocidad", accion: function () {
+          escribir("Glorfindel toca tu frente con manos calidas y la niebla retrocede un poco.", "ok");
+          cambiarSalud(15);
+          cambiarPeligro(-10);
+          estado.banderas.conGlorfindel = true;
+          irA("marcha_bruinen");
+      }},
+      { texto: "Mostrar la piedra berilo si la guardaste y preguntar por los Jinetes", accion: function () {
+          if (tiene("berilo")) {
+            escribir("Glorfindel sonrie: 'Veo que hallaste mi senal. Sube a Asfaloth, los Nueve nos pisan los talones.'", "ok");
+            cambiarPeligro(-15);
+          } else {
+            escribir("'Los Nueve cierran el paso hacia el Vado. No hay tiempo que perder!'", "alerta");
+          }
+          cambiarSalud(10);
+          estado.banderas.conGlorfindel = true;
+          irA("marcha_bruinen");
+      }}
+    ];
+  }
+};
+ESCENAS.marcha_bruinen = {
+  titulo: "19. La carrera hacia el Bruinen",
+  lugar: "Laderas del Bruinen",
+  texto: function () {
+    return "Durante dos jornadas apenas dormis. Desde las crestas del sur llegan gritos agudos " +
+      "que se responden unos a otros: los Nueve Jinetes Negros se han reunido y os cortan el paso " +
+      "justo antes del descenso al Vado del Bruinen.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Aferrarte a las crines de Asfaloth y prepararte para la bajada", accion: function () {
+          estado.dia += 2;
+          irA("emboscada_vado");
+      }},
+      { texto: "Usar athelas ahora si aun te quedan hojas antes del sprint final", accion: function () {
+          if (tiene("athelas")) {
+            quitarObjeto("athelas");
+            cambiarSalud(20);
+            escribir("Tu pulso se fortalece justo antes de la prueba decisiva.", "ok");
+          } else {
+            escribir("Ya no te quedan hojas, solo tu voluntad para llegar al rio.", "evento");
+          }
+          estado.dia += 2;
+          irA("emboscada_vado");
+      }}
+    ];
+  }
+};
+ESCENAS.emboscada_vado = {
+  titulo: "20. La emboscada en la cuesta",
+  lugar: "Cuesta del Vado",
+  texto: function () {
+    return "Cinco Jinetes surgen de los arboles a tu espalda y otros cuatro cierran el fondo de la cuesta. " +
+      "Glorfindel grita en lengua elfica: 'Noro lim, Asfaloth!' " +
+      "El caballo blanco sale disparado cuesta abajo como una flecha mientras las capas negras te persiguen.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Agacharte sobre el cuello de Asfaloth y confiar en su velocidad", accion: function () {
+          escribir("Asfaloth esquiva al jinete mas cercano y salta directo a las aguas poco profundas del Vado!", "ok");
+          irA("vado_bruinen");
+      }},
+      { texto: "Desenvainar la espada de los Tumulos para apartar al jinete del flanco", accion: function () {
+          escribir("El brillo de tu hoja hace recular al caballo negro un paso vital; cruzas el rio!", "ok");
+          cambiarPeligro(-5);
+          irA("vado_bruinen");
+      }}
+    ];
+  }
+};
+ESCENAS.vado_bruinen = {
+  titulo: "21. El Vado del Bruinen",
+  lugar: "Vado del Bruinen",
+  texto: function () {
+    return "Al otro lado del rio, Asfaloth se gira. Los Nueve se detienen un segundo ante la corriente, " +
+      "pero su capitan alza la espada y entra en el agua llamandote por el Anillo. " +
+      "Tu vision se oscurece; tienes fuerzas para un ultimo gesto.";
+  },
+  opciones: function () {
+    return [
+      { texto: "Alzar tu espada y gritar: 'Por Elbereth y Luthien! No tendreis ni el Anillo ni a mi!'", accion: function () {
+          escribir("Un rugido atronador baja por el canion: olas blancas con forma de caballos arrastran a los Nueve!", "ok");
+          estado.banderas.desafioValiente = true;
+          irA("rivendel_despertar");
+      }},
+      { texto: "Resistir sin ponerte el Anillo mientras Aragorn y Glorfindel acuden con antorchas", accion: function () {
+          escribir("El agua encantada de Elrond se levanta como un muro espumoso y barre a los Jinetes del vado!", "ok");
+          irA("rivendel_despertar");
+      }}
+    ];
+  }
+};
+ESCENAS.rivendel_despertar = {
+  titulo: "22. La Casa de Elrond (Rivendel)",
+  lugar: "Rivendel",
+  texto: function () {
+    const nota = estado.anilloUsado === 0
+      ? "Ademas, lograste completar todo el camino sin ceder ni una vez al Anillo!"
+      : "Usaste el Anillo " + estado.anilloUsado + " vez/veces, pero tu voluntad resistio hasta el Vado.";
+    return "Despiertas en una cama limpia entre aromas de bosque y el murmullo de una cascada. " +
+      "Junto a ti, Gandalf el Gris sonrie con alivio: 'Estas en Rivendel, Frodo. Elrond ha sacado la esquirla.' " +
+      "Sam, Merry, Pippin, Aragorn y hasta Bill el Poni estan a salvo. " + nota;
+  },
+  opciones: function () {
+    estado.terminado = true;
+    return [
+      { texto: "VICTORIA! Jugar de nuevo desde Bree para probar otras decisiones", accion: reiniciarPartida }
+    ];
+  }
+};
+ESCENAS.final_nazgul = {
+  titulo: "Final oscuro: Atrapado por los Nueve",
+  lugar: "Sombra",
+  texto: function () {
+    return "El peligro alcanzo el limite maximo. En la noche de Eriador, los Jinetes Negros rodean el campamento " +
+      "sin salida posible y el silencio cae sobre el camino a Rivendel.";
+  },
+  opciones: function () {
+    estado.terminado = true;
+    return [{ texto: "Volver a intentarlo desde la Puerta de Bree", accion: reiniciarPartida }];
+  }
+};
+
+ESCENAS.final_caido = {
+  titulo: "Final oscuro: Vencido por la herida",
+  lugar: "Camino del Este",
+  texto: function () {
+    return "El cansancio y el frio de la hoja de Morgul agotan las ultimas fuerzas de Frodo antes de divisar el Bruinen. " +
+      "Sam no se aparta de tu lado, pero Rivendel queda demasiado lejos.";
+  },
+  opciones: function () {
+    estado.terminado = true;
+    return [{ texto: "Volver a intentarlo desde la Puerta de Bree", accion: reiniciarPartida }];
+  }
+};
+function registrarVisita(id) {
+  if (estado.visitadas.indexOf(id) === -1) {
+    estado.visitadas.push(id);
+  }
+}
+
+function obtenerPista() {
+  if (estado.escena === "poney_salon" || estado.escena === "incidente_salon") {
+    return "Pista: evitar el Anillo en Bree reduce mucho la alerta de los Jinetes.";
+  }
+  if (estado.escena === "marismas_moscagua") {
+    return "Pista: las hojas de athelas seran valiosisimas despues de la Cima de los Vientos.";
+  }
+  if (estado.heridoMorgul && tiene("athelas")) {
+    return "Pista: puedes escribir 'usar athelas' para aliviar la herida de Morgul.";
+  }
+  return "Pista: combina prudencia para no atraer a los Nazgul con el cuidado de la salud de Frodo.";
+}
+const GFX_COLOR_CAMINO = "#5a4935";
+const GFX_COLOR_RECORRIDO = "#d8a84e";
+const GFX_COLOR_FRODO = "#f7d279";
+const GFX_COLOR_PELIGRO = "#d9534f";
+const GFX_UMBRAL_PELIGRO = 60;
+
+const HITOS_RUTA = [
+  { id: "bree", nombre: "Bree", x: 34, y: 54 },
+  { id: "chet", nombre: "Chet", x: 108, y: 40 },
+  { id: "marismas", nombre: "Marismas", x: 184, y: 60 },
+  { id: "amon_sul", nombre: "Amon Sul", x: 266, y: 30 },
+  { id: "puente", nombre: "Puente", x: 350, y: 52 },
+  { id: "trolls", nombre: "Trolls", x: 432, y: 36 },
+  { id: "bruinen", nombre: "Bruinen", x: 506, y: 58 },
+  { id: "rivendel", nombre: "Rivendel", x: 572, y: 32 }
+];
+
+const ESCENA_A_ZONA = {
+  puerta_bree: { hito: 0, tema: "bree" },
+  poney_salon: { hito: 0, tema: "posada" },
+  incidente_salon: { hito: 0, tema: "posada" },
+  sala_trancos: { hito: 0, tema: "posada" },
+  noche_asalto: { hito: 0, tema: "sombra" },
+  establo_alba: { hito: 0, tema: "bree" },
+  bosque_chet: { hito: 1, tema: "bosque" },
+  marismas_moscagua: { hito: 2, tema: "marismas" },
+  brillo_noche: { hito: 3, tema: "relampago" },
+  cima_ladera: { hito: 3, tema: "cima" },
+  hondonada_noche: { hito: 3, tema: "sombra" },
+  ataque_nazgul: { hito: 3, tema: "sombra" },
+  herida_athelas: { hito: 3, tema: "cima" },
+  descenso_camino: { hito: 4, tema: "bosque" },
+  ultimo_puente: { hito: 4, tema: "puente" },
+  bosque_trolls: { hito: 5, tema: "bosque" },
+  trolls_piedra: { hito: 5, tema: "trolls" },
+  glorfindel_camino: { hito: 6, tema: "bosque" },
+  marcha_bruinen: { hito: 6, tema: "sombra" },
+  emboscada_vado: { hito: 6, tema: "sombra" },
+  vado_bruinen: { hito: 6, tema: "bruinen" },
+  rivendel_despertar: { hito: 7, tema: "rivendel" },
+  final_nazgul: { hito: 3, tema: "sombra" },
+  final_caido: { hito: 5, tema: "sombra" }
+};
+
+function dibujarIlustracion(tema, peligroAlto) {
+  let cielo = "#1d1a1f";
+  let suelo = "#2b231b";
+  let extra = "";
+  if (tema === "bree") {
+    cielo = "#1a202b"; suelo = "#262018";
+    extra = '<rect x="140" y="64" width="320" height="44" fill="#3a2f24"/>' +
+      '<path d="M265 108 V76 A35 35 0 0 1 335 76 V108 Z" fill="#17130f"/>' +
+      '<circle cx="298" cy="84" r="6" fill="#f0b84c"/>' +
+      '<line x1="90" y1="20" x2="80" y2="54" stroke="#6f89a8" stroke-width="1.5"/>' +
+      '<line x1="480" y1="16" x2="470" y2="50" stroke="#6f89a8" stroke-width="1.5"/>';
+  } else if (tema === "posada") {
+    cielo = "#2c1c14"; suelo = "#3d281b";
+    extra = '<rect x="235" y="54" width="130" height="54" fill="#1f140e" stroke="#6d4c33" stroke-width="3"/>' +
+      '<path d="M275 108 Q300 62 325 108 Z" fill="#e67e22"/>' +
+      '<path d="M288 108 Q300 78 312 108 Z" fill="#f7d279"/>' +
+      '<circle cx="150" cy="70" r="14" fill="#14100d"/>' +
+      '<path d="M132 108 Q150 76 168 108 Z" fill="#14100d"/>';
+  } else if (tema === "bosque" || tema === "trolls") {
+    cielo = "#182422"; suelo = "#222b20";
+    extra = '<polygon points="110,108 135,34 160,108" fill="#1e3627"/>' +
+      '<polygon points="175,108 205,24 235,108" fill="#182d20"/>' +
+      '<polygon points="410,108 440,28 470,108" fill="#1e3627"/>' +
+      '<polygon points="480,108 505,40 530,108" fill="#182d20"/>';
+    if (tema === "trolls") {
+      extra += '<ellipse cx="290" cy="86" rx="22" ry="26" fill="#5e615d"/>' +
+        '<ellipse cx="335" cy="90" rx="18" ry="22" fill="#4f524e"/>';
+    }
+  } else if (tema === "marismas") {
+    cielo = "#1c2629"; suelo = "#24302a";
+    extra = '<ellipse cx="220" cy="108" rx="95" ry="12" fill="#2d474d"/>' +
+      '<ellipse cx="420" cy="112" rx="110" ry="10" fill="#2d474d"/>' +
+      '<rect x="60" y="62" width="480" height="12" fill="#9fb5b8" opacity="0.16"/>' +
+      '<rect x="110" y="80" width="380" height="10" fill="#9fb5b8" opacity="0.14"/>';
+  } else if (tema === "relampago" || tema === "cima") {
+    cielo = "#141826"; suelo = "#262220";
+    extra = '<path d="M90 112 L270 36 L340 36 L510 112 Z" fill="#322d29"/>' +
+      '<rect x="282" y="20" width="12" height="18" fill="#463f38"/>' +
+      '<rect x="310" y="24" width="10" height="14" fill="#463f38"/>';
+    if (tema === "relampago") {
+      extra += '<polyline points="300,4 288,26 306,26 292,50" fill="none" stroke="#9fd8ff" stroke-width="3"/>';
+    }
+  } else if (tema === "puente" || tema === "bruinen") {
+    cielo = "#182330"; suelo = "#262a26";
+    extra = '<rect x="0" y="96" width="600" height="34" fill="#2a5470"/>' +
+      '<path d="M120 96 Q200 62 280 96 Q360 62 440 96" fill="none" stroke="#857867" stroke-width="8"/>';
+    if (tema === "bruinen") {
+      extra += '<path d="M40 104 Q110 72 180 104 T340 104 T500 104" fill="none" stroke="#dceefb" stroke-width="5"/>';
+    }
+  } else if (tema === "rivendel") {
+    cielo = "#2b4157"; suelo = "#2d4a34";
+    extra = '<circle cx="485" cy="34" r="18" fill="#f7d279"/>' +
+      '<path d="M40 104 L170 42 L290 104 Z" fill="#3f596b"/>' +
+      '<path d="M260 104 L390 36 L540 104 Z" fill="#354d5e"/>' +
+      '<rect x="265" y="64" width="70" height="40" fill="#d8c39e"/>' +
+      '<polygon points="255,64 300,42 345,64" fill="#8f5d38"/>';
+  } else {
+    cielo = "#190f12"; suelo = "#1e1616";
+    extra = '<path d="M210 112 L226 52 L242 112 Z" fill="#090808"/>' +
+      '<path d="M284 112 L300 40 L316 112 Z" fill="#090808"/>' +
+      '<path d="M358 112 L374 52 L390 112 Z" fill="#090808"/>' +
+      '<circle cx="300" cy="54" r="3" fill="#e05a4f"/>';
+  }
+  const velo = peligroAlto ? '<rect x="0" y="0" width="600" height="130" fill="#c95248" opacity="0.14"/>' : "";
+  return '<svg viewBox="0 0 600 130" role="img" aria-label="Ilustracion de la escena">' +
+    '<rect width="600" height="130" fill="' + cielo + '"/>' +
+    '<rect y="98" width="600" height="32" fill="' + suelo + '"/>' +
+    extra + velo + '</svg>';
+}
+
+function dibujarMapaRuta(indiceHito, peligroAlto) {
+  let puntos = [];
+  for (let i = 0; i < HITOS_RUTA.length; i++) {
+    puntos.push(HITOS_RUTA[i].x + "," + HITOS_RUTA[i].y);
+  }
+  let recorridos = [];
+  for (let i = 0; i <= indiceHito && i < HITOS_RUTA.length; i++) {
+    recorridos.push(HITOS_RUTA[i].x + "," + HITOS_RUTA[i].y);
+  }
+  let nodos = "";
+  for (let i = 0; i < HITOS_RUTA.length; i++) {
+    const h = HITOS_RUTA[i];
+    const esActual = (i === indiceHito);
+    const fill = esActual ? GFX_COLOR_FRODO : (i < indiceHito ? GFX_COLOR_RECORRIDO : "#6f604d");
+    const radio = esActual ? 6 : 4;
+    if (esActual && peligroAlto) {
+      nodos += '<circle cx="' + h.x + '" cy="' + h.y + '" r="11" fill="none" stroke="' + GFX_COLOR_PELIGRO + '" stroke-width="2"/>';
+    }
+    nodos += '<circle cx="' + h.x + '" cy="' + h.y + '" r="' + radio + '" fill="' + fill + '"/>';
+    nodos += '<text x="' + h.x + '" y="' + (h.y + 18) + '" text-anchor="middle" fill="#b7a387" font-size="10" font-family="system-ui,sans-serif">' + h.nombre + '</text>';
+  }
+  return '<svg viewBox="0 0 606 86" role="img" aria-label="Mapa de Bree a Rivendel">' +
+    '<polyline points="' + puntos.join(" ") + '" fill="none" stroke="' + GFX_COLOR_CAMINO + '" stroke-width="3" stroke-dasharray="5,4"/>' +
+    '<polyline points="' + recorridos.join(" ") + '" fill="none" stroke="' + GFX_COLOR_RECORRIDO + '" stroke-width="3.5"/>' +
+    nodos + '</svg>';
+}
+
+function actualizarGraficos(idEscena) {
+  const info = ESCENA_A_ZONA[idEscena] || { hito: 0, tema: "bree" };
+  const peligroAlto = estado.peligro >= GFX_UMBRAL_PELIGRO;
+  const contSvg = document.getElementById("ilustracionEscena");
+  const contMapa = document.getElementById("mapaRuta");
+  const txtTramo = document.getElementById("txtTramo");
+  const txtAlerta = document.getElementById("txtAlertaGfx");
+  if (contSvg) contSvg.innerHTML = dibujarIlustracion(info.tema, peligroAlto);
+  if (contMapa) contMapa.innerHTML = dibujarMapaRuta(info.hito, peligroAlto);
+  if (txtTramo && HITOS_RUTA[info.hito]) {
+    txtTramo.textContent = "Tramo: " + HITOS_RUTA[info.hito].nombre + " (" + (info.hito + 1) + "/8)";
+  }
+  if (txtAlerta) {
+    txtAlerta.textContent = peligroAlto ? "Alerta Nazgul alta" : "Senda vigilada";
+    txtAlerta.style.color = peligroAlto ? GFX_COLOR_PELIGRO : "";
+  }
+}
+ESCENA_A_ZONA.patio_poney = { hito: 0, tema: "cuadras" };
+ESCENA_A_ZONA.charlas_poney = { hito: 0, tema: "posada" };
+
+const _dibujarIlustracionBase = dibujarIlustracion;
+dibujarIlustracion = function (tema, peligroAlto) {
+  if (tema === "cuadras") {
+    const velo = peligroAlto ? '<rect x="0" y="0" width="600" height="130" fill="#c95248" opacity="0.14"/>' : "";
+    return '<svg viewBox="0 0 600 130" role="img" aria-label="Patio y cuadras de El Poney Pisador">' +
+      '<rect width="600" height="130" fill="#1b1c24"/>' +
+      '<rect y="96" width="600" height="34" fill="#2b2219"/>' +
+      '<rect x="70" y="34" width="210" height="66" fill="#3a2a1e" stroke="#5a422e" stroke-width="2"/>' +
+      '<rect x="92" y="48" width="26" height="22" fill="#f0b84c"/>' +
+      '<rect x="140" y="48" width="26" height="22" fill="#f0b84c"/>' +
+      '<rect x="188" y="48" width="26" height="22" fill="#f0b84c"/>' +
+      '<rect x="320" y="50" width="210" height="50" fill="#2c1f16" stroke="#5a422e" stroke-width="2"/>' +
+      '<circle cx="425" cy="60" r="6" fill="#f7d279"/>' +
+      '<ellipse cx="378" cy="86" rx="18" ry="11" fill="#6b4b32"/>' +
+      '<circle cx="395" cy="76" r="6" fill="#6b4b32"/>' +
+      '<ellipse cx="468" cy="88" rx="17" ry="10" fill="#8c6745"/>' +
+      '<circle cx="452" cy="78" r="6" fill="#8c6745"/>' +
+      velo + '</svg>';
+  }
+  return _dibujarIlustracionBase(tema, peligroAlto);
+};
+const GFX_LLUVIA_GOTAS = 28;
+const GFX_VELOCIDAD_LLUVIA = 1.0;
+
+function svgHobbit(x, y, escala, capaColor, peloColor, claseAnim, conMochila, conFarol, gesto) {
+  const s = escala || 1;
+  const capa = capaColor || "#2d4c34";
+  const pelo = peloColor || "#5c3b21";
+  const cls = claseAnim || "m4-hobbit";
+  const g = gesto || "leal";
+  let extra = "";
+  if (conMochila) {
+    extra += '<rect x="-17" y="-29" width="9" height="16" rx="3" fill="#6e4b2a" stroke="#3c2613" stroke-width="1.1"/>' +
+      '<line x1="-17" y1="-22" x2="-8" y2="-22" stroke="#3c2613" stroke-width="1"/>';
+  }
+  if (conFarol) {
+    extra += '<line x1="12" y1="-20" x2="21" y2="-15" stroke="#3c2613" stroke-width="1.6"/>' +
+      '<circle class="m4-farol" cx="22" cy="-11" r="11" fill="#f7c85c" opacity="0.34"/>' +
+      '<rect x="19.5" y="-15" width="5" height="7" rx="1" fill="#ffe494" stroke="#5a3c1a" stroke-width="0.9"/>';
+  }
+  let cejas = '<path d="M-5.5 -40.5 Q-3 -42 -1 -40.5 M1 -40.5 Q3 -42 5.5 -40.5" fill="none" stroke="#3b2514" stroke-width="0.9"/>';
+  let boca = '<path d="M-3 -33.5 Q0 -31 3 -33.5" fill="none" stroke="#6b3a28" stroke-width="1.2" stroke-linecap="round"/>';
+  if (g === "alegre") {
+    cejas = '<path d="M-5.5 -41.5 Q-3 -43.5 -1 -41.5 M1 -41.5 Q3 -43.5 5.5 -41.5" fill="none" stroke="#3b2514" stroke-width="0.9"/>';
+    boca = '<path d="M-3.8 -34 Q0 -29.8 3.8 -34 Z" fill="#fff3e0" stroke="#6b3a28" stroke-width="0.9"/>';
+  } else if (g === "serio") {
+    cejas = '<path d="M-5.5 -41 L-1 -39.8 M5.5 -41 L1 -39.8" fill="none" stroke="#2e1b0e" stroke-width="1"/>';
+    boca = '<path d="M-2.8 -33 Q0 -33.8 2.8 -33" fill="none" stroke="#6b3a28" stroke-width="1.1" stroke-linecap="round"/>';
+  } else if (g === "curioso") {
+    cejas = '<path d="M-5.5 -41.5 Q-3 -43 -1 -41 M1 -40.5 L5.5 -40.5" fill="none" stroke="#3b2514" stroke-width="0.9"/>';
+    boca = '<path d="M-2.2 -33.5 Q1 -31.5 3.6 -33.8" fill="none" stroke="#6b3a28" stroke-width="1.15" stroke-linecap="round"/>';
+  }
+  return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')"><g class="' + cls + '">' +
+    '<ellipse cx="0" cy="2" rx="13" ry="3.5" fill="#090807" opacity="0.55"/>' +
+    extra +
+    '<path d="M-13 0 L-9 -30 Q0 -36 9 -30 L13 0 Q0 3 -13 0 Z" fill="' + capa + '" stroke="#152017" stroke-width="1.2"/>' +
+    '<path d="M-7 -28 L0 -14 L7 -28" fill="none" stroke="#18261a" stroke-width="1.2" opacity="0.7"/>' +
+    '<circle cx="0" cy="-26" r="1.7" fill="#d8a84e"/>' +
+    '<ellipse cx="-4.8" cy="1" rx="3.8" ry="2" fill="#7c5638"/>' +
+    '<ellipse cx="4.8" cy="1" rx="3.8" ry="2" fill="#7c5638"/>' +
+    '<path d="M-10.5 -32 Q-12 -49 0 -49 Q12 -49 10.5 -32 Z" fill="' + capa + '" stroke="#152017" stroke-width="1"/>' +
+    '<circle cx="0" cy="-37.5" r="8.6" fill="#e5be96" stroke="#855a3a" stroke-width="0.7"/>' +
+    '<path d="M-8.5 -40 Q-6 -48 -1 -46 Q3 -49 7 -45 Q9 -42 8.5 -39 Q4 -43 0 -42 Q-4 -43 -8.5 -40 Z" fill="' + pelo + '"/>' +
+    '<ellipse cx="-4.4" cy="-35.2" rx="1.9" ry="1.1" fill="#d97a6c" opacity="0.45"/>' +
+    '<ellipse cx="4.4" cy="-35.2" rx="1.9" ry="1.1" fill="#d97a6c" opacity="0.45"/>' +
+    '<circle cx="-3" cy="-38" r="1.5" fill="#fffdf8"/><circle cx="-2.7" cy="-38" r="0.9" fill="#1e1712"/>' +
+    '<circle cx="3" cy="-38" r="1.5" fill="#fffdf8"/><circle cx="3.3" cy="-38" r="0.9" fill="#1e1712"/>' +
+    cejas + boca +
+    '</g></g>';
+}
+
+function svgPoniSilueta(x, y, escala, colorPelo) {
+  const s = escala || 1;
+  const col = colorPelo || "#694930";
+  return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')"><g class="m4-hobbit-b">' +
+    '<ellipse cx="0" cy="3" rx="22" ry="4.5" fill="#090807" opacity="0.5"/>' +
+    '<rect x="-15" y="-14" width="4" height="16" rx="1.5" fill="#47301e"/>' +
+    '<rect x="-6" y="-14" width="4" height="16" rx="1.5" fill="' + col + '"/>' +
+    '<rect x="7" y="-14" width="4" height="16" rx="1.5" fill="#47301e"/>' +
+    '<rect x="14" y="-14" width="4" height="16" rx="1.5" fill="' + col + '"/>' +
+    '<ellipse cx="0" cy="-22" rx="21" ry="11" fill="' + col + '" stroke="#2c1d12" stroke-width="1.2"/>' +
+    '<rect x="-8" y="-33" width="16" height="9" rx="2.5" fill="#594128" stroke="#2c1d12" stroke-width="1"/>' +
+    '<path d="M16 -26 L26 -38 L31 -34 L25 -20 Z" fill="' + col + '"/>' +
+    '<polygon points="24,-37 26,-43 29,-37" fill="' + col + '"/>' +
+    '<ellipse cx="29" cy="-34" rx="5.8" ry="3.8" fill="' + col + '"/>' +
+    '<circle cx="29" cy="-35.2" r="0.9" fill="#140e0a"/>' +
+    '<path d="M-20 -25 Q-27 -18 -24 -8" fill="none" stroke="#2e1e12" stroke-width="3" stroke-linecap="round"/>' +
+    '</g></g>';
+}
+
+function svgLluviaAnimada(cantidad) {
+  const n = cantidad || GFX_LLUVIA_GOTAS;
+  let out = '<g stroke="#9fc1e3" stroke-linecap="round">';
+  for (let i = 0; i < n; i++) {
+    const x = 18 + ((i * 37) % 585);
+    const y = -10 - ((i * 19) % 45);
+    const len = (i % 3 === 0) ? 16 : 11;
+    const delay = ((i * 0.13) % 1.2).toFixed(2);
+    const dur = (((i % 2 === 0) ? 0.78 : 1.05) / GFX_VELOCIDAD_LLUVIA).toFixed(2);
+    const cls = (i % 2 === 0) ? "m4-gota" : "m4-gota-lenta";
+    const w = (i % 3 === 0) ? "1.4" : "1.0";
+    out += '<line class="' + cls + '" x1="' + x + '" y1="' + y + '" x2="' + (x - 4) + '" y2="' + (y + len) +
+      '" stroke-width="' + w + '" style="animation-delay:-' + delay + 's;animation-duration:' + dur + 's"/>';
+  }
+  out += '</g>';
+  return out;
+}
+function dibujarPuertaBreeHD(peligroAlto) {
+  const defs = '<defs>' +
+    '<linearGradient id="breeCielo" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#0b111c"/>' +
+      '<stop offset="55%" stop-color="#182233"/>' +
+      '<stop offset="100%" stop-color="#282b34"/>' +
+    '</linearGradient>' +
+    '<radialGradient id="breeLuzFarol" cx="50%" cy="50%" r="50%">' +
+      '<stop offset="0%" stop-color="#ffe18c" stop-opacity="0.95"/>' +
+      '<stop offset="45%" stop-color="#e59b3c" stop-opacity="0.34"/>' +
+      '<stop offset="100%" stop-color="#e59b3c" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '<linearGradient id="breeSuelo" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#25201b"/>' +
+      '<stop offset="100%" stop-color="#13100d"/>' +
+    '</linearGradient>' +
+    '</defs>';
+
+  const fondoAldea =
+    '<path d="M0 112 Q140 58 290 86 Q440 48 600 94 L600 155 L0 155 Z" fill="#141a24"/>' +
+    '<rect x="425" y="70" width="44" height="32" fill="#231f22"/>' +
+    '<polygon points="420,70 447,50 474,70" fill="#171417"/>' +
+    '<rect x="436" y="78" width="8" height="9" fill="#f0b84c" opacity="0.88"/>' +
+    '<rect x="452" y="78" width="8" height="9" fill="#f0b84c" opacity="0.72"/>' +
+    '<rect x="498" y="76" width="38" height="28" fill="#1f1c1f"/>' +
+    '<polygon points="493,76 517,58 541,76" fill="#151215"/>' +
+    '<rect x="512" y="84" width="7" height="8" fill="#e6a445" opacity="0.82"/>';
+
+  const murallasYSeto =
+    '<path d="M0 106 Q45 84 95 100 Q150 82 210 102 L210 156 L0 156 Z" fill="#1a2c1e"/>' +
+    '<path d="M390 102 Q450 82 510 100 Q560 86 600 102 L600 156 L390 156 Z" fill="#1a2c1e"/>' +
+    '<rect x="0" y="96" width="210" height="62" fill="#3a332c" stroke="#221d18" stroke-width="2"/>' +
+    '<rect x="390" y="96" width="210" height="62" fill="#3a332c" stroke="#221d18" stroke-width="2"/>' +
+    '<path d="M0 96 h28 v-10 h22 v10 h28 v-10 h22 v10 h28 v-10 h22 v10 h28 v-10 h22 v10" fill="#463e36" stroke="#221d18" stroke-width="1.5"/>' +
+    '<path d="M390 96 h28 v-10 h22 v10 h28 v-10 h22 v10 h28 v-10 h22 v10 h28 v-10 h22 v10" fill="#463e36" stroke="#221d18" stroke-width="1.5"/>' +
+    '<line x1="0" y1="118" x2="210" y2="118" stroke="#28221d" stroke-width="1.2"/>' +
+    '<line x1="0" y1="138" x2="210" y2="138" stroke="#28221d" stroke-width="1.2"/>' +
+    '<line x1="390" y1="118" x2="600" y2="118" stroke="#28221d" stroke-width="1.2"/>' +
+    '<line x1="390" y1="138" x2="600" y2="138" stroke="#28221d" stroke-width="1.2"/>' +
+    '<rect x="198" y="46" width="38" height="112" fill="#473e36" stroke="#221d18" stroke-width="2"/>' +
+    '<rect x="364" y="46" width="38" height="112" fill="#473e36" stroke="#221d18" stroke-width="2"/>' +
+    '<polygon points="193,48 217,28 241,48" fill="#261f1a"/>' +
+    '<polygon points="359,48 383,28 407,48" fill="#261f1a"/>' +
+    '<rect x="236" y="56" width="128" height="102" fill="#3e362e" stroke="#221d18" stroke-width="2"/>' +
+    '<path d="M250 158 V96 A50 28 0 0 1 350 96 V158 Z" fill="#2b1e14" stroke="#18100a" stroke-width="2.5"/>' +
+    '<line x1="300" y1="68" x2="300" y2="158" stroke="#18100a" stroke-width="2.5"/>' +
+    '<line x1="252" y1="114" x2="348" y2="114" stroke="#4c3d2f" stroke-width="3"/>' +
+    '<line x1="252" y1="138" x2="348" y2="138" stroke="#4c3d2f" stroke-width="3"/>';
+
+  const cartelBree =
+    '<rect x="258" y="42" width="84" height="24" rx="3" fill="#2e1f14" stroke="#c89d4e" stroke-width="2"/>' +
+    '<circle cx="265" cy="54" r="1.8" fill="#c89d4e"/>' +
+    '<circle cx="335" cy="54" r="1.8" fill="#c89d4e"/>' +
+    '<text x="300" y="59" text-anchor="middle" fill="#f7d782" font-size="14" font-weight="bold" letter-spacing="3" font-family="Georgia,serif">BREE</text>';
+
+  const mirillaYGuardian =
+    '<rect x="284" y="88" width="32" height="22" rx="3" fill="#26180f" stroke="#5a4532" stroke-width="2"/>' +
+    '<circle class="m4-farol" cx="300" cy="99" r="38" fill="url(#breeLuzFarol)"/>' +
+    '<circle cx="296" cy="98" r="5.5" fill="#d9b08a"/>' +
+    '<line x1="293" y1="96" x2="299" y2="97" stroke="#2b1b10" stroke-width="1.1"/>' +
+    '<circle cx="294.5" cy="98" r="0.8" fill="#1a120c"/><circle cx="298" cy="98" r="0.8" fill="#1a120c"/>' +
+    '<circle class="m4-farol" cx="308" cy="100" r="4.2" fill="#ffe494"/>' +
+    '<polygon points="282,110 318,110 375,192 225,192" fill="#f7c85c" opacity="0.11"/>';
+
+  const sueloYCharcos =
+    '<rect x="0" y="154" width="600" height="56" fill="url(#breeSuelo)"/>' +
+    '<ellipse cx="300" cy="186" rx="64" ry="8" fill="#273545" opacity="0.65"/>' +
+    '<ellipse class="m4-onda" cx="300" cy="186" rx="14" ry="3" fill="none" stroke="#9fc1e3" stroke-width="1"/>' +
+    '<ellipse cx="122" cy="194" rx="46" ry="6" fill="#24303e" opacity="0.55"/>' +
+    '<ellipse class="m4-onda" cx="122" cy="194" rx="10" ry="2.5" fill="none" stroke="#9fc1e3" stroke-width="1" style="animation-delay:-0.9s"/>';
+
+  const personajes =
+    svgPoniSilueta(62, 180, 0.90, "#6c4b32") +
+    svgPoniSilueta(110, 186, 0.84, "#4d3828") +
+    svgHobbit(168, 192, 1.08, "#36543b", "#6b4827", "m4-hobbit-b", true, false, "alegre") +
+    svgHobbit(214, 194, 1.08, "#3f4b30", "#7d542b", "m4-hobbit", true, false, "curioso") +
+    svgHobbit(260, 196, 1.12, "#2c4a34", "#5c3b21", "m4-hobbit-b", true, false, "leal") +
+    svgHobbit(312, 198, 1.16, "#24432e", "#3d2718", "m4-hobbit", true, true, "serio");
+
+  const niebla =
+    '<ellipse class="m4-niebla" cx="170" cy="152" rx="165" ry="13" fill="#9fb5c8"/>' +
+    '<ellipse class="m4-niebla" cx="455" cy="148" rx="150" ry="12" fill="#9fb5c8" style="animation-delay:-3.2s"/>';
+
+  const velo = peligroAlto ? '<rect x="0" y="0" width="600" height="210" fill="#c95248" opacity="0.14"/>' : "";
+
+  return '<svg viewBox="0 0 600 210" role="img" aria-label="La Puerta Oeste de Bree con murallas, cartel de Bree y los cuatro hobbits bajo la lluvia">' +
+    defs +
+    '<rect width="600" height="210" fill="url(#breeCielo)"/>' +
+    fondoAldea + murallasYSeto + cartelBree + sueloYCharcos + mirillaYGuardian + personajes + niebla +
+    svgLluviaAnimada(GFX_LLUVIA_GOTAS) + velo + '</svg>';
+}
+
+const _dibujarIlustracionPrev358 = dibujarIlustracion;
+dibujarIlustracion = function (tema, peligroAlto) {
+  if (tema === "bree") {
+    return dibujarPuertaBreeHD(peligroAlto);
+  }
+  return _dibujarIlustracionPrev358(tema, peligroAlto);
+};
+const GFX_INTENSIDAD_FUEGO = 1.0;
+
+function svgCebadilla(x, y, escala) {
+  const s = escala || 1;
+  return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')"><g class="m4-hobbit-b">' +
+    '<ellipse cx="0" cy="2" rx="15" ry="3.8" fill="#0d0906" opacity="0.5"/>' +
+    '<path d="M-15 0 L-13 -32 Q0 -38 13 -32 L15 0 Z" fill="#5c3824" stroke="#2a180e" stroke-width="1.2"/>' +
+    '<path d="M-11 -28 L11 -28 L13 0 L-13 0 Z" fill="#e6dcc8" stroke="#8a7a62" stroke-width="1"/>' +
+    '<rect x="-11" y="-17" width="22" height="2.4" fill="#a8987e"/>' +
+    '<circle cx="0" cy="-41" r="9.5" fill="#e2ae8c" stroke="#6b442c" stroke-width="0.9"/>' +
+    '<path d="M-9 -42 Q-10 -48 -5 -48 Q-7 -43 -6 -40 Z" fill="#7a5a40"/>' +
+    '<path d="M9 -42 Q10 -48 5 -48 Q7 -43 6 -40 Z" fill="#7a5a40"/>' +
+    '<ellipse cx="-3.5" cy="-39" rx="2.1" ry="1.3" fill="#d97b6c" opacity="0.55"/>' +
+    '<ellipse cx="3.5" cy="-39" rx="2.1" ry="1.3" fill="#d97b6c" opacity="0.55"/>' +
+    '<circle cx="-3" cy="-42.5" r="1" fill="#211610"/>' +
+    '<circle cx="3" cy="-42.5" r="1" fill="#211610"/>' +
+    '<path d="M-3 -36.5 Q0 -34 3 -36.5" fill="none" stroke="#5c3322" stroke-width="1.2"/>' +
+    '<rect x="13" y="-24" width="8" height="10" rx="1.5" fill="#704926" stroke="#2d1a0b" stroke-width="1"/>' +
+    '<ellipse cx="17" cy="-24" rx="4.2" ry="2" fill="#f5ecd8"/>' +
+    '</g></g>';
+}
+
+function svgNob(x, y, escala) {
+  const s = escala || 1;
+  return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')"><g class="m4-hobbit">' +
+    '<ellipse cx="0" cy="2" rx="10" ry="3" fill="#0d0906" opacity="0.5"/>' +
+    '<path d="M-10 0 L-7 -24 Q0 -29 7 -24 L10 0 Z" fill="#7a5230" stroke="#2c1b0e" stroke-width="1.1"/>' +
+    '<path d="M-5 -24 L5 -24 L6 -6 L-6 -6 Z" fill="#d8cbb2"/>' +
+    '<circle cx="0" cy="-31" r="6.5" fill="#dfb38e"/>' +
+    '<path d="M-7 -32 Q-5 -40 0 -39 Q6 -40 7 -32 Q3 -36 -7 -32 Z" fill="#6b4423"/>' +
+    '<circle cx="-2.2" cy="-31.5" r="0.9" fill="#1f150e"/>' +
+    '<circle cx="2.2" cy="-31.5" r="0.9" fill="#1f150e"/>' +
+    '<ellipse cx="-12" cy="-21" rx="9" ry="2.2" fill="#593c22" stroke="#291a0d" stroke-width="0.9"/>' +
+    '<path d="M-17 -22 L-15 -26 L-9 -26 L-7 -22 Z" fill="#8f4d2b"/>' +
+    '<circle class="m4-humo" cx="-12" cy="-29" r="3" fill="#e8dcc8"/>' +
+    '</g></g>';
+}
+
+function svgTrancos(x, y, escala) {
+  const s = escala || 1;
+  return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')"><g class="m4-hobbit-b">' +
+    '<ellipse cx="0" cy="4" rx="18" ry="4.5" fill="#080605" opacity="0.65"/>' +
+    '<path d="M-18 2 L-13 -42 Q0 -52 13 -42 L17 2 Q0 5 -18 2 Z" fill="#232924" stroke="#111412" stroke-width="1.3"/>' +
+    '<path d="M-10 -38 Q0 -20 9 -38" fill="none" stroke="#151916" stroke-width="1.5"/>' +
+    '<path d="M-11 -40 Q-12 -58 0 -58 Q12 -58 11 -40 Q6 -46 0 -46 Q-6 -46 -11 -40 Z" fill="#1c221d" stroke="#0d100e" stroke-width="1.1"/>' +
+    '<ellipse cx="0" cy="-46" rx="5.8" ry="6.2" fill="#14110f"/>' +
+    '<circle cx="-2" cy="-46.5" r="1.1" fill="#c7d4d9" opacity="0.85"/>' +
+    '<circle cx="2.6" cy="-46.5" r="1.1" fill="#c7d4d9" opacity="0.85"/>' +
+    '<line x1="3" y1="-42" x2="17" y2="-39" stroke="#4a311c" stroke-width="1.6"/>' +
+    '<circle class="m4-farol" cx="18" cy="-39.5" r="2.1" fill="#ff9436"/>' +
+    '<circle class="m4-humo" cx="19" cy="-43" r="3.2" fill="#b8c4cc"/>' +
+    '<circle class="m4-humo" cx="22" cy="-49" r="4.5" fill="#b8c4cc" style="animation-delay:-1.7s"/>' +
+    '</g></g>';
+}
+function irA(idEscena) {
+  if (!ESCENAS[idEscena]) return;
+  estado.escena = idEscena;
+  mostrarEscena(idEscena);
+}
+
+function mostrarEscena(idEscena) {
+  const sc = ESCENAS[idEscena];
+  if (!sc) return;
+  estado.lugar = sc.lugar || estado.lugar;
+  registrarVisita(idEscena);
+  actualizarHud();
+  if (typeof actualizarGraficos === "function") actualizarGraficos(idEscena);
+  escribir(sc.titulo, "titulo");
+  escribir(sc.texto());
+  eventoDeViaje(idEscena);
+
+  const cont = document.getElementById("opciones");
+  cont.innerHTML = "";
+  const lista = sc.opciones();
+  for (let i = 0; i < lista.length; i++) {
+    const op = lista[i];
+    const btn = document.createElement("button");
+    btn.textContent = (i + 1) + ". " + op.texto;
+    btn.onclick = function () {
+      if (op.accion) op.accion();
+      else if (op.destino) irA(op.destino);
+    };
+    cont.appendChild(btn);
+  }
+  guardarPartida();
+}
+function dibujarPosadaHD(peligroAlto) {
+  const defs = '<defs>' +
+    '<linearGradient id="ponPared" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#1e130d"/>' +
+      '<stop offset="65%" stop-color="#332116"/>' +
+      '<stop offset="100%" stop-color="#21140d"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="ponSuelo" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#3b2517"/>' +
+      '<stop offset="100%" stop-color="#1a100a"/>' +
+    '</linearGradient>' +
+    '<radialGradient id="ponFuegoLuz" cx="50%" cy="60%" r="55%">' +
+      '<stop offset="0%" stop-color="#ffc25c" stop-opacity="0.9"/>' +
+      '<stop offset="48%" stop-color="#d96b27" stop-opacity="0.34"/>' +
+      '<stop offset="100%" stop-color="#d96b27" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '</defs>';
+
+  const estructura =
+    '<rect width="600" height="152" fill="url(#ponPared)"/>' +
+    '<rect y="150" width="600" height="60" fill="url(#ponSuelo)"/>' +
+    '<rect x="0" y="0" width="600" height="14" fill="#180e08"/>' +
+    '<rect x="108" y="14" width="12" height="138" fill="#1f130c"/>' +
+    '<rect x="348" y="14" width="12" height="138" fill="#1f130c"/>' +
+    '<rect x="536" y="14" width="12" height="138" fill="#1f130c"/>' +
+    '<line x1="0" y1="164" x2="600" y2="164" stroke="#160d08" stroke-width="1"/>' +
+    '<line x1="0" y1="180" x2="600" y2="180" stroke="#160d08" stroke-width="1"/>' +
+    '<line x1="0" y1="196" x2="600" y2="196" stroke="#160d08" stroke-width="1"/>';
+
+  const ventanaLluvia =
+    '<rect x="20" y="30" width="66" height="54" fill="#101826" stroke="#4a3120" stroke-width="3"/>' +
+    '<line x1="53" y1="30" x2="53" y2="84" stroke="#4a3120" stroke-width="2.5"/>' +
+    '<line x1="20" y1="57" x2="86" y2="57" stroke="#4a3120" stroke-width="2.5"/>' +
+    '<line x1="36" y1="38" x2="31" y2="51" stroke="#85aad1" stroke-width="1.1" opacity="0.7"/>' +
+    '<line x1="70" y1="40" x2="65" y2="53" stroke="#85aad1" stroke-width="1.1" opacity="0.7"/>' +
+    '<line x1="44" y1="64" x2="39" y2="77" stroke="#85aad1" stroke-width="1.1" opacity="0.7"/>';
+
+  const chimenea =
+    '<circle class="m4-luz-hogar" cx="222" cy="118" r="118" fill="url(#ponFuegoLuz)"/>' +
+    '<rect x="150" y="32" width="144" height="120" fill="#4a3f38" stroke="#221b17" stroke-width="2"/>' +
+    '<line x1="150" y1="78" x2="294" y2="78" stroke="#302823" stroke-width="1.4"/>' +
+    '<line x1="150" y1="98" x2="176" y2="98" stroke="#302823" stroke-width="1.4"/>' +
+    '<line x1="268" y1="98" x2="294" y2="98" stroke="#302823" stroke-width="1.4"/>' +
+    '<line x1="150" y1="120" x2="176" y2="120" stroke="#302823" stroke-width="1.4"/>' +
+    '<line x1="268" y1="120" x2="294" y2="120" stroke="#302823" stroke-width="1.4"/>' +
+    '<rect x="142" y="56" width="160" height="10" rx="2" fill="#3a2416" stroke="#1d1109" stroke-width="1.5"/>' +
+    '<path d="M176 152 V98 A46 26 0 0 1 268 98 V152 Z" fill="#120a06"/>' +
+    '<rect x="192" y="142" width="60" height="8" rx="3" fill="#3d2314"/>' +
+    '<path class="m4-llama" d="M194 146 Q206 100 222 122 Q236 92 252 146 Z" fill="#e6671e"/>' +
+    '<path class="m4-llama-b" d="M204 146 Q222 108 242 146 Z" fill="#f7b742"/>' +
+    '<path class="m4-llama" d="M213 146 Q222 124 233 146 Z" fill="#fff2ad"/>' +
+    '<circle class="m4-chispa" cx="210" cy="122" r="1.7" fill="#ffd97d"/>' +
+    '<circle class="m4-chispa" cx="236" cy="118" r="1.5" fill="#ff9f43" style="animation-delay:-0.8s"/>' +
+    '<rect x="166" y="45" width="6" height="11" fill="#e6dcc8"/>' +
+    '<circle class="m4-farol" cx="169" cy="42" r="3.2" fill="#ffd97d"/>' +
+    '<rect x="272" y="45" width="6" height="11" fill="#e6dcc8"/>' +
+    '<circle class="m4-farol" cx="275" cy="42" r="3.2" fill="#ffd97d"/>';
+
+  const barraYEstantes =
+    '<rect x="378" y="48" width="144" height="6" fill="#4a2e1b"/>' +
+    '<rect x="392" y="32" width="10" height="16" rx="2" fill="#3d6142"/>' +
+    '<rect x="408" y="36" width="9" height="12" rx="2" fill="#824628"/>' +
+    '<rect x="424" y="30" width="11" height="18" rx="2" fill="#5e3a20"/>' +
+    '<rect x="458" y="34" width="14" height="14" rx="2" fill="#6b4426"/>' +
+    '<rect x="480" y="34" width="14" height="14" rx="2" fill="#6b4426"/>' +
+    '<rect x="502" y="36" width="10" height="12" rx="2" fill="#3d6142"/>' +
+    '<ellipse cx="568" cy="134" rx="22" ry="24" fill="#52331c" stroke="#24140a" stroke-width="2"/>' +
+    '<line x1="547" y1="124" x2="589" y2="124" stroke="#2c2623" stroke-width="2.5"/>' +
+    '<line x1="547" y1="144" x2="589" y2="144" stroke="#2c2623" stroke-width="2.5"/>' +
+    svgCebadilla(452, 134, 1.06) +
+    '<rect x="372" y="132" width="158" height="38" rx="3" fill="#4d301c" stroke="#221309" stroke-width="2"/>' +
+    '<line x1="374" y1="150" x2="528" y2="150" stroke="#362012" stroke-width="1.5"/>' +
+    '<rect x="366" y="126" width="170" height="9" rx="2" fill="#6e4629" stroke="#221309" stroke-width="1.5"/>' +
+    '<rect x="396" y="118" width="8" height="8" rx="1" fill="#7c522c" stroke="#2b190b" stroke-width="1"/>' +
+    '<ellipse cx="400" cy="118" rx="4.2" ry="1.8" fill="#f5ecd8"/>';
+
+  const lampara =
+    '<line x1="306" y1="0" x2="306" y2="22" stroke="#1f1a17" stroke-width="2"/>' +
+    '<ellipse cx="306" cy="26" rx="40" ry="5" fill="none" stroke="#2c2420" stroke-width="3"/>' +
+    '<circle class="m4-farol" cx="276" cy="22" r="5" fill="#ffd97d" opacity="0.88"/>' +
+    '<circle class="m4-farol" cx="306" cy="20" r="5.5" fill="#ffd97d" opacity="0.92"/>' +
+    '<circle class="m4-farol" cx="336" cy="22" r="5" fill="#ffd97d" opacity="0.88"/>';
+
+  const personajesYMesas =
+    '<rect x="16" y="114" width="88" height="44" fill="#100a07" opacity="0.48"/>' +
+    svgTrancos(62, 180, 1.08) +
+    svgNob(346, 178, 1.02) +
+    svgHobbit(168, 198, 0.98, "#24432e", "#3d2718", "m4-hobbit", false, false, "serio") +
+    svgHobbit(222, 200, 0.96, "#2c4a34", "#5c3b21", "m4-hobbit-b", false, false, "leal") +
+    svgHobbit(276, 198, 0.96, "#3f4b30", "#7d542b", "m4-hobbit", false, false, "alegre") +
+    '<rect x="148" y="186" width="148" height="10" rx="2" fill="#633e23" stroke="#24140a" stroke-width="1.5"/>' +
+    '<rect x="158" y="196" width="8" height="14" fill="#3d2413"/>' +
+    '<rect x="278" y="196" width="8" height="14" fill="#3d2413"/>' +
+    '<rect x="192" y="179" width="7" height="7" rx="1" fill="#7d542d"/>' +
+    '<rect x="246" y="179" width="7" height="7" rx="1" fill="#7d542d"/>';
+
+  const velo = peligroAlto ? '<rect x="0" y="0" width="600" height="210" fill="#c95248" opacity="0.14"/>' : "";
+
+  return '<svg viewBox="0 0 600 210" role="img" aria-label="Interior del salon comun de El Poney Pisador">' +
+    defs + estructura + ventanaLluvia + chimenea + barraYEstantes + lampara + personajesYMesas + velo + '</svg>';
+}
+
+const _dibujarIlustracionPrev361 = dibujarIlustracion;
+dibujarIlustracion = function (tema, peligroAlto) {
+  if (tema === "posada") {
+    return dibujarPosadaHD(peligroAlto);
+  }
+  return _dibujarIlustracionPrev361(tema, peligroAlto);
+};
+function svgBob(x, y, escala) {
+  const s = escala || 1;
+  return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')"><g class="m4-hobbit">' +
+    '<ellipse cx="0" cy="2" rx="11" ry="3.2" fill="#090705" opacity="0.55"/>' +
+    '<path d="M-11 0 L-8 -27 Q0 -32 8 -27 L11 0 Z" fill="#4f3926" stroke="#23170d" stroke-width="1.1"/>' +
+    '<path d="M-7 -26 L7 -26 L8 -8 L-8 -8 Z" fill="#6d5034"/>' +
+    '<ellipse cx="-4.2" cy="1" rx="3.2" ry="1.7" fill="#6b4b2f"/>' +
+    '<ellipse cx="4.2" cy="1" rx="3.2" ry="1.7" fill="#6b4b2f"/>' +
+    '<circle cx="0" cy="-34" r="6.8" fill="#dfb38e"/>' +
+    '<path d="M-7.5 -35 Q-5 -43 0 -42 Q6 -43 7.5 -35 Q3 -38 -7.5 -35 Z" fill="#4d321c"/>' +
+    '<circle cx="-2.2" cy="-34.5" r="0.9" fill="#1e150e"/>' +
+    '<circle cx="2.2" cy="-34.5" r="0.9" fill="#1e150e"/>' +
+    '<line x1="8" y1="-20" x2="18" y2="-28" stroke="#3a2513" stroke-width="1.8"/>' +
+    '<circle class="m4-farol" cx="19" cy="-23" r="14" fill="#f7c85c" opacity="0.28"/>' +
+    '<rect x="16.5" y="-27" width="5" height="8" rx="1" fill="#ffe18c" stroke="#5a3c1a" stroke-width="0.9"/>' +
+    '</g></g>';
+}
+
+function svgLetreroPoney(x, y) {
+  return '<g transform="translate(' + x + ',' + y + ')">' +
+    '<line x1="0" y1="0" x2="36" y2="0" stroke="#231912" stroke-width="2.5"/>' +
+    '<line x1="10" y1="0" x2="10" y2="8" stroke="#231912" stroke-width="1.5"/>' +
+    '<line x1="30" y1="0" x2="30" y2="8" stroke="#231912" stroke-width="1.5"/>' +
+    '<rect x="4" y="8" width="32" height="24" rx="2" fill="#2a1d14" stroke="#7d5c3b" stroke-width="1.8"/>' +
+    '<ellipse cx="19" cy="22" rx="7" ry="4" fill="#f2ead8"/>' +
+    '<path d="M24 20 L28 14 L30 16 L26 22 Z" fill="#f2ead8"/>' +
+    '<line x1="15" y1="25" x2="13" y2="29" stroke="#f2ead8" stroke-width="1.6"/>' +
+    '<line x1="23" y1="24" x2="27" y2="28" stroke="#f2ead8" stroke-width="1.6"/>' +
+    '</g>';
+}
+function dibujarCuadrasHD(peligroAlto) {
+  const defs = '<defs>' +
+    '<linearGradient id="cuaCielo" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#0a101b"/>' +
+    '<stop offset="58%" stop-color="#172132"/>' +
+    '<stop offset="100%" stop-color="#28272d"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="cuaSuelo" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#2d241d"/>' +
+    '<stop offset="100%" stop-color="#14100c"/>' +
+    '</linearGradient>' +
+    '<radialGradient id="cuaLuzCalida" cx="50%" cy="50%" r="50%">' +
+    '<stop offset="0%" stop-color="#ffe082" stop-opacity="0.78"/>' +
+    '<stop offset="52%" stop-color="#e09438" stop-opacity="0.24"/>' +
+    '<stop offset="100%" stop-color="#e09438" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '</defs>';
+
+  const fondoBree =
+    '<path d="M0 108 Q160 66 310 92 Q450 58 600 94 L600 156 L0 156 Z" fill="#131924"/>' +
+    '<rect x="258" y="106" width="66" height="50" fill="#231c17" stroke="#15100d" stroke-width="1.5"/>' +
+    '<line x1="258" y1="122" x2="324" y2="122" stroke="#17120e" stroke-width="1.2"/>' +
+    '<line x1="258" y1="138" x2="324" y2="138" stroke="#17120e" stroke-width="1.2"/>';
+
+  const posadaIzq =
+    '<rect x="14" y="24" width="234" height="132" fill="#3a2a1e" stroke="#1c130c" stroke-width="2"/>' +
+    '<rect x="14" y="128" width="234" height="28" fill="#443c35" stroke="#221d18" stroke-width="1.4"/>' +
+    '<line x1="14" y1="142" x2="248" y2="142" stroke="#29231e" stroke-width="1.1"/>' +
+    '<polygon points="4,26 131,3 258,26" fill="#20160f" stroke="#120c08" stroke-width="1.5"/>' +
+    '<rect x="184" y="4" width="20" height="18" fill="#3b332d" stroke="#1d1814" stroke-width="1.4"/>' +
+    '<g transform="translate(194,4)"><g class="m4-humo"><circle cx="0" cy="0" r="6" fill="#9fb2c4" opacity="0.42"/></g></g>' +
+    '<rect x="14" y="76" width="234" height="6" fill="#22160f"/>' +
+    '<rect x="92" y="24" width="6" height="104" fill="#241810"/>' +
+    '<rect x="172" y="24" width="6" height="104" fill="#241810"/>' +
+    '<circle class="m4-farol" cx="56" cy="52" r="30" fill="url(#cuaLuzCalida)"/>' +
+    '<rect x="40" y="38" width="32" height="28" fill="#f3be54" stroke="#362213" stroke-width="2.4"/>' +
+    '<line x1="56" y1="38" x2="56" y2="66" stroke="#362213" stroke-width="2"/>' +
+    '<line x1="40" y1="52" x2="72" y2="52" stroke="#362213" stroke-width="2"/>' +
+    '<circle class="m4-farol" cx="134" cy="52" r="30" fill="url(#cuaLuzCalida)"/>' +
+    '<rect x="118" y="38" width="32" height="28" fill="#f3be54" stroke="#362213" stroke-width="2.4"/>' +
+    '<line x1="134" y1="38" x2="134" y2="66" stroke="#362213" stroke-width="2"/>' +
+    '<line x1="118" y1="52" x2="150" y2="52" stroke="#362213" stroke-width="2"/>' +
+    '<rect x="196" y="38" width="32" height="28" fill="#df9f3e" stroke="#362213" stroke-width="2.4"/>' +
+    '<line x1="212" y1="38" x2="212" y2="66" stroke="#362213" stroke-width="1.8"/>' +
+    '<path d="M96 156 V102 A32 22 0 0 1 160 102 V156 Z" fill="#23160d" stroke="#4d3522" stroke-width="2.4"/>' +
+    '<line x1="128" y1="80" x2="128" y2="156" stroke="#150d08" stroke-width="1.8"/>' +
+    '<line x1="98" y1="114" x2="158" y2="114" stroke="#3d2b1c" stroke-width="2.4"/>' +
+    '<circle cx="149" cy="130" r="2.2" fill="#d8a84e"/>' +
+    '<polygon points="88,92 128,80 168,92" fill="#1d130c"/>' +
+    svgLetreroPoney(246, 62);
+
+  const establoFondo =
+    '<rect x="322" y="62" width="264" height="94" fill="#2b1e15" stroke="#17100a" stroke-width="2"/>' +
+    '<polygon points="310,64 454,30 596,64" fill="#1d140d" stroke="#120c08" stroke-width="1.5"/>' +
+    '<rect x="436" y="42" width="36" height="18" fill="#140e09" stroke="#3d291a" stroke-width="1.6"/>' +
+    '<path d="M440 59 Q454 48 468 59 Z" fill="#8f6f36"/>' +
+    '<rect x="336" y="78" width="236" height="78" fill="#160f0a"/>' +
+    '<line x1="414" y1="78" x2="414" y2="156" stroke="#2c1e13" stroke-width="4"/>' +
+    '<line x1="494" y1="78" x2="494" y2="156" stroke="#2c1e13" stroke-width="4"/>' +
+    '<circle class="m4-farol" cx="454" cy="96" r="54" fill="url(#cuaLuzCalida)"/>' +
+    '<line x1="454" y1="78" x2="454" y2="85" stroke="#2b1d12" stroke-width="1.5"/>' +
+    '<rect x="450" y="85" width="8" height="12" rx="1.5" fill="#ffe494" stroke="#5a3c1a" stroke-width="1"/>' +
+    '<rect x="338" y="136" width="232" height="20" fill="#755a2c" opacity="0.88"/>' +
+    '<path d="M342 146 L362 141 M388 148 L408 144 M460 147 L484 142 M522 149 L552 143" stroke="#a68344" stroke-width="1.3" opacity="0.7"/>';
+
+  const ponisYBaranda =
+    svgPoniSilueta(384, 152, 0.90, "#755033") +
+    svgPoniSilueta(458, 154, 0.92, "#543a26") +
+    svgPoniSilueta(534, 152, 0.88, "#8e6844") +
+    '<rect x="336" y="134" width="236" height="22" fill="#3a2617" stroke="#1e130b" stroke-width="1.6"/>' +
+    '<line x1="336" y1="124" x2="572" y2="124" stroke="#4f3520" stroke-width="3.5"/>' +
+    '<line x1="414" y1="120" x2="414" y2="156" stroke="#24170e" stroke-width="4.5"/>' +
+    '<line x1="494" y1="120" x2="494" y2="156" stroke="#24170e" stroke-width="4.5"/>' +
+    '<rect x="556" y="148" width="28" height="14" rx="2" fill="#4c331f" stroke="#22150c" stroke-width="1.4"/>' +
+    '<rect x="559" y="150" width="22" height="4" fill="#3d5a73" opacity="0.85"/>';
+
+  const sueloYCharcos =
+    '<rect x="0" y="154" width="600" height="56" fill="url(#cuaSuelo)"/>' +
+    '<path d="M22 168 h34 M88 164 h42 M162 170 h38 M274 166 h46 M476 172 h42 M538 166 h36" stroke="#1b1510" stroke-width="1.2" opacity="0.65"/>' +
+    '<ellipse cx="128" cy="176" rx="46" ry="6" fill="#d99a3c" opacity="0.16"/>' +
+    '<ellipse cx="210" cy="186" rx="64" ry="8" fill="#233242" opacity="0.68"/>' +
+    '<ellipse class="m4-onda" cx="210" cy="186" rx="14" ry="3" fill="none" stroke="#9fc1e3" stroke-width="1"/>' +
+    '<ellipse cx="424" cy="194" rx="56" ry="6.5" fill="#22303e" opacity="0.58"/>' +
+    '<ellipse class="m4-onda" cx="424" cy="194" rx="11" ry="2.5" fill="none" stroke="#9fc1e3" stroke-width="1" style="animation-delay:-0.85s"/>';
+
+  const personajes =
+    svgBob(352, 184, 1.06) +
+    svgHobbit(274, 192, 1.08, "#2c4a34", "#5c3b21", "m4-hobbit-b", true, false, "leal") +
+    svgHobbit(222, 196, 1.12, "#24432e", "#3d2718", "m4-hobbit", true, true, "serio");
+
+  const niebla =
+    '<ellipse class="m4-niebla" cx="275" cy="152" rx="185" ry="12" fill="#9fb5c8"/>';
+
+  const velo = peligroAlto ? '<rect x="0" y="0" width="600" height="210" fill="#c95248" opacity="0.14"/>' : "";
+
+  return '<svg viewBox="0 0 600 210" role="img" aria-label="Patio empedrado y cuadras de El Poney Pisador con Bob, tres ponis, Frodo y Sam bajo la lluvia">' +
+    defs +
+    '<rect width="600" height="210" fill="url(#cuaCielo)"/>' +
+    fondoBree + posadaIzq + establoFondo + sueloYCharcos + ponisYBaranda + personajes + niebla +
+    svgLluviaAnimada(GFX_LLUVIA_GOTAS) + velo + '</svg>';
+}
+
+const _dibujarIlustracionPrev363 = dibujarIlustracion;
+dibujarIlustracion = function (tema, peligroAlto) {
+  if (tema === "cuadras") {
+    return dibujarCuadrasHD(peligroAlto);
+  }
+  return _dibujarIlustracionPrev363(tema, peligroAlto);
+};
+function svgCaballoNegro(x, y, escala, mirarIzq) {
+  const s = escala || 1;
+  const sx = mirarIzq ? -s : s;
+  return '<g transform="translate(' + x + ',' + y + ') scale(' + sx + ',' + s + ')"><g class="m4-hobbit-b">' +
+    '<ellipse cx="0" cy="4" rx="34" ry="6" fill="#040406" opacity="0.7"/>' +
+    '<path d="M-24 -6 L-28 2 L-22 2 L-18 -8 Z M-12 -6 L-10 3 L-5 3 L-6 -8 Z M10 -6 L14 3 L19 3 L16 -8 Z M20 -6 L26 2 L30 2 L24 -8 Z" fill="#09090d"/>' +
+    '<path d="M-28 -26 Q-18 -38 8 -36 Q24 -34 28 -22 Q24 -8 10 -8 L-18 -8 Q-28 -10 -28 -26 Z" fill="#0d0d13" stroke="#1f2230" stroke-width="0.9"/>' +
+    '<path d="M16 -32 L32 -54 L42 -48 L45 -41 L35 -38 L26 -22 Z" fill="#0b0b10" stroke="#1f2230" stroke-width="0.9"/>' +
+    '<polygon points="31,-53 34,-61 37,-52" fill="#0b0b10"/>' +
+    '<path d="M-27 -24 Q-40 -16 -36 -2 Q-31 -10 -24 -14 Z" fill="#07070a"/>' +
+    '<circle class="m4-farol" cx="37" cy="-47" r="1.4" fill="#d94848"/>' +
+    '<ellipse class="m4-niebla" cx="47" cy="-40" rx="6" ry="2.5" fill="#9fb5c8" opacity="0.35"/>' +
+    '</g></g>';
+}
+
+function svgNazgul(x, y, escala, conEspada, esRey) {
+  const s = escala || 1;
+  const corona = esRey
+    ? '<polygon points="-10,-66 -12,-79 -6,-71 0,-83 6,-71 12,-79 10,-66" fill="#2b313d" stroke="#7c93ad" stroke-width="1"/>'
+    : "";
+  const espada = conEspada
+    ? '<line x1="16" y1="-34" x2="48" y2="-66" stroke="#8ad4ff" stroke-width="4.5" opacity="0.22" stroke-linecap="round"/>' +
+      '<line x1="16" y1="-34" x2="48" y2="-66" stroke="#d8f0ff" stroke-width="2" stroke-linecap="round"/>' +
+      '<line x1="11" y1="-39" x2="21" y2="-29" stroke="#5b6673" stroke-width="2.4"/>' +
+      '<circle cx="13" cy="-31" r="2.2" fill="#2e3540"/>'
+    : "";
+  return '<g transform="translate(' + x + ',' + y + ') scale(' + s + ')"><g class="m4-hobbit-b">' +
+    '<ellipse cx="0" cy="4" rx="26" ry="5.5" fill="#030305" opacity="0.8"/>' +
+    '<path d="M-26 3 L-20 -14 L-16 -46 L-22 -42 L-13 -54 L0 -58 L13 -54 L22 -42 L16 -46 L21 -12 L26 3 L16 -2 L10 4 L2 -3 L-6 4 L-14 -2 Z" fill="#08080c" stroke="#252936" stroke-width="1.1"/>' +
+    '<path d="M-12 -46 L-7 -4 L-1 -12 L5 -3 L11 -46" fill="none" stroke="#181b24" stroke-width="1.4"/>' +
+    '<path d="M-14 -48 L-10 -66 L0 -71 L10 -66 L14 -48 L6 -53 L0 -51 L-6 -53 Z" fill="#060609" stroke="#2e3445" stroke-width="1.1"/>' +
+    '<path d="M-7 -50 L-5 -64 L0 -66 L5 -64 L7 -50 Z" fill="#020203"/>' +
+    corona +
+    '<circle class="m4-farol" cx="-2.4" cy="-58" r="1.3" fill="#ff4d4d"/>' +
+    '<circle class="m4-farol" cx="2.4" cy="-58" r="1.3" fill="#ff4d4d"/>' +
+    espada +
+    '</g></g>';
+}
+
+function dibujarSombraHD(peligroAlto) {
+  const defs = '<defs>' +
+    '<linearGradient id="somCielo" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#05070c"/>' +
+      '<stop offset="50%" stop-color="#10131e"/>' +
+      '<stop offset="100%" stop-color="#1f1720"/>' +
+    '</linearGradient>' +
+    '<radialGradient id="somLuna" cx="50%" cy="50%" r="50%">' +
+      '<stop offset="0%" stop-color="#e3edf7" stop-opacity="0.9"/>' +
+      '<stop offset="38%" stop-color="#7c96b8" stop-opacity="0.28"/>' +
+      '<stop offset="100%" stop-color="#7c96b8" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '<linearGradient id="somSuelo" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="#14131a"/>' +
+      '<stop offset="100%" stop-color="#09080c"/>' +
+    '</linearGradient>' +
+    '</defs>';
+
+  const fondo =
+    '<rect width="600" height="210" fill="url(#somCielo)"/>' +
+    '<circle cx="486" cy="42" r="56" fill="url(#somLuna)"/>' +
+    '<circle cx="486" cy="42" r="16" fill="#dce7f5" opacity="0.9"/>' +
+    '<path d="M430 48 Q465 38 505 46 Q535 42 560 52 Q510 56 430 48 Z" fill="#121624" opacity="0.72"/>' +
+    '<path d="M0 156 L92 98 L190 132 L315 84 L455 128 L555 92 L600 112 L600 210 L0 210 Z" fill="#0c0d13"/>' +
+    '<path d="M48 156 L54 114 L42 96 M54 118 L68 102 M540 156 L534 108 L548 90 M534 116 L518 100" fill="none" stroke="#161822" stroke-width="3" stroke-linecap="round"/>' +
+    '<rect y="154" width="600" height="56" fill="url(#somSuelo)"/>';
+
+  const caballos =
+    svgCaballoNegro(118, 174, 0.88, false) +
+    svgCaballoNegro(488, 174, 0.88, true);
+
+  const jinetes =
+    svgNazgul(166, 182, 0.88, false, false) +
+    svgNazgul(236, 188, 0.98, true, false) +
+    svgNazgul(304, 196, 1.15, true, true) +
+    svgNazgul(378, 188, 0.98, false, false) +
+    svgNazgul(444, 182, 0.88, false, false);
+
+  const niebla =
+    '<ellipse class="m4-niebla" cx="170" cy="184" rx="200" ry="16" fill="#7c8ea6"/>' +
+    '<ellipse class="m4-niebla" cx="440" cy="188" rx="200" ry="15" fill="#7c8ea6" style="animation-delay:-3.2s"/>';
+
+  const velo = peligroAlto ? '<rect x="0" y="0" width="600" height="210" fill="#c95248" opacity="0.2"/>' : "";
+
+  return '<svg viewBox="0 0 600 210" role="img" aria-label="El Rey Brujo y los Jinetes Negros con sus caballos en la niebla">' +
+    defs + fondo + caballos + jinetes + niebla + svgLluviaAnimada(GFX_LLUVIA_GOTAS) + velo + '</svg>';
+}
+
+const _dibujarIlustracionPrev364 = dibujarIlustracion;
+dibujarIlustracion = function (tema, peligroAlto) {
+  if (tema === "sombra") {
+    return dibujarSombraHD(peligroAlto);
+  }
+  return _dibujarIlustracionPrev364(tema, peligroAlto);
+};
+function svgIconoObjeto(id) {
+  if (id === "anillo") {
+    return '<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="14" fill="#d8a84e" opacity="0.18"/>' +
+      '<circle cx="20" cy="20" r="10" fill="none" stroke="#f5c95c" stroke-width="4.2"/>' +
+      '<circle cx="20" cy="20" r="10" fill="none" stroke="#fff0b3" stroke-width="1.2" stroke-dasharray="4,3"/></svg>';
+  }
+  if (id === "capa_hobbit") {
+    return '<svg viewBox="0 0 40 40"><path d="M12 10 Q20 4 28 10 L34 34 Q20 38 6 34 Z" fill="#2d4f36" stroke="#16291b" stroke-width="1.5"/>' +
+      '<path d="M14 11 Q20 17 26 11" fill="none" stroke="#182b1d" stroke-width="1.5"/>' +
+      '<circle cx="20" cy="14" r="2.6" fill="#d8a84e"/></svg>';
+  }
+  if (id === "daga_tumulos") {
+    return '<svg viewBox="0 0 40 40"><line x1="9" y1="31" x2="31" y2="9" stroke="#cfdce6" stroke-width="3.6" stroke-linecap="round"/>' +
+      '<line x1="11" y1="29" x2="29" y2="11" stroke="#ffffff" stroke-width="1"/>' +
+      '<line x1="11" y1="21" x2="19" y2="29" stroke="#c89d4e" stroke-width="3"/>' +
+      '<circle cx="8" cy="32" r="2.6" fill="#8f6a34"/></svg>';
+  }
+  if (id === "carta_gandalf") {
+    return '<svg viewBox="0 0 40 40"><rect x="7" y="9" width="26" height="22" rx="2" fill="#e6d3ad" stroke="#7c5f3b" stroke-width="1.6"/>' +
+      '<path d="M7 11 L20 22 L33 11" fill="none" stroke="#8a6c44" stroke-width="1.4"/>' +
+      '<circle cx="20" cy="22" r="3.8" fill="#a8322d"/><text x="20" y="24" text-anchor="middle" fill="#f7d782" font-size="5" font-weight="bold">G</text></svg>';
+  }
+  if (id === "antorcha") {
+    return '<svg viewBox="0 0 40 40"><line x1="13" y1="34" x2="22" y2="17" stroke="#6b4423" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M20 18 Q16 10 23 5 Q29 11 25 18 Z" fill="#f07b22"/>' +
+      '<path d="M21 17 Q20 12 23 9 Q26 12 24 17 Z" fill="#ffe17d"/></svg>';
+  }
+  if (id === "athelas") {
+    return '<svg viewBox="0 0 40 40"><path d="M20 34 Q20 22 20 10" stroke="#4d8a4d" stroke-width="2" fill="none"/>' +
+      '<path d="M20 26 Q10 22 9 14 Q17 15 20 22 Z" fill="#63b363"/>' +
+      '<path d="M20 24 Q30 20 31 12 Q23 13 20 20 Z" fill="#7acc7a"/>' +
+      '<path d="M20 15 Q16 8 20 5 Q24 8 20 15 Z" fill="#9ae09a"/></svg>';
+  }
+  if (id === "berilo") {
+    return '<svg viewBox="0 0 40 40"><polygon points="20,6 31,15 27,32 13,32 9,15" fill="#3bb273" stroke="#1c613d" stroke-width="1.5"/>' +
+      '<polygon points="20,9 26,16 20,28 14,16" fill="#8df0b8" opacity="0.65"/></svg>';
+  }
+  return '<svg viewBox="0 0 40 40"><rect x="12" y="13" width="16" height="20" rx="5" fill="#6d4b2d" stroke="#362213" stroke-width="1.5"/>' +
+    '<rect x="16" y="7" width="8" height="6" rx="1.5" fill="#8c643e" stroke="#362213" stroke-width="1.2"/>' +
+    '<circle cx="20" cy="23" r="4" fill="#4f89ad" opacity="0.8"/></svg>';
+}
+
+function usarObjetoVisual(id) {
+  const obj = OBJETOS[id];
+  if (!obj) return;
+  if (id === "frasco_agua") {
+    if (!estado.banderas.bebioAguaVisual) {
+      estado.banderas.bebioAguaVisual = true;
+      cambiarSalud(6);
+      mostrarBocadillo("Cantimplora: bebes agua fresca de Bree (+6 salud).");
+      escribir("Bebes un trago largo de la cantimplora de Bree (+6 salud).", "ok");
+    } else {
+      mostrarBocadillo("Cantimplora: ya has bebido hace poco; guarda el resto para el camino.");
+    }
+    return;
+  }
+  if (id === "athelas" && estado.heridoMorgul) {
+    cambiarSalud(15);
+    mostrarBocadillo("Athelas: su aroma despeja el frio de la herida (+15 salud).");
+    escribir("Frotas hojas de athelas en tu hombro y recuperas fuerzas (+15 salud).", "ok");
+    return;
+  }
+  if (id === "anillo") {
+    mostrarBocadillo("El Anillo Unico: sientes su peso frio. Mejor no ponerselo sin necesidad.");
+    return;
+  }
+  mostrarBocadillo(obj.nombre + ": " + obj.desc);
+}
+
+function renderMochilaVisual() {
+  const panel = document.getElementById("panelGraficos");
+  if (!panel) return;
+  let wrap = document.getElementById("mochilaVisualWrap");
+  if (!wrap) {
+    wrap = document.createElement("div");
+    wrap.id = "mochilaVisualWrap";
+    wrap.className = "m4-mochila-wrap";
+    panel.appendChild(wrap);
+  }
+  let html = '<div class="m4-mochila-tit"><span>Mochila visual (toca un objeto)</span><span>' +
+    estado.inventario.length + ' objetos</span></div><div class="m4-mochila-grid">';
+  for (let i = 0; i < estado.inventario.length; i++) {
+    const id = estado.inventario[i];
+    const obj = OBJETOS[id];
+    if (!obj) continue;
+    const corto = obj.nombre.split(" ").slice(0, 2).join(" ");
+    html += '<button type="button" class="m4-item-btn" data-obj="' + id + '">' +
+      svgIconoObjeto(id) + '<span>' + corto + '</span></button>';
+  }
+  html += '</div>';
+  wrap.innerHTML = html;
+  const btns = wrap.querySelectorAll(".m4-item-btn");
+  for (let j = 0; j < btns.length; j++) {
+    btns[j].onclick = function () { usarObjetoVisual(this.getAttribute("data-obj")); };
+  }
+}
+
+const _darObjPrev365 = darObjeto;
+darObjeto = function (id) { _darObjPrev365(id); renderMochilaVisual(); };
+const _quitarObjPrev365 = quitarObjeto;
+quitarObjeto = function (id) { _quitarObjPrev365(id); renderMochilaVisual(); };
+const HOTSPOTS_POR_TEMA = {
+  bree: [
+    { id: "guardian", x: 278, y: 80, w: 46, h: 38, etiqueta: "Hablar con el guardian" },
+    { id: "puerta_bree", x: 248, y: 118, w: 104, h: 42, etiqueta: "Abrir porton de Bree" },
+    { id: "ponis_bree", x: 34, y: 138, w: 102, h: 54, etiqueta: "Acariciar a los ponis" },
+    { id: "cartel_bree", x: 254, y: 40, w: 92, h: 28, etiqueta: "Leer cartel de Bree" }
+  ],
+  posada: [
+    { id: "cebadilla", x: 404, y: 74, w: 52, h: 66, etiqueta: "Hablar con Cebadilla Mantecona" },
+    { id: "trancos", x: 496, y: 92, w: 68, h: 96, etiqueta: "Hablar con Trancos" },
+    { id: "nob", x: 320, y: 118, w: 46, h: 64, etiqueta: "Pedir estofado a Nob" },
+    { id: "chimenea", x: 174, y: 82, w: 96, h: 70, etiqueta: "Calentarse en el fuego" }
+  ],
+  cuadras: [
+    { id: "ponis_establo", x: 356, y: 106, w: 204, h: 52, etiqueta: "Acariciar a los ponis" },
+    { id: "bob", x: 332, y: 132, w: 44, h: 58, etiqueta: "Hablar con Bob" },
+    { id: "puerta_posada", x: 94, y: 84, w: 68, h: 74, etiqueta: "Entrar a El Poney Pisador" }
+  ],
+  sombra: [
+    { id: "rey_brujo", x: 258, y: 78, w: 84, h: 116, etiqueta: "Observar al Rey Brujo" },
+    { id: "caballos_negros", x: 52, y: 118, w: 104, h: 64, etiqueta: "Mirar caballo negro" }
+  ]
+};
+
+function mostrarBocadillo(texto) {
+  const cont = document.getElementById("ilustracionEscena");
+  if (!cont) return;
+  let box = document.getElementById("m4Bocadillo");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "m4Bocadillo";
+    box.className = "m4-bocadillo";
+    cont.parentNode.insertBefore(box, cont.nextSibling);
+  }
+  box.textContent = texto;
+  box.className = "m4-bocadillo visible";
+}
+
+function ejecutarHotspot(id) {
+  if (id === "guardian") {
+    mostrarBocadillo("Guardian: 'Quien va ahi bajo esta lluvia? Si venis en paz, tocad el porton para entrar a Bree.'");
+    escribir("Tocas la mirilla y hablas con el guardian de Bree: te observa con recelo bajo su farol.", "evento");
+  } else if (id === "puerta_bree") {
+    mostrarBocadillo("El porton de roble cruje al abrirse hacia las calles empedradas de Bree.");
+    if (estado.escena === "puerta_bree") {
+      irA(ESCENAS.patio_poney ? "patio_poney" : "poney_salon");
+    }
+  } else if (id === "ponis_bree" || id === "ponis_establo") {
+    if (!estado.banderas.acaricioPoni) {
+      estado.banderas.acaricioPoni = true;
+      cambiarSalud(3);
+      mostrarBocadillo("Acaricias el cuello humedo del poni. Relincha suave y se tranquiliza (+3 salud).");
+      escribir("Acaricias a los ponis y Sam sonrie agradecido (+3 salud).", "ok");
+    } else {
+      mostrarBocadillo("El poni mueve las orejas contento cuando le acaricias el hocico.");
+    }
+  } else if (id === "cartel_bree") {
+    mostrarBocadillo("Cartel tallado en madera: 'BREE'. Tras las murallas brillan las ventanas de la aldea.");
+  } else if (id === "cebadilla") {
+    mostrarBocadillo("Cebadilla Mantecona: 'Bienvenidos al Poney Pisador! Una cosa detras de otra... tenia un recado de Gandalf!'");
+    escribir("Hablas con Cebadilla Mantecona en la barra mientras limpia una jarra.", "evento");
+  } else if (id === "trancos") {
+    mostrarBocadillo("Trancos te mira en silencio entre el humo de su pipa: 'Teneis mas valor que prudencia, senor Bolson.'");
+    if (estado.escena === "poney_salon") irA("sala_trancos");
+  } else if (id === "nob") {
+    if (!estado.banderas.estofadoNob) {
+      estado.banderas.estofadoNob = true;
+      cambiarSalud(4);
+      mostrarBocadillo("Nob te acerca un cuenco de estofado humeante (+4 salud).");
+      escribir("Nob te sirve estofado caliente en la mesa (+4 salud).", "ok");
+    } else {
+      mostrarBocadillo("Nob corre entre las mesas llevando jarras espumosas.");
+    }
+  } else if (id === "chimenea") {
+    mostrarBocadillo("El calor vivo de la chimenea seca tu capa empapada por la lluvia.");
+  } else if (id === "bob") {
+    mostrarBocadillo("Bob levanta su farol: 'Los ponis estan bien cubiertos de paja, senor, aunque esta noche andan nerviosos.'");
+  } else if (id === "puerta_posada") {
+    mostrarBocadillo("Empujas la puerta de El Poney Pisador hacia el calor del salon comun.");
+    if (estado.escena === "patio_poney") irA("poney_salon");
+  } else if (id === "rey_brujo") {
+    mostrarBocadillo("El Rey Brujo alza su hoja de Morgul. Un frio helado te recorre el hombro.");
+  } else if (id === "caballos_negros") {
+    mostrarBocadillo("Los caballos negros resuellan vaho helado en la niebla; sus ojos brillan como brasas.");
+  }
+}
+
+function inyectarHotspotsEnSvg(tema) {
+  const cont = document.getElementById("ilustracionEscena");
+  if (!cont) return;
+  const svg = cont.querySelector("svg");
+  const lista = HOTSPOTS_POR_TEMA[tema];
+  if (!svg || !lista) return;
+  const ns = "http://www.w3.org/2000/svg";
+  const capa = document.createElementNS(ns, "g");
+  capa.setAttribute("class", "m4-capa-tactil");
+  for (let i = 0; i < lista.length; i++) {
+    const h = lista[i];
+    const g = document.createElementNS(ns, "g");
+    g.setAttribute("class", "m4-hotspot");
+    g.setAttribute("data-hotspot", h.id);
+    const title = document.createElementNS(ns, "title");
+    title.textContent = h.etiqueta;
+    const rect = document.createElementNS(ns, "rect");
+    rect.setAttribute("class", "m4-hotspot-halo");
+    rect.setAttribute("x", h.x);
+    rect.setAttribute("y", h.y);
+    rect.setAttribute("width", h.w);
+    rect.setAttribute("height", h.h);
+    rect.setAttribute("rx", "6");
+    g.appendChild(title);
+    g.appendChild(rect);
+    g.onclick = function () { ejecutarHotspot(h.id); };
+    capa.appendChild(g);
+  }
+  svg.appendChild(capa);
+}
+
+const _actualizarGraficosPrev366 = actualizarGraficos;
+actualizarGraficos = function (idEscena) {
+  _actualizarGraficosPrev366(idEscena);
+  const info = ESCENA_A_ZONA[idEscena] || { hito: 0, tema: "bree" };
+  inyectarHotspotsEnSvg(info.tema);
+  renderMochilaVisual();
+};
+function dibujarBosqueHD(peligroAlto) {
+  const defs = '<defs>' +
+    '<linearGradient id="bosCielo" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#0d191c"/>' +
+    '<stop offset="55%" stop-color="#1a2d2b"/>' +
+    '<stop offset="100%" stop-color="#25362d"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="bosSuelo" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#243022"/>' +
+    '<stop offset="100%" stop-color="#121912"/>' +
+    '</linearGradient>' +
+    '<radialGradient id="bosClaroLuz" cx="50%" cy="30%" r="55%">' +
+    '<stop offset="0%" stop-color="#9ec5b5" stop-opacity="0.28"/>' +
+    '<stop offset="100%" stop-color="#9ec5b5" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '</defs>';
+
+  const fondoArboles =
+    '<ellipse cx="300" cy="70" rx="220" ry="65" fill="url(#bosClaroLuz)"/>' +
+    '<path d="M0 156 L0 56 Q60 32 120 58 Q190 22 270 54 Q340 28 420 56 Q500 20 600 50 L600 156 Z" fill="#13221c"/>' +
+    '<rect x="42" y="42" width="16" height="116" fill="#1c1813"/>' +
+    '<rect x="118" y="34" width="20" height="124" fill="#181511"/>' +
+    '<rect x="236" y="46" width="14" height="112" fill="#1a1713"/>' +
+    '<rect x="378" y="38" width="18" height="120" fill="#181511"/>' +
+    '<rect x="488" y="30" width="22" height="128" fill="#161310"/>' +
+    '<rect x="556" y="44" width="16" height="114" fill="#1b1713"/>';
+
+  const copasYCalzada =
+    '<path d="M-10 64 Q40 16 98 54 Q150 8 214 50 Q268 18 320 44 L320 0 L-10 0 Z" fill="#182e22"/>' +
+    '<path d="M290 48 Q360 12 430 48 Q500 10 565 46 Q590 30 610 44 L610 0 L290 0 Z" fill="#14271d"/>' +
+    '<rect x="0" y="152" width="600" height="58" fill="url(#bosSuelo)"/>' +
+    '<path d="M0 198 Q170 172 300 176 Q430 180 600 164 L600 194 Q435 204 295 198 Q165 194 0 210 Z" fill="#322a20" opacity="0.88"/>' +
+    '<path d="M26 154 Q52 140 78 154 M160 156 Q188 142 214 156 M412 154 Q444 138 474 154" fill="#233b27"/>';
+
+  const niebla =
+    '<ellipse class="m4-niebla" cx="190" cy="144" rx="175" ry="13" fill="#a8c2bd"/>' +
+    '<ellipse class="m4-niebla" cx="445" cy="148" rx="160" ry="12" fill="#a8c2bd" style="animation-delay:-3.1s"/>';
+
+  const personajes =
+    (estado && estado.tienePoni ? svgPoniSilueta(108, 184, 0.90, "#6d4e34") : "") +
+    svgHobbit(172, 190, 0.98, "#36543b", "#6b4827", "m4-hobbit-b", true, false, "curioso") +
+    svgHobbit(220, 193, 1.00, "#3f4b30", "#7d542b", "m4-hobbit", true, false, "alegre") +
+    svgHobbit(270, 195, 1.04, "#2c4a34", "#5c3b21", "m4-hobbit-b", true, false, "leal") +
+    svgHobbit(322, 197, 1.08, "#24432e", "#3d2718", "m4-hobbit", true, false, "serio") +
+    svgTrancos(418, 198, 1.08);
+
+  const primerPlano =
+    '<rect x="0" y="0" width="22" height="210" fill="#100e0b"/>' +
+    '<rect x="576" y="0" width="24" height="210" fill="#100e0b"/>' +
+    '<g transform="translate(495,168)"><g class="m4-hobbit-b">' +
+    '<path d="M-16 0 Q-8 -16 0 -2 Q8 -18 16 0 Z" fill="#1c3523"/>' +
+    '</g></g>';
+
+  const velo = peligroAlto ? '<rect x="0" y="0" width="600" height="210" fill="#c95248" opacity="0.14"/>' : "";
+
+  return '<svg viewBox="0 0 600 210" role="img" aria-label="Bosques de Chet con Trancos guiando a los cuatro hobbits entre robles y niebla">' +
+    defs +
+    '<rect width="600" height="210" fill="url(#bosCielo)"/>' +
+    fondoArboles + copasYCalzada + niebla + personajes + primerPlano +
+    svgLluviaAnimada(16) + velo + '</svg>';
+}
+
+const _dibujarIlustracionPrev367 = dibujarIlustracion;
+dibujarIlustracion = function (tema, peligroAlto) {
+  if (tema === "bosque") {
+    return dibujarBosqueHD(peligroAlto);
+  }
+  return _dibujarIlustracionPrev367(tema, peligroAlto);
+};
+
+if (typeof HOTSPOTS_POR_TEMA === "object") {
+  HOTSPOTS_POR_TEMA.bosque = [
+    { id: "trancos_bosque", x: 390, y: 112, w: 58, h: 90, etiqueta: "Consultar a Trancos" },
+    { id: "sendero_chet", x: 462, y: 150, w: 110, h: 46, etiqueta: "Explorar sendero oculto" },
+    { id: "bill_poni", x: 74, y: 140, w: 70, h: 52, etiqueta: "Acariciar a Bill el Poni" }
+  ];
+}
+function dibujarMarismasHD(peligroAlto) {
+  const defs = '<defs>' +
+    '<linearGradient id="marCielo" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#101b22"/>' +
+    '<stop offset="55%" stop-color="#1f3136"/>' +
+    '<stop offset="100%" stop-color="#314140"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="marAgua" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#21383d"/>' +
+    '<stop offset="100%" stop-color="#132124"/>' +
+    '</linearGradient>' +
+    '</defs>';
+
+  const horizonte =
+    '<path d="M0 124 Q140 96 290 116 Q440 88 600 114 L600 152 L0 152 Z" fill="#182728"/>' +
+    '<path d="M365 112 L430 68 L470 68 L538 112 Z" fill="#212d31" opacity="0.85"/>' +
+    '<circle cx="118" cy="48" r="16" fill="#d9e4d8" opacity="0.24"/>';
+
+  const charcasYJuncos =
+    '<rect x="0" y="146" width="600" height="64" fill="url(#marAgua)"/>' +
+    '<path d="M0 152 Q160 144 310 156 Q460 166 600 150 L600 176 Q440 186 290 176 Q140 166 0 178 Z" fill="#263329"/>' +
+    '<ellipse cx="148" cy="188" rx="88" ry="11" fill="#2c4a52" opacity="0.72"/>' +
+    '<ellipse class="m4-onda" cx="148" cy="188" rx="16" ry="3.2" fill="none" stroke="#9fc9cf" stroke-width="1"/>' +
+    '<ellipse cx="452" cy="192" rx="96" ry="11" fill="#29464e" opacity="0.72"/>' +
+    '<ellipse class="m4-onda" cx="452" cy="192" rx="14" ry="2.8" fill="none" stroke="#9fc9cf" stroke-width="1" style="animation-delay:-0.9s"/>' +
+    '<path d="M34 184 L30 142 M42 186 L44 138 M50 184 L55 146 M536 186 L532 140 M546 188 L550 136 M556 186 L562 144" stroke="#364f34" stroke-width="2" stroke-linecap="round"/>';
+
+  const mataAthelas =
+    '<g transform="translate(492,166)"><g class="m4-hobbit-b">' +
+    '<circle cx="0" cy="-6" r="14" fill="#7be090" opacity="0.16"/>' +
+    '<path d="M0 4 Q-10 -4 -11 -12 Q-3 -10 0 -2 Q3 -10 11 -12 Q10 -4 0 4 Z" fill="#5db868" stroke="#224a28" stroke-width="0.9"/>' +
+    '<path d="M0 2 Q-3 -12 0 -17 Q3 -12 0 2 Z" fill="#89e092"/>' +
+    '</g></g>';
+
+  const nieblaYMosquitos =
+    '<ellipse class="m4-niebla" cx="210" cy="134" rx="200" ry="15" fill="#b4ccca"/>' +
+    '<ellipse class="m4-niebla" cx="430" cy="144" rx="180" ry="13" fill="#b4ccca" style="animation-delay:-3.8s"/>' +
+    '<g transform="translate(275,114)"><g class="m4-hobbit">' +
+    '<circle cx="-8" cy="-4" r="1.2" fill="#d9e3c8" opacity="0.8"/>' +
+    '<circle cx="4" cy="2" r="1.1" fill="#d9e3c8" opacity="0.7"/>' +
+    '<circle cx="12" cy="-6" r="1.2" fill="#d9e3c8" opacity="0.8"/>' +
+    '</g></g>';
+
+  const personajes =
+    svgHobbit(168, 178, 0.96, "#36543b", "#6b4827", "m4-hobbit-b", true, false, "serio") +
+    svgHobbit(222, 180, 1.00, "#2c4a34", "#5c3b21", "m4-hobbit", true, false, "leal") +
+    svgHobbit(280, 182, 1.04, "#24432e", "#3d2718", "m4-hobbit-b", true, false, "curioso") +
+    svgTrancos(366, 182, 1.04);
+
+  const velo = peligroAlto ? '<rect x="0" y="0" width="600" height="210" fill="#c95248" opacity="0.14"/>' : "";
+
+  return '<svg viewBox="0 0 600 210" role="img" aria-label="Marismas de Moscagua entre niebla, juncos, charcas y hojas de athelas">' +
+    defs +
+    '<rect width="600" height="210" fill="url(#marCielo)"/>' +
+    horizonte + charcasYJuncos + mataAthelas + personajes + nieblaYMosquitos + velo + '</svg>';
+}
+
+const _dibujarIlustracionPrev368 = dibujarIlustracion;
+dibujarIlustracion = function (tema, peligroAlto) {
+  if (tema === "marismas") {
+    return dibujarMarismasHD(peligroAlto);
+  }
+  return _dibujarIlustracionPrev368(tema, peligroAlto);
+};
+
+if (typeof HOTSPOTS_POR_TEMA === "object") {
+  HOTSPOTS_POR_TEMA.marismas = [
+    { id: "athelas_marisma", x: 468, y: 142, w: 48, h: 40, etiqueta: "Recoger hojas de athelas" },
+    { id: "trancos_marisma", x: 338, y: 98, w: 56, h: 88, etiqueta: "Preguntar a Trancos por la ruta" },
+    { id: "colina_lejana", x: 368, y: 62, w: 160, h: 52, etiqueta: "Otear la Cima de los Vientos" }
+  ];
+}
+
+const _ejecutarHotspotPrev368 = ejecutarHotspot;
+ejecutarHotspot = function (id) {
+  if (id === "trancos_bosque") {
+    mostrarBocadillo("Trancos: 'Manteneos lejos de la calzada; bajo estos robles ningun Jinete podra vernos.'");
+    return;
+  }
+  if (id === "sendero_chet") {
+    mostrarBocadillo("El sendero entre helechos es humedo pero seguro: lleva hacia las Marismas de Moscagua.");
+    return;
+  }
+  if (id === "bill_poni") {
+    if (estado.tienePoni) {
+      mostrarBocadillo("Bill el Poni camina con paso firme cargando vuestras mochilas. Sam le da una manzana.");
+    } else {
+      mostrarBocadillo("Caminas a pie entre los robles; el peso de la mochila se nota en los hombros.");
+    }
+    return;
+  }
+  if (id === "athelas_marisma") {
+    if (!tiene("athelas")) {
+      darObjeto("athelas");
+      mostrarBocadillo("Recoges hojas frescas de athelas junto al arroyo: su aroma limpio despeja la niebla.");
+    } else {
+      mostrarBocadillo("Ya llevas hojas de athelas guardadas en tu mochila visual.");
+    }
+    return;
+  }
+  if (id === "trancos_marisma") {
+    mostrarBocadillo("Trancos senala al este: 'Dos dias mas de barro y llegaremos a las colinas de Amon Sul.'");
+    return;
+  }
+  if (id === "colina_lejana") {
+    mostrarBocadillo("Al fondo se recorta la silueta solitaria de la Cima de los Vientos entre la bruma.");
+    return;
+  }
+  _ejecutarHotspotPrev368(id);
+};
+function dibujarRelampagoHD(peligroAlto) {
+  const defs = '<defs>' +
+    '<linearGradient id="relCielo" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#070b14"/>' +
+    '<stop offset="55%" stop-color="#111a2d"/>' +
+    '<stop offset="100%" stop-color="#1d2738"/>' +
+    '</linearGradient>' +
+    '<radialGradient id="relDestello" cx="50%" cy="50%" r="50%">' +
+    '<stop offset="0%" stop-color="#d8f2ff" stop-opacity="0.95"/>' +
+    '<stop offset="40%" stop-color="#6eb9ff" stop-opacity="0.38"/>' +
+    '<stop offset="100%" stop-color="#6eb9ff" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '<linearGradient id="relSuelo" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#221e1a"/>' +
+    '<stop offset="100%" stop-color="#0f0d0b"/>' +
+    '</linearGradient>' +
+    '</defs>';
+
+  const estrellasYColina =
+    '<circle cx="48" cy="24" r="1.2" fill="#e6f0ff" opacity="0.8"/>' +
+    '<circle cx="116" cy="18" r="1" fill="#e6f0ff" opacity="0.65"/>' +
+    '<circle cx="192" cy="32" r="1.3" fill="#e6f0ff" opacity="0.75"/>' +
+    '<circle cx="520" cy="22" r="1.2" fill="#e6f0ff" opacity="0.8"/>' +
+    '<circle cx="562" cy="40" r="1" fill="#e6f0ff" opacity="0.6"/>' +
+    '<path d="M0 144 Q130 112 245 128 L355 76 L418 76 L515 128 Q560 118 600 132 L600 156 L0 156 Z" fill="#161b26"/>' +
+    '<rect x="372" y="64" width="9" height="14" fill="#252c3b"/>' +
+    '<rect x="394" y="67" width="8" height="11" fill="#252c3b"/>';
+
+  const relampagos =
+    '<circle class="m4-farol" cx="386" cy="56" r="78" fill="url(#relDestello)"/>' +
+    '<g transform="translate(386,58)"><g class="m4-farol">' +
+    '<polyline points="-4,-54 -14,-28 2,-24 -10,4" fill="none" stroke="#c8ecff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<polyline points="16,-44 6,-22 18,-18 8,2" fill="none" stroke="#9cd8ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+    '<circle cx="0" cy="4" r="10" fill="#e6f7ff" opacity="0.7"/>' +
+    '</g></g>';
+
+  const campamento =
+    '<rect x="0" y="150" width="600" height="60" fill="url(#relSuelo)"/>' +
+    '<path d="M0 154 Q180 140 360 154 Q490 162 600 148 L600 174 L0 174 Z" fill="#1c1916"/>' +
+    '<ellipse cx="268" cy="186" rx="22" ry="5" fill="#14110f" stroke="#3a3028" stroke-width="1"/>' +
+    '<circle class="m4-luz-hogar" cx="268" cy="182" r="24" fill="#f09a3e" opacity="0.18"/>' +
+    '<g transform="translate(268,184)"><g class="m4-llama">' +
+    '<path d="M-7 0 Q0 -14 7 0 Z" fill="#e87a24" opacity="0.72"/>' +
+    '<path d="M-3 0 Q0 -9 3 0 Z" fill="#ffd978" opacity="0.82"/>' +
+    '</g></g>';
+
+  const personajes =
+    svgHobbit(112, 190, 0.98, "#36543b", "#6b4827", "m4-hobbit-b", true, false, "serio") +
+    svgHobbit(164, 194, 1.02, "#2c4a34", "#5c3b21", "m4-hobbit", true, false, "leal") +
+    svgHobbit(216, 196, 1.06, "#24432e", "#3d2718", "m4-hobbit-b", true, false, "curioso") +
+    svgTrancos(326, 196, 1.08);
+
+  const niebla =
+    '<ellipse class="m4-niebla" cx="240" cy="148" rx="185" ry="12" fill="#8fa8c2"/>' +
+    '<ellipse class="m4-niebla" cx="465" cy="146" rx="150" ry="11" fill="#8fa8c2" style="animation-delay:-3.4s"/>';
+
+  const velo = peligroAlto ? '<rect x="0" y="0" width="600" height="210" fill="#c95248" opacity="0.14"/>' : "";
+
+  return '<svg viewBox="0 0 600 210" role="img" aria-label="Relampagos blancos y azules sobre la Cima de los Vientos vistos desde el campamento">' +
+    defs +
+    '<rect width="600" height="210" fill="url(#relCielo)"/>' +
+    estrellasYColina + relampagos + campamento + personajes + niebla + velo + '</svg>';
+}
+
+const _dibujarIlustracionPrev369 = dibujarIlustracion;
+dibujarIlustracion = function (tema, peligroAlto) {
+  if (tema === "relampago") {
+    return dibujarRelampagoHD(peligroAlto);
+  }
+  return _dibujarIlustracionPrev369(tema, peligroAlto);
+};
+
+if (typeof HOTSPOTS_POR_TEMA === "object") {
+  HOTSPOTS_POR_TEMA.relampago = [
+    { id: "destellos_amon", x: 332, y: 12, w: 112, h: 86, etiqueta: "Observar los destellos en Amon Sul" },
+    { id: "trancos_noche", x: 298, y: 110, w: 58, h: 90, etiqueta: "Hablar con Trancos sobre Gandalf" },
+    { id: "hoguera_noche", x: 242, y: 162, w: 52, h: 34, etiqueta: "Revisar el fuego del campamento" }
+  ];
+}
+function procesarOrden(textoBruto) {
+  const cmd = textoBruto.trim().toLowerCase();
+  if (!cmd) return;
+  escribir("> " + textoBruto.trim(), "evento");
+
+  if (/^[1-9]$/.test(cmd)) {
+    const botones = document.querySelectorAll("#opciones button");
+    const idx = parseInt(cmd, 10) - 1;
+    if (botones[idx]) { botones[idx].click(); return; }
+  }
+  if (cmd === "mirar" || cmd === "ver" || cmd === "examinar") {
+    const sc = ESCENAS[estado.escena];
+    if (sc) escribir(sc.texto());
+    return;
+  }
+  if (cmd === "inventario" || cmd === "inv" || cmd === "mochila") {
+    mostrarInventario();
+    return;
+  }
+  if (cmd === "ayuda" || cmd === "comandos") {
+    mostrarAyuda();
+    return;
+  }
+  if (cmd === "pista" || cmd === "consejo") {
+    escribir(obtenerPista(), "ok");
+    return;
+  }
+  if (cmd.indexOf("usar athelas") !== -1 || cmd === "athelas") {
+    if (tiene("athelas")) {
+      quitarObjeto("athelas");
+      escribir("Frotas las hojas de athelas: su aroma despeja tu mente (+20 salud).", "ok");
+      cambiarSalud(20);
+      guardarPartida();
+    } else {
+      escribir("No llevas hojas de athelas en la mochila.", "alerta");
+    }
+    return;
+  }
+  if (cmd.indexOf("usar agua") !== -1 || cmd.indexOf("beber") !== -1) {
+    if (tiene("frasco_agua")) {
+      quitarObjeto("frasco_agua");
+      escribir("Bebes agua fresca de Bree (+12 salud).", "ok");
+      cambiarSalud(12);
+      guardarPartida();
+    } else {
+      escribir("Tu cantimplora esta vacia o no la cogiste en Bree.", "alerta");
+    }
+    return;
+  }
+  if (cmd.indexOf("anillo") !== -1) {
+    if (!estado.terminado) { ponerseAnillo(); guardarPartida(); }
+    return;
+  }
+  escribir("No reconozco esa orden. Prueba con: mirar, inventario, pista, usar athelas, ayuda o un numero (1, 2...).", "alerta");
+}
+function dibujarCimaHD(peligroAlto) {
+  const defs = '<defs>' +
+    '<linearGradient id="cimCielo" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#141c2b"/>' +
+    '<stop offset="55%" stop-color="#283447"/>' +
+    '<stop offset="100%" stop-color="#45464f"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="cimPiedra" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#5a534b"/>' +
+    '<stop offset="100%" stop-color="#2c2723"/>' +
+    '</linearGradient>' +
+    '</defs>';
+
+  const horizonteEriador =
+    '<path d="M0 116 Q120 82 240 104 Q370 76 490 98 Q550 88 600 102 L600 156 L0 156 Z" fill="#1e2733"/>' +
+    '<path d="M0 132 Q160 110 320 124 Q470 106 600 126 L600 162 L0 162 Z" fill="#262c30"/>' +
+    '<path d="M0 148 Q260 138 600 144" fill="none" stroke="#6b604e" stroke-width="2" stroke-dasharray="6,5" opacity="0.55"/>';
+
+  const ruinasAmonSul =
+    '<path d="M0 146 L600 146 L600 210 L0 210 Z" fill="#2b2622"/>' +
+    '<polygon points="48,154 62,74 96,74 106,154" fill="url(#cimPiedra)" stroke="#1d1916" stroke-width="2"/>' +
+    '<polygon points="112,154 122,102 152,110 158,154" fill="#4b443d" stroke="#1d1916" stroke-width="1.8"/>' +
+    '<polygon points="442,154 452,88 486,80 496,154" fill="url(#cimPiedra)" stroke="#1d1916" stroke-width="2"/>' +
+    '<polygon points="506,154 514,114 548,118 554,154" fill="#463f38" stroke="#1d1916" stroke-width="1.8"/>' +
+    '<rect x="172" y="138" width="256" height="16" fill="#3b352f" stroke="#1e1a17" stroke-width="1.5"/>';
+
+  const piedraRuna =
+    '<g transform="translate(466,172)">' +
+    '<polygon points="-24,14 -18,-16 18,-14 26,14" fill="#635b52" stroke="#24201c" stroke-width="1.6"/>' +
+    '<circle class="m4-farol" cx="0" cy="-1" r="14" fill="#9cd8ff" opacity="0.22"/>' +
+    '<text x="0" y="3" text-anchor="middle" fill="#e8f4ff" font-size="11" font-weight="bold" font-family="Georgia,serif">G-3</text>' +
+    '</g>';
+
+  const personajes =
+    svgHobbit(144, 190, 0.98, "#36543b", "#6b4827", "m4-hobbit-b", true, false, "curioso") +
+    svgHobbit(198, 194, 1.02, "#2c4a34", "#5c3b21", "m4-hobbit", true, false, "leal") +
+    svgHobbit(256, 196, 1.08, "#24432e", "#3d2718", "m4-hobbit-b", true, false, "serio") +
+    svgTrancos(352, 196, 1.10);
+
+  const niebla =
+    '<ellipse class="m4-niebla" cx="210" cy="140" rx="190" ry="12" fill="#aebcc9"/>' +
+    '<ellipse class="m4-niebla" cx="445" cy="136" rx="175" ry="11" fill="#aebcc9" style="animation-delay:-3.2s"/>';
+
+  const velo = peligroAlto ? '<rect x="0" y="0" width="600" height="210" fill="#c95248" opacity="0.14"/>' : "";
+
+  return '<svg viewBox="0 0 600 210" role="img" aria-label="Ruinas de la Cima de los Vientos con la piedra marcada con la runa G-3 de Gandalf">' +
+    defs +
+    '<rect width="600" height="210" fill="url(#cimCielo)"/>' +
+    horizonteEriador + ruinasAmonSul + piedraRuna + personajes + niebla + velo + '</svg>';
+}
+
+const _dibujarIlustracionPrev371 = dibujarIlustracion;
+dibujarIlustracion = function (tema, peligroAlto) {
+  if (tema === "cima") {
+    return dibujarCimaHD(peligroAlto);
+  }
+  return _dibujarIlustracionPrev371(tema, peligroAlto);
+};
+
+if (typeof HOTSPOTS_POR_TEMA === "object") {
+  HOTSPOTS_POR_TEMA.cima = [
+    { id: "runa_gandalf", x: 438, y: 150, w: 58, h: 40, etiqueta: "Examinar la runa G-3 de Gandalf" },
+    { id: "ruinas_amon", x: 48, y: 74, w: 110, h: 80, etiqueta: "Inspeccionar las ruinas de Amon Sul" },
+    { id: "horizonte_este", x: 184, y: 76, w: 230, h: 58, etiqueta: "Otear el Camino del Este" }
+  ];
+}
+
+const _ejecutarHotspotPrev371 = ejecutarHotspot;
+ejecutarHotspot = function (id) {
+  if (id === "destellos_amon") {
+    mostrarBocadillo("Destellos blancos y azules coronan Amon Sul sin que haya nubes: parece obra de magia y fuego.");
+    return;
+  }
+  if (id === "trancos_noche") {
+    mostrarBocadillo("Trancos frunce el ceno: 'Si Gandalf estuvo alli hace tres dias, los Jinetes tambien vieron esa luz.'");
+    return;
+  }
+  if (id === "hoguera_noche") {
+    mostrarBocadillo("Una hoguera alivia el frio nocturno, pero su resplandor se ve a leguas en la llanura.");
+    return;
+  }
+  if (id === "runa_gandalf") {
+    mostrarBocadillo("Piedra grabada: 'G-3'. Es la marca de Gandalf; estuvo en la Cima de los Vientos el 3 de octubre.");
+    escribir("Examinas la runa G-3 grabada por Gandalf sobre la piedra quemada de Amon Sul.", "ok");
+    return;
+  }
+  if (id === "ruinas_amon") {
+    mostrarBocadillo("Viejos muros derruidos de la torre de vigilancia de Arnor, ennegrecidos por un combate reciente.");
+    return;
+  }
+  if (id === "horizonte_este") {
+    mostrarBocadillo("Desde lo alto distingues el Camino del Este serpenteando como un hilo gris... y siluetas lejanas moviendose.");
+    return;
+  }
+  _ejecutarHotspotPrev371(id);
+};
+function dibujarPuenteHD(peligroAlto) {
+  const defs = '<defs>' +
+    '<linearGradient id="pueCielo" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#101b29"/>' +
+    '<stop offset="55%" stop-color="#203244"/>' +
+    '<stop offset="100%" stop-color="#354652"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="pueRio" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#1d3c4f"/>' +
+    '<stop offset="100%" stop-color="#0f2330"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="puePiedra" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#6b6359"/>' +
+    '<stop offset="100%" stop-color="#3d3730"/>' +
+    '</linearGradient>' +
+    '</defs>';
+
+  const fondoYColinas =
+    '<path d="M0 112 Q110 72 230 98 Q360 64 490 96 Q550 82 600 98 L600 154 L0 154 Z" fill="#18262d"/>' +
+    '<path d="M0 132 Q140 108 280 126 Q440 102 600 124 L600 158 L0 158 Z" fill="#1f302c"/>';
+
+  const rioYPuente =
+    '<rect x="0" y="148" width="600" height="62" fill="url(#pueRio)"/>' +
+    '<ellipse class="m4-onda" cx="170" cy="186" rx="22" ry="3.5" fill="none" stroke="#8fc4de" stroke-width="1"/>' +
+    '<ellipse class="m4-onda" cx="350" cy="194" rx="26" ry="4" fill="none" stroke="#8fc4de" stroke-width="1" style="animation-delay:-0.8s"/>' +
+    '<ellipse class="m4-onda" cx="485" cy="184" rx="18" ry="3" fill="none" stroke="#8fc4de" stroke-width="1" style="animation-delay:-1.5s"/>' +
+    '<path d="M0 144 Q300 112 600 144 L600 162 L520 162 A58 34 0 0 0 404 162 L358 162 A58 38 0 0 0 242 162 L196 162 A58 34 0 0 0 80 162 L0 162 Z" fill="url(#puePiedra)" stroke="#26211c" stroke-width="2"/>' +
+    '<path d="M0 132 Q300 100 600 132" fill="none" stroke="#82786c" stroke-width="4"/>' +
+    '<rect x="194" y="126" width="48" height="38" fill="#4f4840" stroke="#26211c" stroke-width="1.5"/>' +
+    '<rect x="358" y="126" width="48" height="38" fill="#4f4840" stroke="#26211c" stroke-width="1.5"/>';
+
+  const piedraBerilo =
+    '<g transform="translate(300,115)"><g class="m4-farol">' +
+    '<circle cx="0" cy="0" r="14" fill="#4ce08f" opacity="0.28"/>' +
+    '<polygon points="0,-7 6,-1 4,6 -4,6 -6,-1" fill="#3cc97a" stroke="#185934" stroke-width="1"/>' +
+    '<polygon points="0,-5 3,-1 0,4 -3,-1" fill="#a8ffd0" opacity="0.8"/>' +
+    '</g></g>';
+
+  const personajes =
+    svgHobbit(118, 140, 0.90, "#36543b", "#6b4827", "m4-hobbit-b", true, false, "curioso") +
+    svgHobbit(166, 136, 0.94, "#2c4a34", "#5c3b21", "m4-hobbit", true, false, "leal") +
+    svgHobbit(216, 133, 0.98, "#24432e", "#3d2718", "m4-hobbit-b", true, false, "serio") +
+    svgTrancos(362, 134, 1.00);
+
+  const niebla =
+    '<ellipse class="m4-niebla" cx="220" cy="156" rx="195" ry="12" fill="#9fc2d1"/>' +
+    '<ellipse class="m4-niebla" cx="450" cy="152" rx="170" ry="11" fill="#9fc2d1" style="animation-delay:-3.1s"/>';
+
+  const velo = peligroAlto ? '<rect x="0" y="0" width="600" height="210" fill="#c95248" opacity="0.14"/>' : "";
+
+  return '<svg viewBox="0 0 600 210" role="img" aria-label="El Ultimo Puente sobre el rio Mitheithel con la piedra berilo verde dejada por Glorfindel">' +
+    defs +
+    '<rect width="600" height="210" fill="url(#pueCielo)"/>' +
+    fondoYColinas + rioYPuente + piedraBerilo + personajes + niebla + velo + '</svg>';
+}
+
+const _dibujarIlustracionPrev372 = dibujarIlustracion;
+dibujarIlustracion = function (tema, peligroAlto) {
+  if (tema === "puente") {
+    return dibujarPuenteHD(peligroAlto);
+  }
+  return _dibujarIlustracionPrev372(tema, peligroAlto);
+};
+
+if (typeof HOTSPOTS_POR_TEMA === "object") {
+  HOTSPOTS_POR_TEMA.puente = [
+    { id: "berilo_puente", x: 278, y: 95, w: 44, h: 40, etiqueta: "Recoger la piedra berilo verde" },
+    { id: "trancos_puente", x: 336, y: 58, w: 54, h: 80, etiqueta: "Hablar con Trancos sobre la senal" },
+    { id: "rio_mitheithel", x: 110, y: 162, w: 380, h: 42, etiqueta: "Observar el rio Mitheithel" }
+  ];
+}
+function dibujarTrollsHD(peligroAlto) {
+  const defs = '<defs>' +
+    '<linearGradient id="troCielo" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#111e1d"/>' +
+    '<stop offset="55%" stop-color="#1e312b"/>' +
+    '<stop offset="100%" stop-color="#2b3d32"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="troPiedra" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#6e726b"/>' +
+    '<stop offset="100%" stop-color="#3c3f3a"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="troSuelo" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#273624"/>' +
+    '<stop offset="100%" stop-color="#141c13"/>' +
+    '</linearGradient>' +
+    '</defs>';
+
+  const bosqueFondo =
+    '<path d="M0 152 L0 44 Q75 18 150 48 Q230 14 310 46 Q400 12 490 48 Q550 24 600 44 L600 152 Z" fill="#15261d"/>' +
+    '<rect x="34" y="34" width="18" height="120" fill="#1c1813"/>' +
+    '<rect x="536" y="30" width="22" height="124" fill="#181511"/>' +
+    '<rect x="0" y="148" width="600" height="62" fill="url(#troSuelo)"/>';
+
+  const tresTrolls =
+    '<g transform="translate(215,152)">' +
+    '<ellipse cx="0" cy="4" rx="34" ry="7" fill="#0d120c" opacity="0.65"/>' +
+    '<path d="M-26 2 L-30 -44 Q-22 -66 0 -64 Q24 -64 30 -42 L26 2 Z" fill="url(#troPiedra)" stroke="#252824" stroke-width="1.8"/>' +
+    '<circle cx="2" cy="-74" r="15" fill="#686c65" stroke="#252824" stroke-width="1.6"/>' +
+    '<path d="M-24 -52 Q-10 -58 6 -50" fill="none" stroke="#3c5e36" stroke-width="3.2" stroke-linecap="round"/>' +
+    '</g>' +
+    '<g transform="translate(310,156)">' +
+    '<ellipse cx="0" cy="4" rx="38" ry="8" fill="#0d120c" opacity="0.65"/>' +
+    '<path d="M-30 2 L-34 -50 Q-18 -74 2 -72 Q26 -72 34 -48 L28 2 Z" fill="url(#troPiedra)" stroke="#252824" stroke-width="1.8"/>' +
+    '<circle cx="-2" cy="-84" r="17" fill="#636760" stroke="#252824" stroke-width="1.6"/>' +
+    '<line x1="22" y1="-44" x2="46" y2="-74" stroke="#4f524c" stroke-width="7" stroke-linecap="round"/>' +
+    '<path d="M-18 -74 Q0 -80 14 -72" fill="none" stroke="#3e6338" stroke-width="3.5" stroke-linecap="round"/>' +
+    '</g>' +
+    '<g transform="translate(402,152)">' +
+    '<ellipse cx="0" cy="4" rx="32" ry="7" fill="#0d120c" opacity="0.65"/>' +
+    '<path d="M-24 2 L-28 -40 Q-16 -60 2 -58 Q22 -58 26 -38 L24 2 Z" fill="url(#troPiedra)" stroke="#252824" stroke-width="1.8"/>' +
+    '<circle cx="-2" cy="-68" r="14" fill="#686c65" stroke="#252824" stroke-width="1.6"/>' +
+    '</g>';
+
+  const personajes =
+    svgHobbit(118, 192, 1.00, "#36543b", "#6b4827", "m4-hobbit-b", true, false, "alegre") +
+    svgHobbit(172, 196, 1.04, "#2c4a34", "#5c3b21", "m4-hobbit", true, false, "alegre") +
+    svgHobbit(228, 196, 1.06, "#24432e", "#3d2718", "m4-hobbit-b", true, false, "leal") +
+    svgTrancos(486, 196, 1.06);
+
+  const niebla =
+    '<ellipse class="m4-niebla" cx="290" cy="148" rx="205" ry="12" fill="#a8c2b4"/>';
+
+  const velo = peligroAlto ? '<rect x="0" y="0" width="600" height="210" fill="#c95248" opacity="0.14"/>' : "";
+
+  return '<svg viewBox="0 0 600 210" role="img" aria-label="El claro de los tres trolls de piedra del viaje de Bilbo con Sam cantando para animar a Frodo">' +
+    defs +
+    '<rect width="600" height="210" fill="url(#troCielo)"/>' +
+    bosqueFondo + tresTrolls + niebla + personajes + velo + '</svg>';
+}
+
+const _dibujarIlustracionPrev373 = dibujarIlustracion;
+dibujarIlustracion = function (tema, peligroAlto) {
+  if (tema === "trolls") {
+    return dibujarTrollsHD(peligroAlto);
+  }
+  return _dibujarIlustracionPrev373(tema, peligroAlto);
+};
+
+if (typeof HOTSPOTS_POR_TEMA === "object") {
+  HOTSPOTS_POR_TEMA.trolls = [
+    { id: "trolls_piedra", x: 180, y: 66, w: 256, h: 92, etiqueta: "Examinar a los tres trolls de piedra" },
+    { id: "sam_cancion", x: 146, y: 142, w: 52, h: 58, etiqueta: "Escuchar la cancion de Sam" },
+    { id: "trancos_trolls", x: 458, y: 112, w: 56, h: 88, etiqueta: "Preguntar a Trancos por Rivendel" }
+  ];
+}
+
+const _ejecutarHotspotPrev373 = ejecutarHotspot;
+ejecutarHotspot = function (id) {
+  if (id === "berilo_puente") {
+    if (!tiene("berilo")) {
+      darObjeto("berilo");
+      mostrarBocadillo("Recoges la piedra berilo verde: es la senal elfica de Glorfindel indicando paso seguro.");
+    } else {
+      mostrarBocadillo("Ya llevas la piedra berilo verde brillando en tu mochila visual.");
+    }
+    return;
+  }
+  if (id === "trancos_puente") {
+    mostrarBocadillo("Trancos sonrie al ver el berilo: 'Alguien de la Casa de Elrond ha cruzado este puente hace poco.'");
+    return;
+  }
+  if (id === "rio_mitheithel") {
+    mostrarBocadillo("Las aguas frias del Mitheithel bajan rapidas desde las Montanas Nubladas.");
+    return;
+  }
+  if (id === "trolls_piedra") {
+    mostrarBocadillo("Guillermo, Berto y Tom, convertidos en piedra al amanecer en la aventura de Bilbo. Ahora el musgo cubre sus hombros.");
+    return;
+  }
+  if (id === "sam_cancion") {
+    if (!estado.banderas.cancionSamTrolls) {
+      estado.banderas.cancionSamTrolls = true;
+      cambiarSalud(4);
+      mostrarBocadillo("Sam entona la copla del troll y consigue arrancaros una carcajada en medio del bosque (+4 salud).");
+      escribir("Sam canta la copla del troll junto a las estatuas de piedra y os levanta el animo (+4 salud).", "ok");
+    } else {
+      mostrarBocadillo("Sam tararea contento mientras mira el nido de pajaros sobre el hombro del troll.");
+    }
+    return;
+  }
+  if (id === "trancos_trolls") {
+    mostrarBocadillo("Trancos: 'Estamos cerca de la frontera de Rivendel, pero los Nueve no tardaran en cerrar el cerco.'");
+    return;
+  }
+  _ejecutarHotspotPrev373(id);
+};
+function dibujarBruinenHD(peligroAlto) {
+  const defs = '<defs>' +
+    '<linearGradient id="bruCielo" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#0a1220"/>' +
+    '<stop offset="55%" stop-color="#19293d"/>' +
+    '<stop offset="100%" stop-color="#2e4052"/>' +
+    '</linearGradient>' +
+    '<linearGradient id="bruRio" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#265a7a"/>' +
+    '<stop offset="100%" stop-color="#123045"/>' +
+    '</linearGradient>' +
+    '<radialGradient id="bruLuzEspuma" cx="50%" cy="50%" r="50%">' +
+    '<stop offset="0%" stop-color="#e8f7ff" stop-opacity="0.85"/>' +
+    '<stop offset="100%" stop-color="#7ec4eb" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '</defs>';
+
+  const canonYOrillas =
+    '<path d="M0 120 Q120 68 230 104 Q350 54 470 96 Q540 72 600 94 L600 148 L0 148 Z" fill="#16212c"/>' +
+    '<path d="M0 146 L170 146 L145 210 L0 210 Z" fill="#2a2722"/>' +
+    '<path d="M445 144 L600 144 L600 210 L470 210 Z" fill="#2d3326"/>' +
+    '<rect x="145" y="144" width="325" height="66" fill="url(#bruRio)"/>';
+
+  const crecidaCaballos =
+    '<ellipse cx="315" cy="148" rx="145" ry="34" fill="url(#bruLuzEspuma)"/>' +
+    '<g transform="translate(305,152)"><g class="m4-niebla">' +
+    '<path d="M-130 22 Q-90 -18 -45 6 Q-10 -34 38 -2 Q78 -28 122 10 L132 32 L-135 32 Z" fill="#bce6fa" opacity="0.88"/>' +
+    '<path d="M-95 4 Q-82 -22 -64 -10 Q-72 -4 -60 4 M-18 -14 Q-2 -38 18 -20 Q8 -12 22 -4 M48 -10 Q66 -32 86 -14 Q74 -6 88 2" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>' +
+    '<path d="M-115 24 Q-40 6 35 20 T125 18" fill="none" stroke="#eef9ff" stroke-width="2.4" opacity="0.9"/>' +
+    '</g></g>';
+
+  const nazgulOrilla =
+    (typeof svgNazgul === "function"
+      ? svgNazgul(56, 178, 0.72, true, true) + svgNazgul(106, 186, 0.66, false, false)
+      : '<path d="M48 182 L60 132 L72 182 Z" fill="#09090d"/>');
+
+  const asfalothYFrodo =
+    '<g transform="translate(522,184)"><g class="m4-hobbit">' +
+    '<ellipse cx="0" cy="4" rx="28" ry="5" fill="#0d120c" opacity="0.55"/>' +
+    '<path d="M-22 -22 Q-12 -32 10 -30 Q22 -28 24 -18 Q20 -8 8 -8 L-14 -8 Q-24 -10 -22 -22 Z" fill="#edf3f7" stroke="#9eb2c2" stroke-width="1.1"/>' +
+    '<path d="M-16 -8 L-18 2 M-6 -8 L-5 2 M8 -8 L10 2 M16 -8 L20 2" stroke="#dce6ed" stroke-width="3" stroke-linecap="round"/>' +
+    '<path d="M-20 -24 L-32 -44 L-38 -39 L-30 -24 Z" fill="#edf3f7" stroke="#9eb2c2" stroke-width="1"/>' +
+    '<path d="M22 -20 Q34 -12 30 0" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>' +
+    '</g></g>' +
+    svgHobbit(520, 158, 0.76, "#24432e", "#3d2718", "m4-hobbit-b", false, false, "serio");
+
+  const velo = peligroAlto ? '<rect x="0" y="0" width="600" height="210" fill="#c95248" opacity="0.14"/>' : "";
+
+  return '<svg viewBox="0 0 600 210" role="img" aria-label="El Vado del Bruinen con la crecida de caballos blancos barriendo a los Nueve mientras Frodo resiste sobre Asfaloth">' +
+    defs +
+    '<rect width="600" height="210" fill="url(#bruCielo)"/>' +
+    canonYOrillas + nazgulOrilla + crecidaCaballos + asfalothYFrodo +
+    svgLluviaAnimada(14) + velo + '</svg>';
+}
+
+const _dibujarIlustracionPrev374 = dibujarIlustracion;
+dibujarIlustracion = function (tema, peligroAlto) {
+  if (tema === "bruinen") {
+    return dibujarBruinenHD(peligroAlto);
+  }
+  return _dibujarIlustracionPrev374(tema, peligroAlto);
+};
+
+if (typeof HOTSPOTS_POR_TEMA === "object") {
+  HOTSPOTS_POR_TEMA.bruinen = [
+    { id: "crecida_bruinen", x: 176, y: 112, w: 266, h: 78, etiqueta: "Contemplar la crecida del Bruinen" },
+    { id: "asfaloth_frodo", x: 478, y: 114, w: 86, h: 80, etiqueta: "Sujetarse a Asfaloth" },
+    { id: "nueve_orilla", x: 26, y: 118, w: 108, h: 74, etiqueta: "Desafiar a los Nueve" }
+  ];
+}
+function dibujarRivendelHD(peligroAlto) {
+  const defs = '<defs>' +
+    '<linearGradient id="rivCielo" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#2c4a6b"/>' +
+    '<stop offset="55%" stop-color="#5c7d96"/>' +
+    '<stop offset="100%" stop-color="#d4a56a"/>' +
+    '</linearGradient>' +
+    '<radialGradient id="rivSol" cx="50%" cy="50%" r="50%">' +
+    '<stop offset="0%" stop-color="#fff4c4" stop-opacity="0.95"/>' +
+    '<stop offset="45%" stop-color="#f7c86a" stop-opacity="0.45"/>' +
+    '<stop offset="100%" stop-color="#f7c86a" stop-opacity="0"/>' +
+    '</radialGradient>' +
+    '<linearGradient id="rivValle" x1="0" y1="0" x2="0" y2="1">' +
+    '<stop offset="0%" stop-color="#2d5239"/>' +
+    '<stop offset="100%" stop-color="#193022"/>' +
+    '</linearGradient>' +
+    '</defs>';
+
+  const montanasYCascadas =
+    '<circle class="m4-farol" cx="486" cy="48" r="56" fill="url(#rivSol)"/>' +
+    '<circle cx="486" cy="48" r="18" fill="#fff3c4"/>' +
+    '<path d="M0 132 L115 38 L225 112 L340 28 L465 108 L555 46 L600 92 L600 160 L0 160 Z" fill="#3a5266"/>' +
+    '<path d="M340 28 L314 54 L334 48 L352 56 L364 46 Z" fill="#eef4f7" opacity="0.75"/>' +
+    '<path d="M0 146 Q160 112 310 134 Q460 108 600 138 L600 210 L0 210 Z" fill="url(#rivValle)"/>' +
+    '<rect x="122" y="96" width="12" height="72" fill="#a8dff5" opacity="0.68"/>' +
+    '<rect x="448" y="94" width="10" height="74" fill="#a8dff5" opacity="0.65"/>' +
+    '<ellipse class="m4-onda" cx="128" cy="170" rx="16" ry="3.5" fill="none" stroke="#d8f3ff" stroke-width="1.2"/>' +
+    '<ellipse class="m4-onda" cx="453" cy="170" rx="14" ry="3" fill="none" stroke="#d8f3ff" stroke-width="1.2" style="animation-delay:-0.9s"/>';
+
+  const casaElrond =
+    '<rect x="218" y="88" width="164" height="68" rx="3" fill="#e6d6b8" stroke="#8c7250" stroke-width="1.6"/>' +
+    '<polygon points="206,90 300,52 394,90" fill="#8f5b36" stroke="#4f311c" stroke-width="1.6"/>' +
+    '<rect x="284" y="42" width="32" height="32" fill="#e6d6b8" stroke="#8c7250" stroke-width="1.4"/>' +
+    '<polygon points="278,44 300,24 322,44" fill="#8f5b36"/>' +
+    '<path d="M244 156 V118 A12 12 0 0 1 268 118 V156 M288 156 V114 A12 12 0 0 1 312 114 V156 M332 156 V118 A12 12 0 0 1 356 118 V156" fill="#f7cf72" stroke="#7d613e" stroke-width="1.4"/>' +
+    '<path d="M180 186 Q300 156 420 186" fill="none" stroke="#d9ccb2" stroke-width="6"/>';
+
+  const gandalfYHobbits =
+    '<g transform="translate(362,194)"><g class="m4-hobbit">' +
+    '<ellipse cx="0" cy="3" rx="14" ry="3.5" fill="#0d1710" opacity="0.5"/>' +
+    '<path d="M-13 0 L-8 -44 Q0 -48 8 -44 L13 0 Z" fill="#6f7a85" stroke="#343b42" stroke-width="1.1"/>' +
+    '<circle cx="0" cy="-50" r="6.8" fill="#ebd0b5"/>' +
+    '<path d="M-5 -47 L0 -31 L5 -47 Z" fill="#e8eef2"/>' +
+    '<polygon points="-14,-54 14,-54 0,-74" fill="#4f5b66" stroke="#2a3138" stroke-width="1"/>' +
+    '<line x1="14" y1="2" x2="17" y2="-56" stroke="#5e4126" stroke-width="2.4"/>' +
+    '<circle class="m4-farol" cx="17" cy="-58" r="4.5" fill="#fff4c4"/>' +
+    '</g></g>' +
+    svgHobbit(248, 194, 1.02, "#2c4a34", "#5c3b21", "m4-hobbit-b", false, false, "alegre") +
+    svgHobbit(298, 196, 1.06, "#24432e", "#3d2718", "m4-hobbit", false, false, "alegre");
+
+  const velo = peligroAlto ? '<rect x="0" y="0" width="600" height="210" fill="#c95248" opacity="0.10"/>' : "";
+
+  return '<svg viewBox="0 0 600 210" role="img" aria-label="Rivendel y la Casa de Elrond entre cascadas y montanas doradas con Gandalf, Frodo y Sam">' +
+    defs +
+    '<rect width="600" height="210" fill="url(#rivCielo)"/>' +
+    montanasYCascadas + casaElrond + gandalfYHobbits + velo + '</svg>';
+}
+
+const _dibujarIlustracionPrev375 = dibujarIlustracion;
+dibujarIlustracion = function (tema, peligroAlto) {
+  if (tema === "rivendel") {
+    return dibujarRivendelHD(peligroAlto);
+  }
+  return _dibujarIlustracionPrev375(tema, peligroAlto);
+};
+
+if (typeof HOTSPOTS_POR_TEMA === "object") {
+  HOTSPOTS_POR_TEMA.rivendel = [
+    { id: "casa_elrond", x: 206, y: 28, w: 188, h: 126, etiqueta: "Contemplar la Casa de Elrond" },
+    { id: "gandalf_rivendel", x: 340, y: 118, w: 48, h: 80, etiqueta: "Hablar con Gandalf el Gris" },
+    { id: "cascadas_imladris", x: 108, y: 92, w: 42, h: 84, etiqueta: "Escuchar las cascadas de Imladris" }
+  ];
+}
+
+const _ejecutarHotspotPrev375 = ejecutarHotspot;
+ejecutarHotspot = function (id) {
+  if (id === "crecida_bruinen") {
+    mostrarBocadillo("Las aguas del Bruinen se alzan como caballos de espuma blanca y arrastran a los Jinetes rio abajo.");
+    return;
+  }
+  if (id === "asfaloth_frodo") {
+    mostrarBocadillo("Asfaloth se encabrita en la orilla segura de Rivendel; su velocidad te ha salvado la vida.");
+    return;
+  }
+  if (id === "nueve_orilla") {
+    mostrarBocadillo("Alzas la espada de los Tumulos: 'Ni por Elbereth ni por Luthien la Bella tendreis el Anillo ni a mi.'");
+    return;
+  }
+  if (id === "casa_elrond") {
+    mostrarBocadillo("La Ultima Morada al Este del Mar: aqui la sombra no puede entrar y el aire huele a paz.");
+    return;
+  }
+  if (id === "gandalf_rivendel") {
+    mostrarBocadillo("Gandalf sonrie bajo su sombrero gris: 'Bien hecho, Frodo. Has llegado mas lejos de lo que nadie creia.'");
+    escribir("Conversas con Gandalf en los jardines de Rivendel bajo el sol de otono.", "ok");
+    return;
+  }
+  if (id === "cascadas_imladris") {
+    mostrarBocadillo("El rumor constante de las cascadas de Imladris borra el recuerdo del frio de Morgul.");
+    return;
+  }
+  _ejecutarHotspotPrev375(id);
+};
+function eventoDeViaje(idEscena) {
+  const notas = {
+    bosque_chet: "Trancos senala huellas frescas de ciervo y os recuerda no romper ramas secas.",
+    marismas_moscagua: "Pippin protesta por las picaduras mientras Sam vigila la carga.",
+    ultimo_puente: "El viento del este trae por fin un aire mas limpio desde las montanas.",
+    bosque_trolls: "A lo lejos aulla un lobo, pero Trancos asegura que no se acercaran al fuego.",
+    marcha_bruinen: "Asfaloth apenas parece tocar las piedras del camino bajo la luz palida."
+  };
+  if (notas[idEscena]) {
+    escribir(notas[idEscena], "evento");
+  }
+}
+function mostrarInventario() {
+  if (estado.inventario.length === 0) {
+    escribir("Tu mochila esta vacia.", "evento");
+    return;
+  }
+  escribir("Objetos en tu mochila:", "titulo");
+  for (let i = 0; i < estado.inventario.length; i++) {
+    const obj = OBJETOS[estado.inventario[i]];
+    if (obj) escribir("- " + obj.nombre + ": " + obj.desc);
+  }
+}
+
+function mostrarProgreso() {
+  escribir("Diario de viaje: " + estado.visitadas.length + " de 22 capitulos visitados | Dia " +
+    estado.dia + " | Salud " + estado.salud + " | Peligro Nazgul " + estado.peligro + "%.", "ok");
+  escribir(obtenerPista(), "evento");
+}
+
+function mostrarAyuda() {
+  escribir("Como jugar:", "titulo");
+  escribir("Pulsa cualquier boton numerado o escribe ordenes: mirar, inventario, pista, usar athelas, beber, anillo, 1, 2 o 3.");
+}
+function iniciarAventura() {
+  const inp = document.getElementById("entrada");
+  document.getElementById("btnEnviar").onclick = function () {
+    procesarOrden(inp.value);
+    inp.value = "";
+    inp.focus();
+  };
+  inp.addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") {
+      procesarOrden(inp.value);
+      inp.value = "";
+    }
+  });
+  document.getElementById("btnInv").onclick = mostrarInventario;
+  document.getElementById("btnProgreso").onclick = mostrarProgreso;
+  document.getElementById("btnAyuda").onclick = mostrarAyuda;
+  document.getElementById("btnReiniciar").onclick = reiniciarPartida;
+
+  if (cargarPartida()) {
+    escribir("Partida recuperada automaticamente.", "ok");
+  }
+  mostrarEscena(estado.escena);
+}
+
+window.addEventListener("DOMContentLoaded", iniciarAventura);
+</script>
+<script src="/apps/mando.js"></script>
+</body>
+</html>

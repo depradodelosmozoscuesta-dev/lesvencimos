@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob: ; object-src 'none'; base-uri 'self'">
+<link rel="icon" href="/brand/favicon/favicon.svg" type="image/svg+xml">
+
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>Explorador Patrimonial · Beta</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --gold: #c9a84c;
+  --gold-dim: rgba(201,168,76,.18);
+  --gold-border: rgba(201,168,76,.28);
+  --bg: #07111f;
+  --bg2: #0b1a2e;
+  --text: #ecddb8;
+  --text-dim: rgba(236,221,184,.45);
+  --green: #52e87a;
+  --yellow: #f5c842;
+  --red: #ff6b6b;
+  --blue: #6ab0ff;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Georgia', 'Times New Roman', serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+#app {
+  max-width: 420px;
+  min-height: 100vh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ── Fondo de estrellas ── */
+#stars {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+}
+.star {
+  position: absolute;
+  border-radius: 50%;
+  background: #fff;
+}
+
+/* ── Header ── */
+#header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 13px 18px;
+  background: rgba(7,17,31,.85);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--gold-border);
+}
+#header-title {
+  font-size: .58rem;
+  letter-spacing: .5em;
+  color: var(--gold);
+  text-transform: uppercase;
+}
+#gps-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: .55rem;
+  letter-spacing: .15em;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: rgba(201,168,76,.08);
+  border: 1px solid rgba(201,168,76,.2);
+  color: rgba(201,168,76,.5);
+  transition: all .6s;
+}
+#gps-badge.on {
+  background: rgba(82,232,122,.1);
+  border-color: rgba(82,232,122,.35);
+  color: var(--green);
+}
+#gps-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* ── Contenido ── */
+#content {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* ── Tarjeta objetivo ── */
+.obj-card {
+  margin: 16px 14px 0;
+  padding: 16px;
+  background: rgba(255,255,255,.03);
+  border: 1px solid var(--gold-border);
+  border-radius: 14px;
+  width: calc(100% - 28px);
+}
+.obj-tag {
+  font-size: .53rem;
+  letter-spacing: .4em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.obj-name {
+  font-size: 1.1rem;
+  font-weight: bold;
+  color: #f5eacc;
+  margin-bottom: 2px;
+}
+.obj-sub {
+  font-size: .7rem;
+  color: var(--text-dim);
+  margin-bottom: 9px;
+}
+.obj-desc {
+  font-size: .7rem;
+  color: rgba(236,221,184,.38);
+  line-height: 1.6;
+  margin-bottom: 11px;
+}
+.chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip {
+  padding: 2px 9px;
+  border-radius: 20px;
+  font-size: .58rem;
+  letter-spacing: .04em;
+}
+
+/* ════ PANTALLA: INICIO ════ */
+#scr-inicio {
+  padding: 36px 20px 0;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.big-icon { font-size: 3.6rem; }
+.intro-text {
+  font-size: .88rem;
+  line-height: 1.8;
+  color: var(--text-dim);
+}
+.intro-text strong { color: var(--text); }
+.hint {
+  font-size: .65rem;
+  color: rgba(236,221,184,.3);
+}
+.btn-main {
+  width: 100%;
+  max-width: 280px;
+  padding: 14px;
+  border: none;
+  border-radius: 30px;
+  background: linear-gradient(135deg, #8a5c12, #c9a84c, #8a5c12);
+  color: #1a0d00;
+  font-family: inherit;
+  font-size: .9rem;
+  font-weight: bold;
+  letter-spacing: .2em;
+  cursor: pointer;
+  box-shadow: 0 4px 24px rgba(201,168,76,.25);
+  transition: transform .15s, box-shadow .15s;
+}
+.btn-main:active { transform: scale(.97); }
+.btn-ghost {
+  background: transparent;
+  border: 1px solid rgba(201,168,76,.3);
+  color: var(--gold);
+  border-radius: 20px;
+  padding: 9px 24px;
+  font-family: inherit;
+  font-size: .78rem;
+  letter-spacing: .12em;
+  cursor: pointer;
+  transition: background .2s;
+}
+.btn-ghost:hover, .btn-ghost:active { background: var(--gold-dim); }
+
+/* ════ PANTALLA: NAVEGANDO ════ */
+#scr-nav {
+  padding: 20px 16px 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+}
+
+/* Distancia */
+.dist-wrap { text-align: center; }
+.dist-label {
+  font-size: .53rem;
+  letter-spacing: .4em;
+  color: rgba(201,168,76,.5);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+#dist-num {
+  font-size: 4.5rem;
+  font-weight: bold;
+  line-height: 1;
+  transition: color .8s;
+  color: var(--text);
+}
+#dist-unit {
+  font-size: .9rem;
+  color: var(--text-dim);
+  margin-top: 2px;
+}
+
+/* Barra de progreso */
+.prog-block { width: 100%; }
+.prog-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: .6rem;
+  color: rgba(236,221,184,.32);
+  margin-bottom: 5px;
+}
+.prog-track {
+  height: 5px;
+  background: rgba(255,255,255,.06);
+  border-radius: 4px;
+  overflow: hidden;
+}
+#prog-fill {
+  height: 100%;
+  border-radius: 4px;
+  width: 0%;
+  transition: width .9s ease, background .9s;
+}
+
+/* Anillos de pulso */
+.rings-wrap {
+  position: relative;
+  width: 160px;
+  height: 160px;
+}
+.ring {
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px solid;
+}
+.ring-core {
+  position: absolute;
+  inset: 44px;
+  border-radius: 50%;
+  border: 2px solid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.55rem;
+}
+
+@keyframes pulse-ring {
+  0%, 100% { transform: scale(1); opacity: .55; }
+  50%       { transform: scale(1.25); opacity: .1; }
+}
+
+/* Brújula */
+.compass-block { text-align: center; }
+.compass-label {
+  font-size: .53rem;
+  letter-spacing: .35em;
+  color: rgba(201,168,76,.45);
+  text-transform: uppercase;
+  margin-bottom: 7px;
+}
+.compass-ring {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px; height: 64px;
+  border-radius: 50%;
+  background: rgba(201,168,76,.06);
+  border: 1px solid rgba(201,168,76,.2);
+}
+#compass-arrow {
+  font-size: 1.9rem;
+  transition: transform .7s ease;
+  display: block;
+}
+#compass-text {
+  font-size: .66rem;
+  color: rgba(236,221,184,.35);
+  margin-top: 6px;
+}
+
+/* Alertas inline */
+.nav-alert {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-size: .78rem;
+  line-height: 1.6;
+  text-align: center;
+}
+.alert-yellow { background: rgba(245,200,66,.07); border: 1px solid rgba(245,200,66,.25); color: var(--yellow); }
+.alert-green  { background: rgba(82,232,122,.07); border: 1px solid rgba(82,232,122,.25); color: var(--green);  font-size: .68rem; }
+.alert-red    { background: rgba(255,107,107,.07); border: 1px solid rgba(255,107,107,.25); color: var(--red); }
+.alert-blue   { background: rgba(106,176,255,.07); border: 1px solid rgba(106,176,255,.25); color: var(--blue); }
+
+#prec-note {
+  font-size: .58rem;
+  color: rgba(236,221,184,.22);
+  text-align: center;
+}
+
+/* ════ PANTALLA: ERROR ════ */
+#scr-error {
+  padding: 40px 22px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.err-title {
+  font-size: 1rem;
+  font-weight: bold;
+  color: var(--red);
+}
+.err-body {
+  font-size: .8rem;
+  line-height: 1.75;
+  color: var(--text-dim);
+}
+.err-body strong { color: var(--text); }
+.steps {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.step {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(201,168,76,.15);
+  border-radius: 10px;
+  padding: 11px 13px;
+}
+.step-n {
+  width: 22px; height: 22px; flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #1a0d00;
+  font-size: .68rem;
+  font-weight: bold;
+  display: flex; align-items: center; justify-content: center;
+}
+.step-t { font-size: .74rem; color: var(--text-dim); line-height: 1.55; }
+.step-t strong { color: var(--text); }
+
+/* ════ PANTALLA: DESBLOQUEADO ════ */
+#scr-unlock {
+  padding: 28px 18px 0;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+@keyframes pop  { 0%{transform:scale(0);opacity:0} 72%{transform:scale(1.2)} 100%{transform:scale(1);opacity:1} }
+@keyframes fall { to { transform: translateY(115vh) rotate(700deg); opacity: 0; } }
+@keyframes glow-pulse { 0%,100%{box-shadow:0 0 20px rgba(201,168,76,.25)} 50%{box-shadow:0 0 45px rgba(201,168,76,.55)} }
+@keyframes rise { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+
+.unlock-icon   { font-size: 5.2rem; animation: pop .7s cubic-bezier(.4,2.2,.4,1) both; }
+.unlock-title  { font-size: 1.7rem; font-weight: bold; color: #f5eacc; animation: pop .6s .1s both; }
+.unlock-sub    { font-size: .95rem; color: var(--gold); animation: pop .6s .16s both; }
+.points-badge  {
+  display: inline-block;
+  padding: 11px 32px;
+  background: linear-gradient(135deg, #8a5c12, #c9a84c);
+  border-radius: 30px;
+  font-size: 1.15rem; font-weight: bold; color: #150900;
+  animation: pop .6s .24s both, glow-pulse 2s 1s infinite;
+}
+.info-card {
+  width: 100%;
+  text-align: left;
+  padding: 15px;
+  background: rgba(255,255,255,.03);
+  border: 1px solid var(--gold-border);
+  border-radius: 12px;
+  animation: rise .6s .35s both;
+}
+.info-card-label {
+  font-size: .53rem;
+  letter-spacing: .35em;
+  color: var(--gold);
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.info-card-text {
+  font-size: .8rem;
+  color: rgba(236,221,184,.68);
+  line-height: 1.72;
+}
+.info-card-text strong { color: var(--text); }
+.stat-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+  animation: rise .6s .42s both;
+}
+.stat-box {
+  padding: 13px;
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(201,168,76,.14);
+  border-radius: 10px;
+  text-align: center;
+}
+.stat-box-label {
+  font-size: .55rem;
+  color: var(--text-dim);
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+.stat-box-val { font-size: 1.4rem; font-weight: bold; }
+</style>
+</head>
+<body>
+<div id="stars"></div>
+<div id="app">
+
+  <!-- Header -->
+  <div id="header">
+    <span id="header-title">✦ Explorador Patrimonial</span>
+    <span id="gps-badge">
+      <span id="gps-dot"></span>
+      <span id="gps-label">SIN GPS</span>
+    </span>
+  </div>
+
+  <!-- Tarjeta objetivo (siempre visible) -->
+  <div class="obj-card">
+    <div class="obj-tag">📍 Objetivo actual</div>
+    <div class="obj-name">Colegio de Santa Cruz</div>
+    <div class="obj-sub">Rectorado · Universidad de Valladolid</div>
+    <div class="obj-desc">Fundado en 1483 por el Cardenal Mendoza. Primer edificio renacentista de España.</div>
+    <div class="chip-row">
+      <span class="chip" style="background:rgba(201,168,76,.12);border:1px solid rgba(201,168,76,.3);color:var(--gold)">Monumento histórico</span>
+      <span class="chip" style="background:rgba(82,232,122,.08);border:1px solid rgba(82,232,122,.25);color:#52e87a">+150 pts</span>
+      <span class="chip" style="background:rgba(106,176,255,.08);border:1px solid rgba(106,176,255,.25);color:#6ab0ff">Radio: 50 m</span>
+    </div>
+  </div>
+
+  <!-- Pantallas intercambiables -->
+  <div id="content"></div>
+
+</div>
+
+<script>
+/* ══════════════════════════════════════════
+   OBJETIVO
+══════════════════════════════════════════ */
+const TARGET = { lat: 41.6518, lon: -4.7226, radius: 50, points: 150 };
+
+/* ══════════════════════════════════════════
+   ESTADO GLOBAL
+══════════════════════════════════════════ */
+const G = {
+  phase: 'inicio',   // inicio | nav | error | unlocked
+  watchId: null,
+  demoTimer: null,
+  demoLat: TARGET.lat + 0.0054,
+  demoLon: TARGET.lon,
+  isDemo: false,
+  isReal: false,
+  lat: 0, lon: 0,
+  dist: 0, bear: 0, acc: null,
+  unlocked: false,
+  errCode: 0,
+};
+
+/* ══════════════════════════════════════════
+   GEOMETRÍA
+══════════════════════════════════════════ */
+function haversine(a, b, c, d) {
+  const R = 6371000, r = x => x * Math.PI / 180;
+  const dLat = r(c - a), dLon = r(d - b);
+  const s = Math.sin(dLat/2)**2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(dLon/2)**2;
+  return R * 2 * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
+}
+function bearing(a, b, c, d) {
+  const r = x => x * Math.PI / 180, dl = r(d - b);
+  const y = Math.sin(dl) * Math.cos(r(c));
+  const x = Math.cos(r(a)) * Math.sin(r(c)) - Math.sin(r(a)) * Math.cos(r(c)) * Math.cos(dl);
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+const DIRS = ['N','NE','E','SE','S','SO','O','NO'];
+const dirLabel = b => DIRS[Math.round(b / 45) % 8];
+
+function updatePos(lat, lon, acc) {
+  G.lat = lat; G.lon = lon; G.acc = acc ? Math.round(acc) : null;
+  G.dist = haversine(lat, lon, TARGET.lat, TARGET.lon);
+  G.bear = bearing(lat, lon, TARGET.lat, TARGET.lon);
+}
+
+/* ══════════════════════════════════════════
+   ESTRELLAS DE FONDO
+══════════════════════════════════════════ */
+(function() {
+  const c = document.getElementById('stars');
+  for (let i = 0; i < 60; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const sz = i % 8 === 0 ? 2 : 1;
+    s.style.cssText = `width:${sz}px;height:${sz}px;
+      left:${(i*19+3)%100}%;top:${(i*27+7)%80}%;
+      opacity:${.15 + ((i*11)%10)*.04}`;
+    c.appendChild(s);
+  }
+})();
+
+/* ══════════════════════════════════════════
+   RENDER CENTRAL
+══════════════════════════════════════════ */
+function render() {
+  const el = document.getElementById('content');
+  el.innerHTML = '';
+  if      (G.phase === 'inicio')   el.appendChild(renderInicio());
+  else if (G.phase === 'nav')      el.appendChild(renderNav());
+  else if (G.phase === 'error')    el.appendChild(renderError());
+  else if (G.phase === 'unlocked') el.appendChild(renderUnlocked());
+}
+
+/* ══════════════════════════════════════════
+   PANTALLA: INICIO
+══════════════════════════════════════════ */
+function renderInicio() {
+  const d = el('div', 'scr-inicio', null, { id: 'scr-inicio' });
+  d.innerHTML = `
+    <div class="big-icon">🧭</div>
+    <p class="intro-text">
+      Estás en <strong>el centro</strong>.<br/>
+      Camina hasta el Colegio de Santa Cruz<br/>y la app validará tu visita.
+    </p>
+    <p class="hint">Radio de validación: 50 metros</p>
+  `;
+  // Botón GPS real
+  const b1 = document.createElement('button');
+  b1.className = 'btn-main';
+  b1.textContent = '📍 Activar GPS';
+  b1.addEventListener('click', startGPS);
+  d.appendChild(b1);
+  // Botón demo
+  const b2 = document.createElement('button');
+  b2.className = 'btn-ghost';
+  b2.textContent = '🎮 Modo demo';
+  b2.addEventListener('click', startDemo);
+  d.appendChild(b2);
+  return d;
+}
+
+/* ══════════════════════════════════════════
+   PANTALLA: NAVEGANDO
+══════════════════════════════════════════ */
+function renderNav() {
+  const dist = G.dist;
+  const col  = dist < TARGET.radius ? '#52e87a' : dist < 200 ? '#f5c842' : '#ecddb8';
+  const vel  = dist < TARGET.radius ? .7 : dist < 150 ? 1.1 : 1.9;
+  const pct  = Math.max(0, Math.min(100, Math.round((1 - dist / 650) * 100)));
+
+  const wrap = el('div', 'scr-nav', null, { id: 'scr-nav' });
+
+  // Distancia
+  wrap.innerHTML += `
+    <div class="dist-wrap">
+      <div class="dist-label">Distancia al objetivo</div>
+      <div id="dist-num" style="color:${col}">${dist < 1000 ? Math.round(dist) : (dist/1000).toFixed(1)}</div>
+      <div id="dist-unit">${dist < 1000 ? 'metros' : 'km'}</div>
+    </div>`;
+
+  // Barra progreso
+  wrap.innerHTML += `
+    <div class="prog-block">
+      <div class="prog-meta"><span>Inicio</span><span>${pct}% recorrido</span><span>🏛️</span></div>
+      <div class="prog-track"><div id="prog-fill" style="width:${pct}%;background:${col}"></div></div>
+    </div>`;
+
+  // Anillos
+  const rings = document.createElement('div');
+  rings.className = 'rings-wrap';
+  rings.innerHTML = `
+    <div class="ring" style="inset:0;border-color:${col};
+      animation:pulse-ring ${vel}s ease-in-out infinite"></div>
+    <div class="ring" style="inset:17px;border-color:${col};
+      animation:pulse-ring ${vel}s ease-in-out .18s infinite"></div>
+    <div class="ring" style="inset:34px;border-color:${col};
+      animation:pulse-ring ${vel}s ease-in-out .36s infinite"></div>
+    <div class="ring-core" style="border-color:${col};background:${col}18">📍</div>`;
+  wrap.appendChild(rings);
+
+  // Brújula
+  wrap.innerHTML += `
+    <div class="compass-block">
+      <div class="compass-label">Dirección</div>
+      <div class="compass-ring">
+        <span id="compass-arrow" style="transform:rotate(${G.bear}deg)">⬆️</span>
+      </div>
+      <div id="compass-text">${dirLabel(G.bear)} · ${Math.round(G.bear)}°</div>
+    </div>`;
+
+  // Alertas de contexto
+  if (dist <= 200 && dist > TARGET.radius)
+    wrap.innerHTML += `<div class="nav-alert alert-yellow">¡Casi! Menos de 200 metros — sigue recto 🏛️</div>`;
+  if (G.isDemo)
+    wrap.innerHTML += `<div class="nav-alert alert-green">🎮 Modo demo activo — simulando avance</div>`;
+  if (G.acc !== null)
+    wrap.innerHTML += `<div id="prec-note">GPS real · Precisión ±${G.acc} m</div>`;
+
+  // Cancelar
+  const bc = document.createElement('button');
+  bc.className = 'btn-ghost';
+  bc.style.cssText = 'margin-top:4px;margin-bottom:20px';
+  bc.textContent = '✕ Cancelar';
+  bc.addEventListener('click', resetAll);
+  wrap.appendChild(bc);
+
+  return wrap;
+}
+
+/* ══════════════════════════════════════════
+   PANTALLA: ERROR
+══════════════════════════════════════════ */
+function renderError() {
+  const msgs = {
+    1: { title: 'Permiso denegado', body: 'El navegador no tiene acceso a tu ubicación.' },
+    2: { title: 'Señal GPS no disponible', body: 'No se pudo obtener la posición. Comprueba que el GPS del móvil está activado y sal al exterior.' },
+    3: { title: 'Tiempo agotado', body: 'El GPS tardó demasiado. Sal al exterior y vuelve a intentarlo.' },
+    0: { title: 'GPS no disponible', body: 'Este dispositivo o navegador no soporta geolocalización.' },
+  };
+  const { title, body } = msgs[G.errCode] || msgs[0];
+
+  const d = el('div', 'scr-error', null, { id: 'scr-error' });
+  d.innerHTML = `
+    <div style="font-size:2.8rem">⚠️</div>
+    <div class="err-title">${title}</div>
+    <div class="err-body">${body}</div>`;
+
+  if (G.errCode === 1) {
+    d.innerHTML += `
+      <div class="steps">
+        <div class="step"><div class="step-n">1</div><div class="step-t">En Chrome: toca el <strong>candado 🔒</strong> junto a la URL → <strong>Permisos del sitio</strong> → Ubicación → <strong>Permitir</strong></div></div>
+        <div class="step"><div class="step-n">2</div><div class="step-t">Si no aparece, ve a <strong>Ajustes del móvil → Aplicaciones → Chrome → Permisos → Ubicación → Permitir</strong></div></div>
+        <div class="step"><div class="step-n">3</div><div class="step-t">Asegúrate de abrir el archivo en <strong>https://</strong> (Netlify, GitHub Pages…), no como <strong>file://</strong></div></div>
+      </div>`;
+  }
+
+  const b1 = document.createElement('button');
+  b1.className = 'btn-main';
+  b1.style.marginTop = '6px';
+  b1.textContent = '🔄 Reintentar GPS';
+  b1.addEventListener('click', startGPS);
+  d.appendChild(b1);
+
+  const b2 = document.createElement('button');
+  b2.className = 'btn-ghost';
+  b2.textContent = '🎮 Usar modo demo';
+  b2.addEventListener('click', startDemo);
+  d.appendChild(b2);
+
+  const b3 = document.createElement('button');
+  b3.className = 'btn-ghost';
+  b3.textContent = '← Volver';
+  b3.addEventListener('click', resetAll);
+  d.appendChild(b3);
+
+  return d;
+}
+
+/* ══════════════════════════════════════════
+   PANTALLA: DESBLOQUEADO 🎉
+══════════════════════════════════════════ */
+function renderUnlocked() {
+  // Confeti
+  const conf = document.createElement('div');
+  conf.style.cssText = 'position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:100';
+  for (let i = 0; i < 36; i++) {
+    const c = document.createElement('div');
+    const colors = ['#c9a84c','#52e87a','#4488ff','#ff6b9d','#f5c842'];
+    c.style.cssText = `
+      position:absolute;
+      width:${i%4===0?11:7}px;height:${i%4===0?11:7}px;
+      border-radius:${i%3===0?'50%':'2px'};
+      background:${colors[i%5]};
+      left:${(i*37)%100}%;top:-14px;
+      animation:fall ${.85+i*.07}s ${i*.055}s ease-in forwards`;
+    conf.appendChild(c);
+  }
+  document.body.appendChild(conf);
+  setTimeout(() => conf.remove(), 4500);
+
+  const d = el('div', 'scr-unlock', null, { id: 'scr-unlock' });
+  d.innerHTML = `
+    <div class="unlock-icon">🏛️</div>
+    <div class="unlock-title">¡Visita registrada!</div>
+    <div class="unlock-sub">Colegio de Santa Cruz</div>
+    <div class="points-badge">+150 puntos ✦</div>
+    <div class="info-card">
+      <div class="info-card-label">📜 Sobre este lugar</div>
+      <p class="info-card-text">
+        El <strong>Colegio de Santa Cruz</strong> fue fundado en 1483 por el Cardenal
+        Pedro González de Mendoza. Es el primer edificio renacentista de España y
+        hoy alberga el Rectorado de la Universidad de Valladolid.
+      </p>
+    </div>
+    <div class="stat-row">
+      <div class="stat-box">
+        <div class="stat-box-label">Modo</div>
+        <div class="stat-box-val" style="color:var(--gold);font-size:.95rem">${G.isReal?'GPS Real':'Demo'}</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-box-label">Puntos</div>
+        <div class="stat-box-val" style="color:var(--green)">150</div>
+      </div>
+    </div>`;
+
+  const b = document.createElement('button');
+  b.className = 'btn-ghost';
+  b.style.marginBottom = '30px';
+  b.textContent = '↺ Nueva exploración';
+  b.addEventListener('click', resetAll);
+  d.appendChild(b);
+  return d;
+}
+
+/* ══════════════════════════════════════════
+   LÓGICA GPS REAL
+══════════════════════════════════════════ */
+function startGPS() {
+  if (!navigator.geolocation) {
+    G.errCode = 0; G.phase = 'error'; render(); return;
+  }
+  G.phase = 'nav'; G.isDemo = false;
+  updatePos(G.demoLat, G.demoLon, null); // posición provisional
+  render();
+  setBadge(false);
+
+  G.watchId = navigator.geolocation.watchPosition(
+    ({ coords: { latitude: lat, longitude: lon, accuracy: acc } }) => {
+      if (G.unlocked) return;
+      stopDemo();
+      G.isReal = true; G.isDemo = false;
+      updatePos(lat, lon, acc);
+      setBadge(true);
+      if (G.dist <= TARGET.radius) { doUnlock(); return; }
+      G.phase = 'nav';
+      render();
+    },
+    (err) => {
+      stopDemo();
+      G.errCode = err.code;
+      G.phase = 'error';
+      render();
+    },
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 3000 }
+  );
+}
+
+/* ══════════════════════════════════════════
+   LÓGICA DEMO
+══════════════════════════════════════════ */
+function startDemo() {
+  stopAll();
+  G.isDemo = true; G.isReal = false;
+  G.demoLat = TARGET.lat + 0.0054;
+  G.demoLon = TARGET.lon;
+  updatePos(G.demoLat, G.demoLon, null);
+  G.phase = 'nav';
+  render();
+  setBadge(false);
+
+  G.demoTimer = setInterval(() => {
+    if (G.unlocked) return;
+    const total = haversine(G.demoLat, G.demoLon, TARGET.lat, TARGET.lon);
+    if (total <= TARGET.radius) { doUnlock(); return; }
+    const f = 9 / total;
+    G.demoLat += (TARGET.lat - G.demoLat) * f;
+    G.demoLon += (TARGET.lon - G.demoLon) * f;
+    updatePos(G.demoLat, G.demoLon, null);
+    G.phase = 'nav';
+    render();
+  }, 550);
+}
+
+/* ══════════════════════════════════════════
+   DESBLOQUEO
+══════════════════════════════════════════ */
+function doUnlock() {
+  if (G.unlocked) return;
+  G.unlocked = true;
+  stopAll();
+  G.phase = 'unlocked';
+  render();
+  setBadge(G.isReal);
+}
+
+/* ══════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════ */
+function stopDemo() {
+  if (G.demoTimer) { clearInterval(G.demoTimer); G.demoTimer = null; }
+}
+function stopGPS() {
+  if (G.watchId !== null) { navigator.geolocation.clearWatch(G.watchId); G.watchId = null; }
+}
+function stopAll() { stopDemo(); stopGPS(); }
+
+function resetAll() {
+  stopAll();
+  G.phase = 'inicio'; G.unlocked = false;
+  G.isDemo = false; G.isReal = false;
+  G.acc = null; G.errCode = 0;
+  G.demoLat = TARGET.lat + 0.0054; G.demoLon = TARGET.lon;
+  setBadge(false);
+  render();
+}
+
+function setBadge(real) {
+  const badge = document.getElementById('gps-badge');
+  const lbl   = document.getElementById('gps-label');
+  if (real) {
+    badge.classList.add('on');
+    lbl.textContent = 'GPS REAL';
+  } else {
+    badge.classList.remove('on');
+    lbl.textContent = G.isDemo ? 'DEMO' : 'SIN GPS';
+  }
+}
+
+function el(tag, cls, text, attrs) {
+  const e = document.createElement(tag);
+  if (cls)  e.className = cls;
+  if (text) e.textContent = text;
+  if (attrs) Object.entries(attrs).forEach(([k,v]) => e.setAttribute(k, v));
+  return e;
+}
+
+/* ── ARRANQUE ── */
+render();
+</script>
+<script src="/apps/mando.js"></script>
+</body>
+</html>

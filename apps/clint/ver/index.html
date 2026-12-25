@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data: 'unsafe-inline' 'unsafe-eval'; object-src 'none'; base-uri 'self'">
+<title>Clint</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0E0E0C;color:#E6E1D6;font:22px/1.5 system-ui,sans-serif;text-align:center}a{color:#C4A15A}</style>
+</head>
+<body>
+<p id="estado">Abriendo Clint…</p>
+<script src="/apps/clint/candado.js"></script>
+<script>
+(async () => {
+  const decir = t => { document.getElementById("estado").innerHTML = t; };
+  const que = new URLSearchParams(location.search).get("m") || "";
+  if (!/^[a-z0-9-]+$/.test(que)) { location.replace("/apps/clint/"); return; }
+  const clave = await Candado.guardada();
+  if (!clave) { location.replace("/apps/clint/?m=" + que); return; }
+  try {
+    const datos = await Candado.abrir(clave, que);
+    let html;
+    if (que !== "raspberry" && que !== "completo") html = new TextDecoder().decode(datos);
+    else {
+      decir("Preparando Clint…<br><small>La primera vez descarga unos 7 MB y puede tardar un minuto.</small>");
+      const hilo = new Worker("/apps/clint/ver/motor.mjs", { type: "module" }), espera = new Map();
+      let n = 0;
+      const mandar = (m, t) => new Promise((ok, mal) => { m.id = ++n; espera.set(n, [ok, mal]); hilo.postMessage(m, t || []); });
+      hilo.onmessage = e => { const [ok, mal] = espera.get(e.data.id); espera.delete(e.data.id); e.data.error ? mal(new Error(e.data.error)) : ok(e.data); };
+      hilo.onerror = e => { decir("Este navegador no puede con esta versión de Clint.<br><a href='/apps/clint/'>Volver</a>"); };
+      await mandar({ zip: datos.buffer, cual: que }, [datos.buffer]);
+      const real = window.fetch.bind(window), propia = r => /^\/(api|web)\/|^\/(mapa\.png|metricas\.jsonl)/.test(r);
+      window.fetch = async (r, o) => {
+        if (typeof r !== "string" || !propia(r)) return real(r, o);
+        const x = await mandar({ metodo: (o && o.method) || "GET", ruta: r, cuerpo: (o && o.body) || "" });
+        return new Response(x.datos, { status: x.estado, headers: { "Content-Type": x.tipo } });
+      };
+      const p = await mandar({ metodo: "GET", ruta: "/", cuerpo: "" });
+      html = new TextDecoder().decode(p.datos);
+      for (const r of new Set(html.match(/\/web\/[\w.-]+/g) || [])) {
+        const x = await mandar({ metodo: "GET", ruta: r, cuerpo: "" });
+        if (x.estado === 200) html = html.split(r).join(URL.createObjectURL(new Blob([x.datos], { type: x.tipo })));
+      }
+      html = html.replace(/<link rel="manifest"[^>]*>/, "").replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/i, "");
+    }
+    html = html.replace(/<\/body>(?![\s\S]*<\/body>)/i, () => '<script src="/apps/mando.js"><\/script></body>');
+    document.open(); document.write(html); document.close();
+  } catch (e) {
+    console.error(e);
+    decir("No se ha podido abrir.<br><a href='/apps/clint/'>Volver</a>");
+  }
+})();
+</script>
+</body>
+</html>

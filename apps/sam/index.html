@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob: ; object-src 'none'; base-uri 'self'">
+<link rel="icon" href="/brand/favicon/favicon.svg" type="image/svg+xml">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ESDLA: La Historia de Sam Gamyi</title>
+    <style>
+        body { background: #0f0a05; margin: 0; font-family: 'Georgia', serif; color: #2c1e14; display: flex; justify-content: center; }
+        .game-container { width: 100%; max-width: 560px; background: #f4e4bc; min-height: 100vh; border: 8px solid #3d2b1f; box-shadow: 0 0 40px #000; display: flex; flex-direction: column; }
+        .panel { padding: 18px; border-bottom: 2px solid #b38b4d; }
+        h2 { background: #3d2b1f; color: #f4e4bc; margin: 0; padding: 14px; text-align: center; font-size: 1.4rem; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 12px 0; }
+        .stat { background: #e9d9a8; padding: 7px; border-radius: 4px; text-align: center; font-weight: bold; font-size: 0.85rem; }
+        .btn { width: 100%; background: #8b5a2b; color: white; border: none; padding: 16px; margin: 8px 0; font-weight: bold; border-radius: 6px; cursor: pointer; font-size: 1.05rem; }
+        .btn:hover { background: #b38b4d; }
+        #narrative { min-height: 260px; line-height: 1.7; background: #fffaf0; padding: 18px; border-radius: 6px; font-size: 1.05rem; }
+        .inventory { background: #e9dcb9; padding: 12px; border-radius: 4px; font-size: 0.92rem; }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="panel">
+        <h2>LA HISTORIA DE SAM GAMYI</h2>
+        <p style="text-align:center">Tú eres Sam Gamyi, jardinero de Bolsón Cerrado</p>
+    </div>
+
+    <div id="game-screen">
+        <div class="panel">
+            <h2 id="hero-name">SAM GAMYI</h2>
+            <div id="stats" class="stats-grid"></div>
+            <div class="inventory">🎒 <span id="inv-list"></span></div>
+        </div>
+        
+        <div class="panel" id="narrative"></div>
+
+        <div class="panel" id="action-footer">
+            <div id="buttons-box"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let stats = { Sab: 6, Sig: 7, Ama: 10, Fza: 8, Lealtad: 12 };
+    let inventory = ["Sartén de hierro", "Semillas de Bolsón", "Cuerda"];
+    let currentStep = 0;
+
+    function actualizarUI() {
+        let html = '';
+        for(let k in stats) html += `<div class="stat">${k}: ${stats[k]}</div>`;
+        document.getElementById('stats').innerHTML = html;
+        document.getElementById('inv-list').innerText = inventory.join(" • ");
+    }
+
+    function narrar(texto) {
+        document.getElementById('narrative').innerHTML += `<p>${texto}</p>`;
+        document.getElementById('narrative').scrollTop = 9999;
+    }
+
+    function verInventario() {
+        alert("🎒 INVENTARIO:\n\n" + inventory.join("\n• "));
+    }
+
+    function cogerObjeto(objeto, efecto = "") {
+        if (!inventory.includes(objeto)) {
+            inventory.push(objeto);
+            actualizarUI();
+            narrar(`✅ Obtuviste: <strong>${objeto}</strong>. ${efecto}`);
+        }
+    }
+
+    function renderAcciones(step) {
+        currentStep = step;
+        const box = document.getElementById('buttons-box');
+        box.innerHTML = '';
+
+        if (step === 1) { // Bolsón Cerrado - Escuchando
+            narrar("Eres Sam Gamyi. Estás trabajando en el jardín de Bolsón Cerrado cuando escuchas voces dentro de la casa: Bilbo y Gandalf hablando del Anillo. Tu curiosidad es grande, pero también tu lealtad.");
+            box.innerHTML = `
+                <button class="btn" onclick="eleccion(1,1)">Escuchar a escondidas con mucho cuidado</button>
+                <button class="btn" onclick="eleccion(1,2)">Entrar y ofrecer ayuda con el jardín</button>
+                <button class="btn" onclick="eleccion(1,3)">Fumar pipa mientras piensas</button>
+                <button class="btn" onclick="verInventario()">Ver Inventario</button>
+            `;
+        } 
+        else if (step === 2) { // Fiesta de Bilbo
+            narrar("La gran fiesta de los 111 años de Bilbo está en su apogeo bajo el gran árbol. Hay comida deliciosa, música, bailes y fuegos artificiales espectaculares. Tú estás ayudando con la comida.");
+            box.innerHTML = `
+                <button class="btn" onclick="eleccion(2,1)">Servir comida y hablar con los hobbits</button>
+                <button class="btn" onclick="eleccion(2,2)">Fumar pipa y observar a Frodo</button>
+                <button class="btn" onclick="eleccion(2,3)">Bailar un poco con las chicas hobbits</button>
+                <button class="btn" onclick="eleccion(2,4)">Buscar un momento a solas con Frodo</button>
+                <button class="btn" onclick="verInventario()">Ver Inventario</button>
+            `;
+        } 
+        else if (step === 3) { // Después de la desaparición
+            narrar("Bilbo desaparece ante todos. El caos reina. Gandalf te busca y te dice que Frodo necesitará un amigo fiel. Tu lealtad a Frodo es inquebrantable.");
+            box.innerHTML = `
+                <button class="btn" onclick="eleccion(3,1)">Ir inmediatamente a hablar con Frodo</button>
+                <button class="btn" onclick="eleccion(3,2)">Ir al Dragón Verde a escuchar rumores</button>
+                <button class="btn" onclick="eleccion(3,3)">Preparar provisiones para un posible viaje</button>
+                <button class="btn" onclick="verInventario()">Ver Inventario</button>
+            `;
+        } 
+        else if (step === 4) { // Dragón Verde
+            narrar("En la Taberna Dragón Verde, los hobbits hablan de la desaparición de Bilbo y de extraños forasteros. El ambiente es cálido pero inquietante.");
+            box.innerHTML = `
+                <button class="btn" onclick="eleccion(4,1)">Pedir cerveza y charlar con los locales</button>
+                <button class="btn" onclick="eleccion(4,2)">Fumar pipa y reflexionar</button>
+                <button class="btn" onclick="eleccion(4,3)">Buscar información sobre jinetes negros</button>
+                <button class="btn" onclick="verInventario()">Ver Inventario</button>
+            `;
+        } 
+        else if (step === 5) { // Preparando la partida
+            narrar("Frodo decide partir. Tú estás decidido a acompañarlo. Gandalf te da su bendición. Es el comienzo de una gran aventura.");
+            box.innerHTML = `
+                <button class="btn" onclick="eleccion(5,1)">Jurar lealtad eterna a Frodo</button>
+                <button class="btn" onclick="eleccion(5,2)">Preparar tu mochila con más objetos útiles</button>
+                <button class="btn" onclick="eleccion(5,3)">Despedirte de tu padre y la Comarca</button>
+                <button class="btn" onclick="verInventario()">Ver Inventario</button>
+            `;
+        }
+    }
+
+    function eleccion(step, op) {
+        if (step === 1) {
+            if (op === 1) { stats.Sig += 3; narrar("Escuchas la conversación sobre el Anillo. Tu lealtad se fortalece."); }
+            if (op === 2) { stats.Ama += 2; narrar("Bilbo te agradece tu ayuda y te invita a la fiesta."); }
+            if (op === 3) { stats.Sab += 1; narrar("La pipa te ayuda a calmar los nervios."); }
+            renderAcciones(2);
+        } else if (step === 2) {
+            if (op === 1) narrar("Los hobbits te aprecian por tu amabilidad y buena comida.");
+            if (op === 2) narrar("Ves a Frodo pensativo. Sabes que algo le preocupa.");
+            if (op === 3) narrar("Pasas un rato alegre, pero tu mente está con Frodo.");
+            if (op === 4) narrar("Frodo te confía sus inquietudes. Tu amistad se hace más profunda.");
+            renderAcciones(3);
+        } else if (step === 3) {
+            if (op === 1) { stats.Lealtad += 3; narrar("Frodo se emociona con tu lealtad."); }
+            if (op === 2) narrar("Escuchas rumores preocupantes sobre jinetes.");
+            if (op === 3) { inventory.push("Mochila con provisiones"); narrar("Estás listo para cualquier viaje."); }
+            renderAcciones(4);
+        } else if (step === 4) {
+            if (op === 1) narrar("Los hobbits hablan de extraños sucesos en el Bosque Viejo.");
+            if (op === 2) narrar("Reflexionas sobre lo que significa ser un buen amigo.");
+            if (op === 3) { stats.Sig += 2; narrar("Te enteras de peligros que se acercan a la Comarca."); }
+            renderAcciones(5);
+        } else if (step === 5) {
+            narrar("¡Tu juramento está hecho! Junto a Frodo, sales de la Comarca hacia lo desconocido. La gran aventura de la Comunidad del Anillo comienza...");
+            document.getElementById('buttons-box').innerHTML = `<button class="btn" onclick="location.reload()">Nueva Aventura</button>`;
+        }
+        actualizarUI();
+    }
+
+    // Iniciar directamente como Sam
+    actualizarUI();
+    narrar("Eres **Sam Gamyi**, el fiel jardinero. Tu historia en la Tierra Media apenas comienza...");
+    renderAcciones(1);
+    <!-- === EXPANSIÓN MEJORADA: Más opciones de hablar y desplazarse === -->
+        function actualizarUI() {
+            let html = '';
+            for(let k in stats) html += `<div class="stat">${k}: ${stats[k]}</div>`;
+            document.getElementById('stats').innerHTML = html;
+            document.getElementById('inv-list').innerText = inventory.join(" • ");
+        }
+
+        function narrar(texto) {
+            document.getElementById('narrative').innerHTML += `<p>${texto}</p>`;
+            document.getElementById('narrative').scrollTop = 9999;
+        }
+
+        function verInventario() {
+            let texto = "🎒 INVENTARIO COMPLETO:\n\n" + inventory.join("\n• ");
+            if (inventory.length === 0) texto += "Vacío...";
+            alert(texto);
+        }
+
+        function cogerObjeto(objeto, efecto = "") {
+            if (!inventory.includes(objeto)) {
+                inventory.push(objeto);
+                actualizarUI();
+                narrar(`✅ Has obtenido: <strong>${objeto}</strong>. ${efecto}`);
+            } else {
+                narrar(`Ya tienes ${objeto}.`);
+            }
+        }
+
+        function renderAcciones(step) {
+            currentStep = step;
+            const box = document.getElementById('buttons-box');
+            box.innerHTML = '';
+
+            if (step === 1) { // Bolsón Cerrado - Inicio como Sam
+                narrar("Eres **Sam Gamyi**. Estás en el jardín de Bolsón Cerrado. Escuchas voces dentro: Bilbo y Gandalf. El aire huele a tierra fresca y tabaco.");
+                box.innerHTML = `
+                    <button class="btn" onclick="eleccion(1,1)">Hablar (Escuchar a escondidas)</button>
+                    <button class="btn" onclick="eleccion(1,2)">Desplazarse (Entrar a la casa)</button>
+                    <button class="btn" onclick="eleccion(1,3)">Fumar pipa en el jardín</button>
+                    <button class="btn" onclick="verInventario()">Ver Inventario</button>
+                `;
+            } 
+            else if (step === 2) { // Fiesta bajo el gran árbol
+                narrar("Has llegado a la gran fiesta bajo el majestuoso árbol. Cientos de hobbits celebran, hay mesas llenas de comida, música alegre y fuegos artificiales que iluminan el cielo. Bilbo parece muy animado.");
+                box.innerHTML = `
+                    <button class="btn" onclick="eleccion(2,1)">Hablar con Frodo</button>
+                    <button class="btn" onclick="eleccion(2,2)">Hablar con otros hobbits</button>
+                    <button class="btn" onclick="eleccion(2,3)">Fumar pipa observando todo</button>
+                    <button class="btn" onclick="eleccion(2,4)">Buscar un rincón más íntimo</button>
+                    <button class="btn" onclick="eleccion(2,5)">Desplazarse (Ir al centro de la fiesta)</button>
+                    <button class="btn" onclick="verInventario()">Ver Inventario</button>
+                `;
+            } 
+            else if (step === 3) { // Fin de la fiesta - Dragón Verde
+                narrar("La fiesta ha terminado con la sorprendente desaparición de Bilbo. Ahora estás en la **Taberna Dragón Verde** en Bywater. El ambiente está cargado de humo, risas y conversaciones sobre lo ocurrido.");
+                box.innerHTML = `
+                    <button class="btn" onclick="eleccion(3,1)">Hablar con los hobbits locales</button>
+                    <button class="btn" onclick="eleccion(3,2)">Fumar pipa y escuchar rumores</button>
+                    <button class="btn" onclick="eleccion(3,3)">Buscar compañía agradable</button>
+                    <button class="btn" onclick="eleccion(3,4)">Desplazarse (Volver a Bolsón Cerrado)</button>
+                    <button class="btn" onclick="verInventario()">Ver Inventario</button>
+                `;
+            } 
+            else if (step === 4) { // Preparativos y Capítulo 2
+                narrar("Gandalf te ha hablado en privado. Frodo necesitará un amigo fiel. Tu lealtad es absoluta. Estás preparando todo para lo que venga.");
+                box.innerHTML = `
+                    <button class="btn" onclick="eleccion(4,1)">Hablar con Frodo sobre la misión</button>
+                    <button class="btn" onclick="eleccion(4,2)">Hablar con Gandalf</button>
+                    <button class="btn" onclick="eleccion(4,3)">Desplazarse (Ir a casa a preparar equipaje)</button>
+                    <button class="btn" onclick="verInventario()">Ver Inventario</button>
+                `;
+            }
+        }
+
+        function eleccion(step, op) {
+            if (step === 1) {
+                if (op === 1) { stats.Sig += 3; narrar("Escuchas con atención: hablan de un Anillo poderoso y peligroso. Tu corazón late fuerte."); }
+                if (op === 2) { stats.Ama += 2; narrar("Bilbo te ve y te invita a la fiesta con una sonrisa."); }
+                if (op === 3) { stats.Sab += 1; narrar("El humo aromático te calma mientras piensas en lo que oíste."); }
+                renderAcciones(2);
+            } 
+            else if (step === 2) {
+                if (op === 1) narrar("Frodo te confía que algo le preocupa. Tu amistad se siente más fuerte que nunca.");
+                if (op === 2) narrar("Los hobbits hablan animadamente de la comida y de Bilbo. Te tratan con cariño.");
+                if (op === 3) { stats.Sig += 2; narrar("Fumas con calma, observando cómo Bilbo disfruta su gran día."); }
+                if (op === 4) narrar("Encuentras un rincón apartado... el momento se vuelve cálido, apasionado e íntimo.");
+                if (op === 5) narrar("Te mueves entre la multitud. La fiesta está en su punto más alto.");
+                renderAcciones(3); // Después de la fiesta → Dragón Verde
+            } 
+            else if (step === 3) {
+                if (op === 1) narrar("Los hobbits comentan asombrados la desaparición de Bilbo y hablan de forasteros extraños.");
+                if (op === 2) { stats.Sab += 1; narrar("Escuchas rumores inquietantes sobre jinetes oscuros."); }
+                if (op === 3) narrar("Pasas un rato muy agradable y placentero con alguien especial en la taberna...");
+                if (op === 4) renderAcciones(4);
+            } 
+            else if (step === 4) {
+                if (op === 1) { stats.Lealtad += 4; narrar("Frodo se emociona con tu lealtad: 'Sam, no sé qué haría sin ti'."); }
+                if (op === 2) { stats.Sab += 3; narrar("Gandalf te da consejos importantes sobre el camino que viene."); }
+                if (op === 3) { inventory.push("Mochila bien cargada", "Pan de camino"); narrar("Preparaste todo lo necesario para un largo viaje."); }
+                narrar("<strong>La gran aventura está por comenzar...</strong>");
+                document.getElementById('buttons-box').innerHTML = `<button class="btn" onclick="location.reload()">Nueva Partida</button>`;
+            }
+            actualizarUI();
+        }
+</script>
+<script src="/apps/mando.js"></script>
+</body>
+</html>

@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob: https://api.anthropic.com; object-src 'none'; base-uri 'self'">
+<link rel="icon" href="/brand/favicon/favicon.svg" type="image/svg+xml">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tu Secretario</title>
+<style>
+  :root{
+    --paper:#f6efe0; --paper-2:#efe5d0; --ink:#33291f; --ink-soft:#6b5d4c;
+    --cork:#c8a87d; --cork-dark:#9c805a; --red:#bb4632; --green:#5b7553;
+    --brass:#b08948; --shadow:rgba(50,35,20,.28);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; height:100%;}
+  body{
+    font-family:'Nunito',sans-serif; color:var(--ink);
+    background:
+      radial-gradient(circle at 20% 15%, #d8bb91 0, transparent 45%),
+      radial-gradient(circle at 85% 80%, #bd9c70 0, transparent 50%),
+      linear-gradient(160deg,#c8a87d,#a98a5f);
+    min-height:100%; overflow-x:hidden;
+  }
+  body::before{
+    content:""; position:fixed; inset:0; pointer-events:none; opacity:.5; z-index:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='80' height='80' filter='url(%23n)' opacity='.06'/%3E%3C/svg%3E");
+  }
+  .wrap{position:relative; z-index:1; max-width:780px; margin:0 auto; padding:16px 14px 130px; min-height:100%;}
+
+  .clip{background:var(--paper); border-radius:10px; padding:14px 14px 16px; box-shadow:0 8px 22px var(--shadow); position:relative; border:1px solid #e2d6bd;}
+  .clip::before{content:""; position:absolute; top:-12px; left:50%; transform:translateX(-50%); width:74px; height:18px; background:linear-gradient(#cdb893,#a98a5f); border-radius:5px; box-shadow:0 2px 5px var(--shadow);}
+  .clip h2{font-family:'Caveat',cursive; font-size:1.5rem; margin:.1rem 0 .6rem; color:var(--ink-soft); font-weight:700;}
+  .gear{position:absolute; top:12px; right:12px; border:none; background:none; font-size:1.3rem; cursor:pointer; color:var(--ink-soft);}
+  .areas{display:grid; grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); gap:8px;}
+  .area{display:flex; align-items:center; gap:8px; padding:9px 11px; border-radius:8px; background:var(--paper-2); border:1px solid #e4d8c0; cursor:pointer; font-weight:700; font-size:.92rem; transition:transform .12s, box-shadow .12s; color:var(--ink);}
+  .area:hover{transform:translateY(-2px); box-shadow:0 5px 12px var(--shadow);}
+  .area .ico{font-size:1.15rem;}
+  .area .badge{margin-left:auto; background:var(--red); color:#fff; font-size:.7rem; min-width:18px; height:18px; border-radius:9px; display:grid; place-items:center; padding:0 5px;}
+
+  .stage{display:flex; flex-direction:column; align-items:center; margin:22px 0 8px;}
+  .sec-svg{width:190px; height:auto; filter:drop-shadow(0 10px 16px var(--shadow)); transition:transform .2s;}
+  .sec-svg.talking{animation:talkpulse .5s ease-in-out infinite;}
+  @keyframes talkpulse{0%,100%{transform:scale(1)} 50%{transform:scale(1.02)}}
+  .sec-svg .breathe{transform-origin:center; animation:breathe 4.2s ease-in-out infinite;}
+  @keyframes breathe{0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)}}
+  .lid{animation:blink 5.4s infinite;}
+  @keyframes blink{0%,95%,100%{transform:scaleY(0)} 97%{transform:scaleY(1)}}
+
+  .bubble{background:var(--paper); border-radius:16px; padding:14px 16px; margin-top:14px; max-width:560px; box-shadow:0 8px 20px var(--shadow); position:relative; border:1px solid #e2d6bd; font-size:1.04rem; line-height:1.5; white-space:pre-wrap;}
+  .bubble::after{content:""; position:absolute; top:-10px; left:50%; transform:translateX(-50%) rotate(45deg); width:18px; height:18px; background:var(--paper); border-left:1px solid #e2d6bd; border-top:1px solid #e2d6bd;}
+  .bubble .typing span{display:inline-block; width:7px; height:7px; margin:0 2px; border-radius:50%; background:var(--ink-soft); opacity:.4; animation:dot 1.1s infinite;}
+  .bubble .typing span:nth-child(2){animation-delay:.2s} .bubble .typing span:nth-child(3){animation-delay:.4s}
+  @keyframes dot{0%,60%,100%{opacity:.3; transform:translateY(0)} 30%{opacity:1; transform:translateY(-4px)}}
+
+  .talk{position:fixed; bottom:0; left:0; right:0; z-index:5; background:linear-gradient(transparent, rgba(168,138,95,.65) 30%); padding:14px 14px 18px;}
+  .talk-inner{max-width:780px; margin:0 auto; display:flex; gap:8px; align-items:center;}
+  .talk input{flex:1; border:none; border-radius:24px; padding:14px 18px; font-size:1rem; font-family:'Nunito',sans-serif; background:var(--paper); box-shadow:0 6px 16px var(--shadow); outline:none; color:var(--ink); min-width:0;}
+  .talk button{border:none; border-radius:50%; width:50px; height:50px; flex:none; cursor:pointer; color:#fff; font-size:1.3rem; box-shadow:0 6px 16px var(--shadow); transition:transform .1s;}
+  .talk button:active{transform:scale(.92);}
+  .mic{background:var(--brass);}
+  .mic.live{background:var(--red); animation:micpulse 1s infinite;}
+  @keyframes micpulse{0%,100%{box-shadow:0 6px 16px var(--shadow)} 50%{box-shadow:0 0 0 8px rgba(187,70,50,.25)}}
+  .send{background:var(--green);}
+  .talk button:disabled{opacity:.5;}
+
+  .scrim{position:fixed; inset:0; background:rgba(40,28,15,.55); z-index:8; display:none;}
+  .scrim.on{display:block; animation:fade .2s;}
+  @keyframes fade{from{opacity:0}to{opacity:1}}
+  .card{position:fixed; z-index:9; left:50%; top:50%; transform:translate(-50%,-50%); width:min(540px,92vw); max-height:82vh; overflow:auto; background:var(--paper); border-radius:12px; padding:20px 20px 26px; box-shadow:0 24px 60px rgba(30,18,5,.5); display:none; border:1px solid #e2d6bd;}
+  .card.on{display:block; animation:pop .26s cubic-bezier(.2,.9,.3,1.2);}
+  @keyframes pop{from{opacity:0; transform:translate(-50%,-46%) scale(.96)} to{opacity:1; transform:translate(-50%,-50%) scale(1)}}
+  .card.book{background:linear-gradient(90deg, #e8dcc2 0 6px, transparent 6px), repeating-linear-gradient(transparent 0 30px, #e4d6b8 30px 31px), var(--paper); background-position:left top;}
+  .card h3{font-family:'Fraunces',serif; font-weight:800; font-size:1.5rem; margin:.1rem 0 .2rem;}
+  .card .sub{font-family:'Caveat',cursive; color:var(--ink-soft); font-size:1.2rem; margin-bottom:14px;}
+  .card .x{position:absolute; top:12px; right:14px; border:none; background:none; font-size:1.5rem; cursor:pointer; color:var(--ink-soft);}
+  .item{padding:11px 12px; border-radius:9px; background:var(--paper-2); border:1px solid #e4d8c0; margin-bottom:8px; display:flex; gap:10px; align-items:flex-start;}
+  .item .when{font-family:'Caveat',cursive; font-size:1.15rem; color:var(--red); font-weight:700; flex:none;}
+  .item .t{font-weight:700;}
+  .item .m{color:var(--ink-soft); font-size:.9rem;}
+  .group-h{font-family:'Fraunces',serif; font-weight:700; margin:14px 0 6px; font-size:1.05rem;}
+  .empty{color:var(--ink-soft); font-style:italic; padding:8px 2px;}
+  .warn{background:#fbe9d8; border:1px solid #e9b893; color:#9a3b1d; padding:10px 12px; border-radius:9px; margin:6px 0 0; font-weight:700;}
+  .field{display:block; margin:10px 0;}
+  .field label{font-weight:700; font-size:.9rem; display:block; margin-bottom:4px;}
+  .field input{width:100%; padding:11px 13px; border-radius:8px; border:1px solid #cbb98f; font-family:'Nunito'; font-size:1rem; background:#fffdf8;}
+  .btn{background:var(--green); color:#fff; border:none; border-radius:8px; padding:11px 16px; font-weight:700; cursor:pointer; font-family:'Nunito'; font-size:1rem;}
+  .btn.ghost{background:none; color:var(--red); border:1px solid #e0b3a6;}
+  .note{font-size:.85rem; color:var(--ink-soft); line-height:1.5;}
+  .note a{color:var(--green); font-weight:700;}
+  .row{display:flex; align-items:center; gap:10px; margin:12px 0;}
+</style>
+<style>
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:400;font-display:swap;src:url(/apps/fuentes/fraunces-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:italic;font-weight:400;font-display:swap;src:url(/apps/fuentes/fraunces-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:500;font-display:swap;src:url(/apps/fuentes/fraunces-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:italic;font-weight:500;font-display:swap;src:url(/apps/fuentes/fraunces-latin-500-italic.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:600;font-display:swap;src:url(/apps/fuentes/fraunces-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:italic;font-weight:600;font-display:swap;src:url(/apps/fuentes/fraunces-latin-600-italic.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:800;font-display:swap;src:url(/apps/fuentes/fraunces-latin-800-normal.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:italic;font-weight:800;font-display:swap;src:url(/apps/fuentes/fraunces-latin-800-italic.woff2) format("woff2")}
+@font-face{font-family:"Caveat";font-style:normal;font-weight:400;font-display:swap;src:url(/apps/fuentes/caveat-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Caveat";font-style:normal;font-weight:500;font-display:swap;src:url(/apps/fuentes/caveat-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Caveat";font-style:normal;font-weight:600;font-display:swap;src:url(/apps/fuentes/caveat-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Caveat";font-style:normal;font-weight:700;font-display:swap;src:url(/apps/fuentes/caveat-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-style:normal;font-weight:400;font-display:swap;src:url(/apps/fuentes/nunito-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-style:normal;font-weight:600;font-display:swap;src:url(/apps/fuentes/nunito-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Nunito";font-style:normal;font-weight:700;font-display:swap;src:url(/apps/fuentes/nunito-latin-700-normal.woff2) format("woff2")}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="clip">
+    <button class="gear" id="gear" title="Ajustes">⚙</button>
+    <h2 id="hi">Tu mesa</h2>
+    <div class="areas" id="areas"></div>
+  </div>
+
+  <div class="stage">
+    <svg class="sec-svg" viewBox="0 0 200 210" id="sec">
+      <g class="breathe">
+        <ellipse cx="100" cy="198" rx="74" ry="9" fill="rgba(50,35,20,.18)"/>
+        <path d="M52 200 Q54 140 100 138 Q146 140 148 200 Z" fill="#5b7553"/>
+        <path d="M100 138 L100 200" stroke="#4a6244" stroke-width="2" opacity=".5"/>
+        <path d="M86 142 L100 158 L114 142 L108 138 L100 150 L92 138 Z" fill="#f6efe0"/>
+        <rect x="92" y="124" width="16" height="20" rx="7" fill="#e7b48a"/>
+        <ellipse cx="100" cy="104" rx="34" ry="36" fill="#f0c39c"/>
+        <circle cx="66" cy="106" r="6" fill="#e7b48a"/><circle cx="134" cy="106" r="6" fill="#e7b48a"/>
+        <path d="M64 96 Q60 60 100 60 Q140 60 136 96 Q132 78 100 76 Q68 78 64 96 Z" fill="#5a3d28"/>
+        <circle cx="86" cy="104" r="11" fill="none" stroke="#3b2c1d" stroke-width="2.4"/>
+        <circle cx="114" cy="104" r="11" fill="none" stroke="#3b2c1d" stroke-width="2.4"/>
+        <line x1="97" y1="104" x2="103" y2="104" stroke="#3b2c1d" stroke-width="2.4"/>
+        <circle cx="86" cy="104" r="3.1" fill="#33291f"/><circle cx="114" cy="104" r="3.1" fill="#33291f"/>
+        <rect class="lid" x="75" y="98" width="22" height="9" rx="4" fill="#f0c39c"/>
+        <rect class="lid" x="103" y="98" width="22" height="9" rx="4" fill="#f0c39c"/>
+        <path id="mouth" d="M90 120 Q100 128 110 120" fill="none" stroke="#b9714a" stroke-width="2.6" stroke-linecap="round"/>
+        <rect x="120" y="166" width="34" height="26" rx="3" transform="rotate(12 137 179)" fill="#f6efe0" stroke="#cbb98f" stroke-width="2"/>
+        <line x1="126" y1="174" x2="150" y2="179" transform="rotate(12 137 179)" stroke="#cbb98f" stroke-width="1.6"/>
+        <line x1="125" y1="181" x2="149" y2="186" transform="rotate(12 137 179)" stroke="#cbb98f" stroke-width="1.6"/>
+      </g>
+    </svg>
+    <div class="bubble" id="bubble">Un momento…</div>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+<div class="card" id="card"><button class="x" id="cardX">×</button><div id="cardBody"></div></div>
+
+<div class="card" id="settings">
+  <button class="x" id="setX">×</button>
+  <h3>⚙ Ajustes</h3>
+  <div class="sub">Para que piense fuera de Claude</div>
+  <div class="field">
+    <label>Tu clave de Anthropic (API key)</label>
+    <input id="apiKey" type="password" placeholder="sk-ant-...">
+  </div>
+  <p class="note">Consíguela en <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> y mete unos euros de saldo. Se guarda solo en este dispositivo. Dentro de Claude no hace falta; en Netlify, sí.</p>
+  <div class="row"><input type="checkbox" id="convMode"><label for="convMode" style="font-weight:700">Modo conversación (manos libres): vuelve a escucharte tras responder</label></div>
+  <div class="row" style="justify-content:space-between">
+    <button class="btn" id="saveSet">Guardar</button>
+    <button class="btn ghost" id="wipe">Borrar memoria</button>
+  </div>
+</div>
+
+<div class="talk">
+  <div class="talk-inner">
+    <input id="say" placeholder="Háblale a tu secretario…" autocomplete="off">
+    <button class="mic" id="mic" title="Hablar">🎙️</button>
+    <button class="send" id="send" title="Enviar">➤</button>
+  </div>
+</div>
+
+<script>
+/* ===== ALMACÉN: la memoria vive en tu dispositivo ===== */
+const Store = {
+  async get(k){
+    try{ if(window.storage){ const r=await window.storage.get(k); return r?JSON.parse(r.value):null; } }catch(e){}
+    try{ const v=localStorage.getItem(k); return v?JSON.parse(v):null; }catch(e){ return null; }
+  },
+  async set(k,v){
+    const s=JSON.stringify(v);
+    try{ if(window.storage){ await window.storage.set(k,s); return; } }catch(e){}
+    try{ localStorage.setItem(k,s); }catch(e){}
+  }
+};
+const KEY='secretario_v2';
+let state = {
+  profile:{name:null}, apiKey:null, convMode:false,
+  agenda:[], tasks:[], vehicles:[], people:[], projects:[],
+  shopping:{comida:[],ropa:[],otros:[]}, money:[], reminders:[], inventory:[], log:[]
+};
+const AREAS=[
+  {id:'agenda',ico:'📅',name:'Agenda'},{id:'tareas',ico:'✅',name:'Tareas'},
+  {id:'vehiculos',ico:'🚗',name:'Coches'},{id:'personas',ico:'👤',name:'Personas'},
+  {id:'proyectos',ico:'🗂️',name:'Proyectos'},{id:'casa',ico:'🏠',name:'Casa'},
+  {id:'dinero',ico:'💰',name:'Dinero'},{id:'inventario',ico:'📦',name:'Cosas'}
+];
+const $=s=>document.querySelector(s);
+const uid=()=>Math.random().toString(36).slice(2,9);
+const todayISO=()=>new Date().toISOString().slice(0,10);
+function fmt(d){ if(!d) return ''; const p=(''+d).split('-'); return p.length===3?(p[2]+'/'+p[1]):d; }
+function daysUntil(d){ if(!d) return 9999; return Math.round((new Date(d)-new Date(todayISO()))/86400000); }
+const low=s=>(s||'').toString().toLowerCase();
+
+function renderAreas(){
+  const due=dueItems();
+  $('#areas').innerHTML=AREAS.map(a=>{
+    const alert=due.filter(x=>x.area===a.id).length;
+    return '<div class="area" data-id="'+a.id+'"><span class="ico">'+a.ico+'</span><span>'+a.name+'</span>'+(alert?'<span class="badge">'+alert+'</span>':'')+'</div>';
+  }).join('');
+  document.querySelectorAll('.area').forEach(el=>el.onclick=()=>openCard(el.dataset.id));
+}
+function dueItems(){
+  const out=[];
+  state.reminders.forEach(r=>{const d=daysUntil(r.due); if(d<=14)out.push({area:'casa',label:r.label,due:r.due,d});});
+  state.vehicles.forEach(v=>(v.items||[]).forEach(it=>{const d=daysUntil(it.due); if(d<=21)out.push({area:'vehiculos',label:v.name+': '+it.label,due:it.due,d});}));
+  state.money.forEach(m=>{if(m.due){const d=daysUntil(m.due); if(d<=10)out.push({area:'dinero',label:m.label,due:m.due,d});}});
+  state.agenda.forEach(a=>{const d=daysUntil(a.date); if(d>=0&&d<=2)out.push({area:'agenda',label:a.title,due:a.date,d});});
+  return out.sort((a,b)=>a.d-b.d);
+}
+function greet(){
+  const h=new Date().getHours();
+  const name=state.profile.name?', '+state.profile.name:'';
+  let g=h<6?'Buenas noches':h<13?'Buenos días':h<20?'Buenas tardes':'Buenas noches';
+  $('#hi').textContent=state.profile.name?state.profile.name+', tu mesa':'Tu mesa';
+  const due=dueItems(); let msg=g+name+'. ';
+  if(due.length===0 && state.agenda.length===0){
+    msg+='Tu mesa está despejada. ¿Qué metemos hoy? Pulsa el micro y háblame, o escríbeme.';
+  } else {
+    if(due.length){ msg+='Tienes a la vista:\n'+due.slice(0,4).map(x=>{const w=x.d<0?'(ya pasó)':x.d===0?'hoy':x.d===1?'mañana':'en '+x.d+' días'; return '• '+x.label+' — '+w;}).join('\n')+'\n\n'; }
+    msg+='¿Por dónde empezamos?';
+  }
+  setBubble(msg);
+}
+function setBubble(t){ $('#bubble').textContent=t; }
+
+function openCard(id){
+  const a=AREAS.find(x=>x.id===id); if(!a) return;
+  let html='<h3>'+a.ico+' '+a.name+'</h3>';
+  const card=$('#card'); card.classList.toggle('book', id==='agenda');
+  if(id==='agenda'){
+    html+='<div class="sub">Tu agenda, como un librito</div>';
+    const s=[...state.agenda].sort((x,y)=>((x.date||'')+(x.time||'')).localeCompare((y.date||'')+(y.time||'')));
+    html+= s.length? s.map(e=>'<div class="item"><span class="when">'+fmt(e.date)+(e.time?' '+e.time:'')+'</span><span><span class="t">'+e.title+'</span>'+(e.remind?'<div class="m">te aviso '+e.remind+' min antes</div>':'')+'</span></div>').join('') : '<div class="empty">Nada apuntado todavía.</div>';
+  }
+  else if(id==='tareas'){
+    html+='<div class="sub">Lo que hay que hacer</div>';
+    html+= state.tasks.length? state.tasks.map(t=>'<div class="item"><span>'+(t.done?'✔️':'⬜')+'</span><span class="t" style="'+(t.done?'text-decoration:line-through;opacity:.6':'')+'">'+t.text+'</span></div>').join('') : '<div class="empty">Sin tareas. ¡Bien!</div>';
+  }
+  else if(id==='vehiculos'){
+    html+='<div class="sub">Tus coches</div>';
+    html+= state.vehicles.length? state.vehicles.map(v=>'<div class="item"><span>🚗</span><span><span class="t">'+v.name+'</span>'+(v.plate?' <span class="m">('+v.plate+')</span>':'')+(v.notes?'<div class="m">'+v.notes+'</div>':'')+((v.items||[]).map(it=>'<div class="m">'+it.label+' — '+fmt(it.due)+'</div>').join(''))+'</span></div>').join('') : '<div class="empty">Dime tus coches y qué controlar (ITV, seguro…). Puedes darme la matrícula.</div>';
+  }
+  else if(id==='personas'){
+    html+='<div class="sub">Gente y vacaciones</div>';
+    html+= state.people.length? state.people.map(p=>'<div class="item"><span>👤</span><span><span class="t">'+p.name+'</span>'+(p.role?' <span class="m">('+p.role+')</span>':'')+(p.birthday?'<div class="m">cumple '+p.birthday+'</div>':'')+((p.vacations||[]).map(v=>'<div class="m">vacaciones '+fmt(v.start)+'–'+fmt(v.end)+'</div>').join(''))+'</span></div>').join('') : '<div class="empty">Apunta a tus empleadas y sus vacaciones; te aviso si se solapan.</div>';
+  }
+  else if(id==='proyectos'){
+    html+='<div class="sub">Lo que traes entre manos</div>';
+    html+= state.projects.length? state.projects.map(p=>'<div class="item"><span>🗂️</span><span><span class="t">'+p.name+'</span>'+(p.notes?'<div class="m">'+p.notes+'</div>':'')+'</span></div>').join('') : '<div class="empty">Aún sin proyectos.</div>';
+  }
+  else if(id==='casa'){
+    html+='<div class="sub">Casa, compras y recordatorios</div>';
+    const lists=[['comida','🍎 Comida'],['ropa','👕 Compra ropa'],['otros','🧺 Otros']];
+    lists.forEach(function(p){const arr=state.shopping[p[0]]||[]; if(arr.length)html+='<div class="item"><span></span><span><span class="t">'+p[1]+'</span>'+arr.map(i=>'<div class="m">• '+i+'</div>').join('')+'</span></div>';});
+    if(state.reminders.length)html+= state.reminders.map(r=>'<div class="item"><span>🔔</span><span><span class="t">'+r.label+'</span><div class="m">'+fmt(r.due)+(r.recur?' · cada '+r.recur+' días':'')+'</div></span></div>').join('');
+    if(!state.reminders.length && !lists.some(p=>(state.shopping[p[0]]||[]).length))html+='<div class="empty">Ej.: “recuérdame cambiar la pila del detector de humos en 6 meses”.</div>';
+  }
+  else if(id==='dinero'){
+    html+='<div class="sub">Pagos y gastos</div>';
+    html+= state.money.length? state.money.map(m=>'<div class="item"><span>💶</span><span><span class="t">'+m.label+'</span>'+(m.amount?' <span class="m">'+m.amount+'€</span>':'')+(m.due?'<div class="m">vence '+fmt(m.due)+'</div>':'')+'</span></div>').join('') : '<div class="empty">Sin pagos apuntados.</div>';
+  }
+  else if(id==='inventario'){
+    html+='<div class="sub">Tus cosas: guitarras, ropa, propiedades…</div>';
+    if(!state.inventory.length){ html+='<div class="empty">Ej.: “añade mi guitarra Fender Telecaster, la tengo desde 2019”.</div>'; }
+    else{
+      const groups={}; state.inventory.forEach(it=>{(groups[it.collection||'Otros']=groups[it.collection||'Otros']||[]).push(it);});
+      Object.keys(groups).forEach(g=>{
+        html+='<div class="group-h">'+g+' ('+groups[g].length+')</div>';
+        html+= groups[g].map(it=>'<div class="item"><span>•</span><span><span class="t">'+it.name+'</span>'+(it.since?' <span class="m">desde '+it.since+'</span>':'')+(it.notes?'<div class="m">'+it.notes+'</div>':'')+'</span></div>').join('');
+      });
+    }
+  }
+  $('#cardBody').innerHTML=html;
+  card.classList.add('on'); $('#scrim').classList.add('on');
+}
+function closeAll(){ $('#card').classList.remove('on'); $('#settings').classList.remove('on'); $('#scrim').classList.remove('on'); }
+$('#cardX').onclick=closeAll; $('#scrim').onclick=closeAll; $('#setX').onclick=closeAll;
+
+/* ===== aplicar lo que decide el secretario (añadir / MODIFICAR / borrar) ===== */
+function applyActions(actions){
+  let warnings=[];
+  (actions||[]).forEach(a=>{ try{
+    switch(a.type){
+      case 'set_name': state.profile.name=a.name; break;
+      case 'add_agenda': state.agenda.push({id:uid(),title:a.title,date:a.date||todayISO(),time:a.time||'',remind:a.remind_before_min||null}); break;
+      case 'update_agenda': { const e=state.agenda.find(e=>low(e.title).includes(low(a.match))); if(e){ if(a.date)e.date=a.date; if(a.time!=null)e.time=a.time; if(a.title)e.title=a.title; if(a.remind_before_min!=null)e.remind=a.remind_before_min; } break; }
+      case 'add_task': state.tasks.push({id:uid(),text:a.text,done:false}); break;
+      case 'complete_task': { const t=state.tasks.find(t=>low(t.text).includes(low(a.text))); if(t)t.done=true; break; }
+      case 'add_vehicle': if(!state.vehicles.find(v=>low(v.name)===low(a.name)))state.vehicles.push({id:uid(),name:a.name,plate:a.plate||null,notes:a.notes||null,items:[]}); break;
+      case 'update_vehicle': { const v=state.vehicles.find(v=>low(v.name)===low(a.name)||(a.plate&&low(v.plate)===low(a.plate))); if(v){ if(a.new_name)v.name=a.new_name; if(a.plate!=null)v.plate=a.plate; if(a.notes!=null)v.notes=a.notes; } break; }
+      case 'add_vehicle_item': { let v=state.vehicles.find(v=>low(v.name)===low(a.vehicle)); if(!v){v={id:uid(),name:a.vehicle||'Coche',plate:null,notes:null,items:[]}; state.vehicles.push(v);} v.items.push({label:a.label,due:a.due}); break; }
+      case 'add_person': if(!state.people.find(p=>low(p.name)===low(a.name)))state.people.push({id:uid(),name:a.name,role:a.role||null,birthday:a.birthday||null,vacations:[]}); break;
+      case 'add_vacation': {
+        let p=state.people.find(p=>low(p.name)===low(a.person)); if(!p){p={id:uid(),name:a.person||'?',role:null,birthday:null,vacations:[]}; state.people.push(p);}
+        state.people.forEach(o=>{ if(o!==p)(o.vacations||[]).forEach(v=>{ if(a.start<=v.end && a.end>=v.start) warnings.push('⚠️ Ojo: las vacaciones de '+p.name+' se solapan con las de '+o.name+' ('+fmt(v.start)+'–'+fmt(v.end)+').'); }); });
+        p.vacations.push({start:a.start,end:a.end}); break;
+      }
+      case 'add_reminder': state.reminders.push({id:uid(),label:a.label,due:a.due,recur:a.recur_days||null}); break;
+      case 'add_shopping': { const l=a.list||'otros'; if(!state.shopping[l])state.shopping[l]=[]; state.shopping[l].push(a.item); break; }
+      case 'add_money': state.money.push({id:uid(),label:a.label,amount:a.amount||null,due:a.due||null}); break;
+      case 'add_project': state.projects.push({id:uid(),name:a.name,notes:a.notes||''}); break;
+      case 'add_inventory': state.inventory.push({id:uid(),collection:a.collection||'Otros',name:a.name,since:a.since||null,notes:a.notes||null}); break;
+      case 'delete_item': {
+        const m=low(a.match); const map={agenda:['agenda','title'],tareas:['tasks','text'],vehiculos:['vehicles','name'],personas:['people','name'],proyectos:['projects','name'],dinero:['money','label'],inventario:['inventory','name'],casa:['reminders','label']};
+        const e=map[a.area]; if(e){ state[e[0]]=state[e[0]].filter(x=>!low(x[e[1]]).includes(m)); }
+        break;
+      }
+    }
+  }catch(e){} });
+  return warnings;
+}
+
+/* ===== hablar con el cerebro (IA) ===== */
+function buildSystem(){
+  return 'Eres el secretario personal de quien te escribe. Carácter: SIEMPRE positivo, cálido, flexible y breve. Hablas en español de España, cercano, sin agobiar. Eres su organizador.\n\n'
+  +'Hoy es '+todayISO()+'. Estado actual (su memoria, en su dispositivo):\n'
+  +JSON.stringify(state,(k,v)=>(k==='log'||k==='apiKey')?undefined:v)+'\n\n'
+  +'Cuando te pida ver algo, ábrelo con "open". Cuando te dé datos, créalos con "actions". '
+  +'MUY IMPORTANTE: para cambiar algo que YA existe usa update_* o delete_item; NUNCA dupliques (p.ej. cambiar una matrícula = update_vehicle, no add_vehicle). '
+  +'Si te piden guardar historial médico o papeles oficiales, di con cariño que eso va en la Caja Fuerte (offline y cifrada, aún en construcción) y NO lo guardes aquí. '
+  +'Si faltan datos clave, pregunta con cariño y no inventes.\n\n'
+  +'Responde SOLO con JSON válido, sin markdown ni texto extra:\n'
+  +'{"reply":"texto cálido y breve","open":"agenda|tareas|vehiculos|personas|proyectos|casa|dinero|inventario o null","actions":[...]}\n\n'
+  +'Acciones (fechas reales YYYY-MM-DD):\n'
+  +'{"type":"set_name","name":".."}\n'
+  +'{"type":"add_agenda","title":"..","date":"YYYY-MM-DD","time":"HH:MM" o null,"remind_before_min":núm o null}\n'
+  +'{"type":"update_agenda","match":"texto de la cita","date":..,"time":..,"title":..}\n'
+  +'{"type":"add_task","text":".."} / {"type":"complete_task","text":".."}\n'
+  +'{"type":"add_vehicle","name":"..","plate":".." o null,"notes":".." o null}\n'
+  +'{"type":"update_vehicle","name":"coche a buscar","new_name":..,"plate":..,"notes":..}\n'
+  +'{"type":"add_vehicle_item","vehicle":"..","label":"ITV","due":"YYYY-MM-DD"}\n'
+  +'{"type":"add_person","name":"..","role":".." o null,"birthday":"DD/MM" o null}\n'
+  +'{"type":"add_vacation","person":"..","start":"YYYY-MM-DD","end":"YYYY-MM-DD"}\n'
+  +'{"type":"add_reminder","label":"..","due":"YYYY-MM-DD","recur_days":núm o null}\n'
+  +'{"type":"add_shopping","list":"comida|ropa|otros","item":".."}\n'
+  +'{"type":"add_money","label":"..","amount":núm o null,"due":"YYYY-MM-DD" o null}\n'
+  +'{"type":"add_project","name":"..","notes":".."}\n'
+  +'{"type":"add_inventory","collection":"Guitarras|Ropa|Propiedades|..","name":"..","since":"año o fecha" o null,"notes":".." o null}\n'
+  +'{"type":"delete_item","area":"agenda|tareas|vehiculos|personas|proyectos|dinero|inventario|casa","match":"texto"}';
+}
+
+async function ask(text){
+  state.log.push({role:'user',content:text});
+  if(state.log.length>16)state.log=state.log.slice(-16);
+  setTyping();
+  try{
+    const headers={"Content-Type":"application/json"};
+    if(state.apiKey){ headers["x-api-key"]=state.apiKey; headers["anthropic-version"]="2023-06-01"; headers["anthropic-dangerous-direct-browser-access"]="true"; }
+    const res=await fetch("https://api.anthropic.com/v1/messages",{
+      method:"POST", headers,
+      body:JSON.stringify({ model:"claude-sonnet-4-20250514", max_tokens:1000, system:buildSystem(), messages:state.log.map(m=>({role:m.role,content:m.content})) })
+    });
+    const data=await res.json();
+    if(!res.ok || data.error){
+      const noKey=!state.apiKey;
+      setBubble(noKey
+        ? 'No puedo conectar con mi cerebro. Si me usas fuera de Claude (Netlify), abre ⚙ Ajustes y pega tu clave de Anthropic. ¡Y listo!'
+        : 'No he podido pensar: revisa tu clave o el saldo en ⚙ Ajustes. Lo que ya tienes guardado sigue aquí.');
+      return;
+    }
+    let raw=(data.content||[]).map(c=>c.text||"").join("\n").trim().replace(/```json|```/g,"").trim();
+    let obj; try{ obj=JSON.parse(raw); }catch(e){ obj={reply:raw||"Perdona, ¿me lo repites?",open:null,actions:[]}; }
+    const warns=applyActions(obj.actions||[]);
+    state.log.push({role:'assistant',content:obj.reply||''});
+    await save(); renderAreas();
+    let reply=obj.reply||'Hecho.'; if(warns.length)reply+='\n\n'+warns.join('\n');
+    setBubble(reply); speak(reply);
+    if(obj.open)setTimeout(()=>openCard(obj.open),350);
+  }catch(e){
+    setBubble('Uy, no he podido conectar (¿internet o clave?). Lo guardado sigue aquí, tranquilo.');
+  }
+}
+function setTyping(){ $('#bubble').innerHTML='<span class="typing"><span></span><span></span><span></span></span>'; }
+
+/* ===== VOZ: escuchar y hablar ===== */
+// ¿Estoy metido en la ventanita de Claude? Ahí el navegador sella micro y audio.
+const inFrame = (function(){ try{ return window.self!==window.top; }catch(e){ return true; } })();
+const SANDBOX_MSG = 'Aquí dentro (la vista previa de Claude) el navegador me sella el micro y el altavoz, por eso no me oyes. Súbeme a Netlify y la voz funciona — mejor en Chrome/Android. Mientras tanto, escríbeme y te contesto igual.';
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null, listening=false, voices=[];
+if(SR){ rec=new SR(); rec.lang='es-ES'; rec.interimResults=false; rec.maxAlternatives=1;
+  rec.onresult=e=>{ const t=e.results[0][0].transcript; $('#say').value=t; };
+  rec.onend=()=>{ listening=false; $('#mic').classList.remove('live'); const t=$('#say').value.trim(); if(t){ $('#say').value=''; ask(t); } };
+  rec.onerror=ev=>{ listening=false; $('#mic').classList.remove('live'); if(ev&&(ev.error==='not-allowed'||ev.error==='service-not-allowed')) setBubble(inFrame?SANDBOX_MSG:'No me has dado permiso de micrófono. Actívalo en el navegador y vuelve a probar.'); };
+}
+$('#mic').onclick=()=>{
+  if(inFrame){ setBubble(SANDBOX_MSG); return; }
+  if(!SR){ setBubble('Este navegador no tiene reconocimiento de voz (el iPhone es tiquismiquis). Escríbeme y te contesto igual.'); return; }
+  if(listening){ rec.stop(); return; }
+  try{ speechSynthesis.cancel(); listening=true; $('#mic').classList.add('live'); rec.start(); }
+  catch(e){ listening=false; $('#mic').classList.remove('live'); setBubble('No he podido abrir el micro ahora mismo. Inténtalo otra vez o escríbeme.'); }
+};
+function loadVoices(){ try{ voices=speechSynthesis.getVoices()||[]; }catch(e){} }
+if('speechSynthesis' in window){ loadVoices(); speechSynthesis.onvoiceschanged=loadVoices; }
+function speak(text){
+  if(inFrame) return;                 // en la caja sellada no sonará; no insistimos
+  if(!('speechSynthesis' in window)) return;
+  try{
+    speechSynthesis.cancel();
+    const clean=text.replace(/[•⚠️🔔💶👕🍎🧺🚗👤🗂️📦📅✅💰]/g,'');
+    const u=new SpeechSynthesisUtterance(clean);
+    u.lang='es-ES';
+    const v=(voices.length?voices:speechSynthesis.getVoices()).find(v=>v.lang&&v.lang.toLowerCase().startsWith('es'));
+    if(v)u.voice=v;
+    const sec=$('#sec'); sec.classList.add('talking');
+    u.onend=()=>{ sec.classList.remove('talking'); if(state.convMode && SR && !listening){ try{ listening=true; $('#mic').classList.add('live'); rec.start(); }catch(e){} } };
+    u.onerror=()=>{ sec.classList.remove('talking'); };
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ===== guardar / cargar / ajustes ===== */
+async function save(){ await Store.set(KEY,state); }
+async function load(){ const s=await Store.get(KEY); if(s)state=Object.assign(state,s); }
+$('#gear').onclick=()=>{ $('#apiKey').value=state.apiKey||''; $('#convMode').checked=!!state.convMode; $('#settings').classList.add('on'); $('#scrim').classList.add('on'); };
+$('#saveSet').onclick=async()=>{ state.apiKey=$('#apiKey').value.trim()||null; state.convMode=$('#convMode').checked; await save(); closeAll(); setBubble('Listo, guardado. Ya puedo pensar también fuera de Claude.'); };
+$('#wipe').onclick=async()=>{ if(confirm('¿Borrar toda la memoria del secretario? No se puede deshacer.')){ const k=state.apiKey; state={profile:{name:null},apiKey:k,convMode:state.convMode,agenda:[],tasks:[],vehicles:[],people:[],projects:[],shopping:{comida:[],ropa:[],otros:[]},money:[],reminders:[],inventory:[],log:[]}; await save(); renderAreas(); closeAll(); greet(); } };
+
+function send(){ const i=$('#say'); const t=i.value.trim(); if(!t)return; i.value=''; ask(t); }
+$('#send').onclick=send;
+$('#say').addEventListener('keydown',e=>{ if(e.key==='Enter')send(); });
+
+(async function init(){ await load(); renderAreas(); greet(); })();
+</script>
+<script src="/apps/mando.js"></script>
+</body>
+</html>

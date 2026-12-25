@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob: ; object-src 'none'; base-uri 'self'">
+<link rel="icon" href="/brand/favicon/favicon.svg" type="image/svg+xml">
+
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<title>Explorador</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1a2230;--soft:#6b7689;--line:#e7eaf0;--brand:#0e7c66;--accent:#ff5a4d;--sea:#cfe6f2;--land:#e6dcc0;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);overflow:hidden}
+#app{height:100vh;display:flex;flex-direction:column;max-width:900px;margin:0 auto;position:relative}
+
+.topbar{flex-shrink:0;padding:13px 18px 11px;display:flex;align-items:center;justify-content:space-between;
+  background:rgba(246,247,249,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);z-index:20}
+.brand{font-size:1.05rem;font-weight:800;letter-spacing:-.02em}
+.brand span{color:var(--brand)}
+.hintrot{font-size:.66rem;color:var(--soft);font-weight:600;display:flex;align-items:center;gap:5px}
+
+/* ====== VERTICAL: lista ====== */
+.vlist{flex:1;overflow-y:auto;padding:14px 14px 30px}
+.section-h{font-size:.72rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--soft);
+  margin:8px 4px 10px;display:flex;align-items:center;gap:8px}
+.you{background:linear-gradient(135deg,#0e7c66,#12a085);color:#fff;border-radius:18px;padding:15px 17px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+.you .big{font-size:1.7rem;font-weight:800;line-height:1}
+.you .lbl{font-size:.72rem;opacity:.85;font-weight:600}
+.item{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:13px 15px;margin-bottom:9px;
+  display:flex;align-items:center;gap:13px;cursor:pointer;transition:transform .1s}
+.item:active{transform:scale(.99)}
+.idx{font-size:.8rem;font-weight:800;color:var(--soft);width:24px;text-align:center;flex-shrink:0}
+.ic{font-size:1.5rem;flex-shrink:0}
+.item .nm{font-size:.96rem;font-weight:700}
+.item .meta{font-size:.76rem;color:var(--soft);margin-top:1px}
+.sdot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.far-note{text-align:center;font-size:.78rem;color:var(--soft);padding:12px;background:#eef1f5;border-radius:14px;margin-top:6px}
+
+/* ====== HORIZONTAL: mapa ====== */
+.maparea{flex:1;position:relative;background:var(--sea);overflow:hidden;display:none}
+#world{width:100%;height:100%;display:block;touch-action:none}
+.mapbtn{position:absolute;background:#fff;border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 2px 8px rgba(16,24,40,.15);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.zwrap{top:12px;right:12px;display:flex;flex-direction:column;gap:8px}
+.zbtn{width:42px;height:42px;font-size:1.3rem;font-weight:700;color:var(--ink)}
+.locbtn{top:12px;right:64px;width:42px;height:42px;font-size:1.2rem}
+.counter{position:absolute;bottom:14px;right:14px;background:#fff;border:1px solid var(--line);
+  border-radius:14px;box-shadow:0 2px 10px rgba(16,24,40,.15);padding:10px 15px;text-align:center}
+.counter .n{font-size:1.4rem;font-weight:800;color:var(--brand);line-height:1}
+.counter .l{font-size:.62rem;color:var(--soft);font-weight:600;margin-top:2px}
+
+/* ====== Sheet info ====== */
+.sheet-bg{position:fixed;inset:0;background:rgba(16,24,40,.45);z-index:40;display:none}
+.sheet-bg.on{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:#fff;border-radius:22px 22px 0 0;
+  padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-width:900px;margin:0 auto;
+  transform:translateY(100%);transition:transform .28s;box-shadow:0 -6px 30px rgba(16,24,40,.2)}
+.sheet.on{transform:translateY(0)}
+.sheet .grip{width:42px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 16px}
+.sheet .ic{font-size:2.6rem}
+.sheet h2{font-size:1.3rem;font-weight:800;margin:6px 0 3px}
+.sheet .sub{font-size:.84rem;color:var(--soft);margin-bottom:12px}
+.sheet .desc{font-size:.9rem;line-height:1.6;color:#39414f;margin-bottom:8px}
+.tags{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tag{font-size:.72rem;font-weight:700;padding:5px 11px;border-radius:20px;background:#eef1f5;color:var(--soft)}
+.tag.hill{background:rgba(180,120,20,.13);color:#9a6510}
+.tag.done{background:rgba(14,124,102,.12);color:var(--brand)}
+.btn{width:100%;border:none;border-radius:14px;padding:15px;font-size:.96rem;font-weight:700;cursor:pointer;
+  background:var(--brand);color:#fff;font-family:inherit}
+.btn:active{transform:scale(.99)}
+.btn.ghost{background:#eef1f5;color:var(--ink);margin-top:9px}
+
+/* ====== Navegación a pantalla completa ====== */
+.navfull{position:fixed;inset:0;z-index:50;background:var(--bg);display:none;flex-direction:column;
+  padding:24px 20px calc(24px + env(safe-area-inset-bottom));text-align:center}
+.navfull.on{display:flex}
+.navfull .step{font-size:.78rem;color:var(--soft);font-weight:600;margin-top:10px}
+.navfull .nm{font-size:1.4rem;font-weight:800;margin:4px 0}
+.navfull .sub{font-size:.84rem;color:var(--soft)}
+.dist{font-size:4.6rem;font-weight:800;line-height:1;margin-top:24px;letter-spacing:-.03em}
+.dunit{color:var(--soft);font-weight:600}
+.eta{display:inline-block;margin-top:14px;background:rgba(14,124,102,.1);color:var(--brand);font-weight:700;padding:9px 18px;border-radius:20px}
+.prog{height:8px;background:#eef1f5;border-radius:5px;overflow:hidden;margin:20px 0}
+.prog>div{height:100%;background:var(--brand);width:0%;transition:width .6s}
+.arrow{font-size:2.6rem;transition:transform .6s}
+.navmsg{font-size:.95rem;font-weight:700;margin-top:14px;min-height:24px}
+.navfull .spacer{flex:1}
+
+.rotate-tip{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:#1a2230;color:#fff;
+  font-size:.74rem;padding:8px 14px;border-radius:20px;opacity:.9;z-index:15;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar">
+    <div class="brand">Mundo<span> Explorer</span></div>
+    <div class="hintrot" id="hintrot">↻ gira para el mapa</div>
+  </div>
+
+  <!-- VERTICAL -->
+  <div class="vlist" id="vlist"></div>
+
+  <!-- HORIZONTAL -->
+  <div class="maparea" id="maparea">
+    <svg id="world" viewBox="0 0 1000 500"></svg>
+    <div class="mapbtn locbtn" onclick="goMyLocation()" title="Mi ubicación">◎</div>
+    <div class="zwrap">
+      <div class="mapbtn zbtn" onclick="zoomW(0.7)">+</div>
+      <div class="mapbtn zbtn" onclick="zoomW(1.43)">−</div>
+    </div>
+    <div class="counter"><div class="n" id="cnt-n">0</div><div class="l" id="cnt-l">de 0 sitios</div></div>
+  </div>
+</div>
+
+<!-- Sheet -->
+<div class="sheet-bg" id="sheet-bg" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet">
+  <div class="grip"></div>
+  <div id="sheet-body"></div>
+</div>
+
+<!-- Nav -->
+<div class="navfull" id="navfull">
+  <div class="step" id="nav-step"></div>
+  <div class="nm" id="nav-nm"></div>
+  <div class="sub" id="nav-ht"></div>
+  <div><span class="dist" id="nav-dist">–</span></div>
+  <div class="dunit" id="nav-unit">metros</div>
+  <div class="eta" id="nav-eta"></div>
+  <div class="prog"><div id="nav-bar"></div></div>
+  <div class="arrow" id="nav-arrow">↑</div>
+  <div class="navmsg" id="nav-msg"></div>
+  <div class="spacer"></div>
+  <div id="nav-actions"></div>
+</div>
+
+<script>
+/* ===== Sitios (lat,lon, tipo) - mezcla local + mundo ===== */
+var PLACES=[
+  {id:0,nm:"Peine del Viento",ht:"Donostia · final del Paseo Nuevo",lat:43.31488,lon:-2.00330,kind:"monumento",hill:false,desc:"Las esculturas de Chillida fundidas en la roca, donde el Atlántico ruge."},
+  {id:1,nm:"Playa de Ondarreta",ht:"Donostia",lat:43.3170,lon:-2.0010,kind:"playa",hill:false,desc:"La playa más tranquila de la ciudad, entre el Peine y Miramar."},
+  {id:2,nm:"Palacio de Miramar",ht:"Donostia · sobre la bahía",lat:43.31753,lon:-1.99856,kind:"palacio",hill:true,desc:"Residencia veraniega de la reina María Cristina, con jardines sobre La Concha."},
+  {id:3,nm:"Paseo de la Concha",ht:"Donostia",lat:43.3190,lon:-1.9940,kind:"paseo",hill:false,desc:"El paseo marítimo más elegante del norte."},
+  {id:4,nm:"Parque de Aiete",ht:"Donostia · Aiete",lat:43.3050,lon:-1.9920,kind:"parque",hill:true,desc:"Jardines de palacio, un oasis de paz en la ciudad."},
+  {id:5,nm:"Monte Urgull",ht:"Donostia · Parte Vieja",lat:43.3236,lon:-1.9836,kind:"mirador",hill:true,desc:"Castillo de la Mota y vistas de toda la bahía."},
+  {id:6,nm:"Catedral Buen Pastor",ht:"Donostia · Centro",lat:43.3186,lon:-1.9812,kind:"iglesia",hill:false,desc:"La catedral neogótica, en el corazón del centro."},
+  {id:7,nm:"Playa de la Zurriola",ht:"Donostia · Gros",lat:43.3250,lon:-1.9790,kind:"playa",hill:false,desc:"La playa de los surfistas, en el barrio de Gros."},
+  {id:8,nm:"Guggenheim Bilbao",ht:"Bilbao · 100 km",lat:43.2687,lon:-2.9340,kind:"monumento",hill:false,desc:"El museo de Gehry que cambió una ciudad entera."},
+  {id:9,nm:"Catedral de Pamplona",ht:"Pamplona · 80 km",lat:42.8181,lon:-1.6406,kind:"iglesia",hill:false,desc:"Gótica por dentro, neoclásica por fuera."},
+  {id:10,nm:"Torre Eiffel",ht:"París · 760 km",lat:48.8584,lon:2.2945,kind:"monumento",hill:false,desc:"El hierro más famoso del mundo."},
+  {id:11,nm:"Sagrada Família",ht:"Barcelona · 480 km",lat:41.4036,lon:2.1744,kind:"iglesia",hill:false,desc:"La obra eterna de Gaudí."},
+  {id:12,nm:"Coliseo",ht:"Roma · 1.500 km",lat:41.8902,lon:12.4922,kind:"monumento",hill:false,desc:"El anfiteatro del mundo antiguo."},
+  {id:13,nm:"Senso-ji",ht:"Tokio · 10.700 km",lat:35.7148,lon:139.7967,kind:"iglesia",hill:false,desc:"El templo más antiguo de Tokio, en Asakusa."},
+  {id:14,nm:"Cristo Redentor",ht:"Río · 8.500 km",lat:-22.9519,lon:-43.2105,kind:"mirador",hill:true,desc:"Brazos abiertos sobre la bahía de Guanabara."}
+];
+var ICON={monumento:"🏛️",iglesia:"⛪",playa:"🏖️",parque:"🌳",palacio:"👑",mirador:"🏰",plaza:"⛲",paseo:"🚶"};
+function kindLabel(k){return {monumento:"Monumento",iglesia:"Iglesia",playa:"Playa",parque:"Parque",palacio:"Palacio",mirador:"Mirador",plaza:"Plaza",paseo:"Paseo"}[k]||"";}
+var NEAR_KM=50; /* zona = radio en km */
+var WALK_MPM=75;
+
+var visited={0:1,3:1,6:1};  /* ejemplo: ya visitados */
+var me={lat:43.3185,lon:-1.9812}; /* posición (Donostia por defecto) */
+
+/* ===== Geo ===== */
+function hav(a,b,c,d){var R=6371000,r=function(x){return x*Math.PI/180;};var q=Math.pow(Math.sin(r(c-a)/2),2)+Math.cos(r(a))*Math.cos(r(c))*Math.pow(Math.sin(r(d-b)/2),2);return R*2*Math.atan2(Math.sqrt(q),Math.sqrt(1-q));}
+function brg(a,b,c,d){var r=function(x){return x*Math.PI/180;};var dl=r(d-b);return (Math.atan2(Math.sin(dl)*Math.cos(r(c)),Math.cos(r(a))*Math.sin(r(c))-Math.sin(r(a))*Math.cos(r(c))*Math.cos(dl))*180/Math.PI+360)%360;}
+function locById(id){for(var i=0;i<PLACES.length;i++)if(PLACES[i].id===id)return PLACES[i];return null;}
+function fmtDist(m){if(m<1000)return Math.round(m)+" m";if(m<100000)return (m/1000).toFixed(1)+" km";return Math.round(m/1000)+" km";}
+function fmtTime(min){if(min<1)return"<1 min";if(min<60)return Math.round(min)+" min";var h=Math.floor(min/60);return h+" h "+Math.round(min%60)+" min";}
+
+function withDist(){return PLACES.map(function(p){return {p:p,d:hav(me.lat,me.lon,p.lat,p.lon)};}).sort(function(a,b){return a.d-b.d;});}
+
+/* ===== VERTICAL: lista ===== */
+function renderList(){
+  var arr=withDist(),near=[],far=[];
+  arr.forEach(function(x){if(x.d<=NEAR_KM*1000)near.push(x);else far.push(x);});
+  var total=PLACES.length,seen=Object.keys(visited).length;
+  var el=document.getElementById('vlist');var h='';
+  h+='<div class="you"><div><div class="lbl">Has visitado</div><div class="big">'+seen+' <span style="font-size:1rem;opacity:.8">de '+total+'</span></div></div><div style="font-size:2.2rem">🌍</div></div>';
+  h+='<div class="section-h">Cerca de ti</div>';
+  if(near.length===0)h+='<div class="far-note">No hay sitios en tu zona todavía.</div>';
+  near.forEach(function(x,i){h+=itemHTML(x,i+1);});
+  if(far.length){
+    h+='<div class="section-h" style="margin-top:18px">🌐 Explorar el mundo · '+far.length+' más</div>';
+    far.forEach(function(x,i){h+=itemHTML(x,near.length+i+1);});
+  }
+  el.innerHTML=h;
+}
+function itemHTML(x,idx){
+  var done=visited[x.p.id];
+  return '<div class="item" onclick="openSheet('+x.p.id+')">'+
+    '<div class="idx">'+idx+'</div>'+
+    '<div class="ic">'+ICON[x.p.kind]+'</div>'+
+    '<div style="flex:1"><div class="nm">'+x.p.nm+'</div><div class="meta">'+x.p.ht+' · a '+fmtDist(x.d)+'</div></div>'+
+    '<div class="sdot" style="background:'+(done?'#0e7c66':'#cdd4e0')+'"></div></div>';
+}
+
+/* ===== HORIZONTAL: mapa mundo ===== */
+/* equirectangular: lon -180..180 -> 0..1000 ; lat 85..-85 -> 0..500 */
+function WX(lon){return (lon+180)/360*1000;}
+function WY(lat){return (85-lat)/170*500;}
+var wvb={x:0,y:0,w:1000,h:500};
+function applyW(){document.getElementById('world').setAttribute('viewBox',wvb.x+' '+wvb.y+' '+wvb.w+' '+wvb.h);}
+function continents(){
+  /* siluetas muy simplificadas, solo para ubicarte */
+  return ''+
+  '<rect width="1000" height="500" fill="#cfe6f2"/>'+
+  '<path d="M120 90 Q200 70 280 95 Q320 130 300 180 Q250 230 200 210 Q150 200 130 160 Q110 120 120 90Z" fill="#e6dcc0"/>'+/*N América*/
+  '<path d="M250 250 Q300 240 320 300 Q330 380 290 430 Q260 460 250 410 Q235 340 250 250Z" fill="#e6dcc0"/>'+/*S América*/
+  '<path d="M470 95 Q520 80 560 100 Q575 120 560 140 Q510 150 480 135 Q460 115 470 95Z" fill="#e6dcc0"/>'+/*Europa*/
+  '<path d="M490 150 Q560 150 590 200 Q600 300 560 380 Q520 410 500 350 Q470 250 490 150Z" fill="#e6dcc0"/>'+/*África*/
+  '<path d="M590 90 Q720 70 820 110 Q860 160 820 210 Q700 220 620 190 Q575 150 590 90Z" fill="#e6dcc0"/>'+/*Asia*/
+  '<path d="M800 320 Q860 310 890 350 Q890 390 840 400 Q800 380 800 320Z" fill="#e6dcc0"/>'+/*Oceanía*/
+  '<text x="500" y="30" text-anchor="middle" font-size="15" fill="#3a8ab0" font-style="italic" font-family="sans-serif" opacity=".6">Tu mapa del mundo</text>';
+}
+function worldMarkers(){
+  var s='';
+  PLACES.forEach(function(p){var px=WX(p.lon),py=WY(p.lat),done=visited[p.id];
+    s+='<circle cx="'+px+'" cy="'+(py+1)+'" r="7" fill="rgba(0,0,0,.18)"/>';
+    s+='<circle cx="'+px+'" cy="'+py+'" r="7" fill="'+(done?'#0e7c66':'#fff')+'" stroke="'+(done?'#0b5c4c':'#ff5a4d')+'" stroke-width="2.5"/>';
+    if(done)s+='<text x="'+px+'" y="'+(py+3)+'" text-anchor="middle" font-size="8" fill="#fff" font-weight="bold">✓</text>';
+  });
+  /* mi ubicación */
+  var mx=WX(me.lon),my=WY(me.lat);
+  s+='<circle cx="'+mx+'" cy="'+my+'" r="11" fill="none" stroke="#2b7fe0" stroke-width="2" opacity=".5"/>';
+  s+='<circle cx="'+mx+'" cy="'+my+'" r="5" fill="#2b7fe0" stroke="#fff" stroke-width="2"/>';
+  return s;
+}
+function renderWorld(){
+  document.getElementById('world').innerHTML=continents()+worldMarkers();
+  applyW();
+  var seen=Object.keys(visited).length;
+  document.getElementById('cnt-n').textContent=seen;
+  document.getElementById('cnt-l').textContent='de '+PLACES.length+' sitios';
+}
+function zoomW(f){var cx=wvb.x+wvb.w/2,cy=wvb.y+wvb.h/2;var nw=Math.max(150,Math.min(1000,wvb.w*f)),nh=nw*0.5;wvb.w=nw;wvb.h=nh;wvb.x=cx-nw/2;wvb.y=cy-nh/2;clampW();applyW();}
+function clampW(){if(wvb.x<0)wvb.x=0;if(wvb.y<0)wvb.y=0;if(wvb.x+wvb.w>1000)wvb.x=1000-wvb.w;if(wvb.y+wvb.h>500)wvb.y=500-wvb.h;}
+function goMyLocation(){var mx=WX(me.lon),my=WY(me.lat);wvb.w=200;wvb.h=100;wvb.x=mx-100;wvb.y=my-50;clampW();applyW();}
+(function(){var dr=false,sx=0,sy=0,ox=0,oy=0;
+  function dn(e){dr=true;var p=e.touches?e.touches[0]:e;sx=p.clientX;sy=p.clientY;ox=wvb.x;oy=wvb.y;}
+  function mv(e){if(!dr)return;var p=e.touches?e.touches[0]:e;var el=document.getElementById('world');var r=el.getBoundingClientRect();wvb.x=ox-(p.clientX-sx)*wvb.w/r.width;wvb.y=oy-(p.clientY-sy)*wvb.h/r.height;clampW();applyW();e.preventDefault();}
+  function up(){dr=false;}
+  document.addEventListener('DOMContentLoaded',function(){var el=document.getElementById('world');
+    el.addEventListener('mousedown',dn);window.addEventListener('mousemove',mv);window.addEventListener('mouseup',up);
+    el.addEventListener('touchstart',dn,{passive:false});el.addEventListener('touchmove',mv,{passive:false});el.addEventListener('touchend',up);});
+})();
+
+/* ===== Sheet info ===== */
+var sheetId=null;
+function openSheet(id){sheetId=id;var p=locById(id),d=hav(me.lat,me.lon,p.lat,p.lon),done=visited[id];
+  var b=document.getElementById('sheet-body');
+  b.innerHTML='<div class="ic">'+ICON[p.kind]+'</div>'+
+    '<h2>'+p.nm+'</h2><div class="sub">'+p.ht+'</div>'+
+    '<div class="desc">'+p.desc+'</div>'+
+    '<div class="tags"><span class="tag">'+kindLabel(p.kind)+'</span>'+
+    '<span class="tag">a '+fmtDist(d)+'</span>'+
+    (p.hill?'<span class="tag hill">con subida</span>':'')+
+    (done?'<span class="tag done">✓ visitado</span>':'')+'</div>'+
+    '<button class="btn" onclick="startNav('+id+')">Navegar hasta aquí</button>'+
+    '<button class="btn ghost" onclick="closeSheet()">Cerrar</button>';
+  document.getElementById('sheet-bg').classList.add('on');
+  document.getElementById('sheet').classList.add('on');
+}
+function closeSheet(){document.getElementById('sheet-bg').classList.remove('on');document.getElementById('sheet').classList.remove('on');}
+
+/* ===== Navegación ===== */
+var nav={cur:null,watch:null,timer:null,demo:false,dLat:0,dLon:0,dist:0,bear:0};
+function startNav(id){closeSheet();var l=locById(id);nav.cur=id;
+  document.getElementById('nav-step').textContent='Caminando hacia';
+  document.getElementById('nav-nm').textContent=l.nm;
+  document.getElementById('nav-ht').textContent=l.ht+(l.hill?' · con subida':'');
+  document.getElementById('nav-actions').innerHTML='';
+  document.getElementById('navfull').classList.add('on');
+  var d0=hav(me.lat,me.lon,l.lat,l.lon);
+  nav.dLat=me.lat+(l.lat-me.lat)*0.04;nav.dLon=me.lon+(l.lon-me.lon)*0.04; /* arranca cerca para demo */
+  if(d0>3000){nav.dLat=l.lat+0.004;nav.dLon=l.lon;} /* lejos: demo desde 400m */
+  startGPS();}
+function updNav(){var l=locById(nav.cur),d=nav.dist,b=nav.bear;
+  var col=d<50?'#0e7c66':d<200?'#d08020':'#1a2230';
+  document.getElementById('nav-dist').textContent=d<1000?Math.round(d):(d/1000).toFixed(1);
+  document.getElementById('nav-dist').style.color=col;
+  document.getElementById('nav-unit').textContent=d<1000?'metros':'km';
+  document.getElementById('nav-eta').textContent='≈ '+fmtTime(d/WALK_MPM)+' a pie';
+  document.getElementById('nav-bar').style.width=Math.max(0,Math.min(100,Math.round((1-d/500)*100)))+'%';
+  document.getElementById('nav-arrow').style.transform='rotate('+b+'deg)';
+  var m=document.getElementById('nav-msg');
+  if(d<=50){arrive(l);}else if(d<=200){m.innerHTML='<span style="color:#d08020">¡Casi! sigue recto</span>';}
+  else if(nav.demo){m.innerHTML='<span style="color:#6b7689">Demo · avanzando</span>';}else m.innerHTML='';}
+function arrive(l){document.getElementById('nav-eta').textContent='';
+  var m=document.getElementById('nav-msg');
+  if(!visited[l.id]){visited[l.id]=1;m.innerHTML='<span style="color:#0e7c66">✓ Has llegado · un sitio más en tu mundo</span>';}
+  else m.innerHTML='<span style="color:#0e7c66">✓ Has vuelto a '+l.nm+'</span>';
+  stopDemo();if(nav.watch!==null){navigator.geolocation.clearWatch(nav.watch);nav.watch=null;}
+  document.getElementById('nav-actions').innerHTML='<button class="btn" onclick="closeNav()">Volver</button>';}
+function startGPS(){if(!navigator.geolocation){runDemo();return;}
+  nav.watch=navigator.geolocation.watchPosition(function(p){if(nav.cur===null)return;var l=locById(nav.cur);
+    me.lat=p.coords.latitude;me.lon=p.coords.longitude;stopDemo();nav.demo=false;
+    nav.dist=hav(me.lat,me.lon,l.lat,l.lon);nav.bear=brg(me.lat,me.lon,l.lat,l.lon);updNav();},
+    function(){if(!nav.demo)runDemo();},{enableHighAccuracy:true,timeout:15000,maximumAge:2000});}
+function runDemo(){stopDemo();nav.demo=true;var l=locById(nav.cur);
+  nav.dist=hav(nav.dLat,nav.dLon,l.lat,l.lon);nav.bear=brg(nav.dLat,nav.dLon,l.lat,l.lon);updNav();
+  nav.timer=setInterval(function(){var l=locById(nav.cur),tot=hav(nav.dLat,nav.dLon,l.lat,l.lon);
+    if(tot<=50){nav.dist=tot;updNav();return;}var f=11/tot;nav.dLat+=(l.lat-nav.dLat)*f;nav.dLon+=(l.lon-nav.dLon)*f;
+    nav.dist=hav(nav.dLat,nav.dLon,l.lat,l.lon);nav.bear=brg(nav.dLat,nav.dLon,l.lat,l.lon);updNav();},520);}
+function stopDemo(){if(nav.timer){clearInterval(nav.timer);nav.timer=null;}}
+function closeNav(){stopDemo();if(nav.watch!==null){navigator.geolocation.clearWatch(nav.watch);nav.watch=null;}nav.cur=null;
+  document.getElementById('navfull').classList.remove('on');renderList();renderWorld();}
+
+/* ===== Orientación ===== */
+function applyOrientation(){
+  var land=window.innerWidth>window.innerHeight;
+  document.getElementById('vlist').style.display=land?'none':'block';
+  document.getElementById('maparea').style.display=land?'block':'none';
+  document.getElementById('hintrot').textContent=land?'↻ gira para la lista':'↻ gira para el mapa';
+  if(land){renderWorld();}else{renderList();}
+}
+window.addEventListener('resize',applyOrientation);
+window.addEventListener('orientationchange',function(){setTimeout(applyOrientation,200);});
+
+window.openSheet=openSheet;window.closeSheet=closeSheet;window.startNav=startNav;window.closeNav=closeNav;
+window.zoomW=zoomW;window.goMyLocation=goMyLocation;
+
+renderList();renderWorld();applyOrientation();
+</script>
+<script src="/apps/mando.js"></script>
+</body>
+</html>

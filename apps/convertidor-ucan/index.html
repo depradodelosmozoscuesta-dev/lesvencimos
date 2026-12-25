@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob: ; object-src 'none'; base-uri 'self'">
+<link rel="icon" href="/brand/favicon/favicon.svg" type="image/svg+xml">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convertidor UCAN — de texto del profesor a paquete JSON</title>
+<style>
+  :root{--verde:#0f2f24;--verde-claro:#2a6b4c;--acento:#c4921a;--fondo:#f6f3ec;--tarjeta:#fff;--borde:rgba(15,47,36,.12);}
+  *{box-sizing:border-box;margin:0;}
+  body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--fondo);color:#141914;line-height:1.5;}
+  header{background:linear-gradient(152deg,var(--verde),#1f5540);color:#fff;padding:1.4rem 1.2rem;}
+  header h1{font-size:1.3rem;} header p{font-size:.85rem;opacity:.85;margin-top:.3rem;max-width:34rem;}
+  main{max-width:760px;margin:0 auto;padding:1.2rem 1rem 3rem;display:flex;flex-direction:column;gap:1rem;}
+  .tarjeta{background:var(--tarjeta);border:1px solid var(--borde);border-radius:16px;padding:1.1rem;box-shadow:0 8px 24px rgba(15,40,30,.06);}
+  textarea{width:100%;min-height:340px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;line-height:1.5;padding:.8rem;border:1px solid var(--borde);border-radius:12px;background:#fdfcf9;}
+  .btn{display:inline-block;background:var(--verde-claro);color:#fff;border:none;border-radius:12px;padding:.7rem 1.2rem;font-size:1rem;font-weight:650;cursor:pointer;}
+  .btn:active{transform:scale(.98);}
+  pre{background:#10201a;color:#d8efe2;font-size:.78rem;padding:.9rem;border-radius:12px;overflow:auto;line-height:1.55;}
+  .error{background:#fbeae8;color:#a03a2a;font-weight:600;padding:.7rem .9rem;border-radius:12px;}
+  .bien{background:#e6f1eb;color:#1e6b4a;font-weight:600;padding:.7rem .9rem;border-radius:12px;}
+  details{font-size:.88rem;color:#4f564c;} summary{cursor:pointer;font-weight:650;color:var(--verde-claro);}
+  code{background:#eee7d6;padding:.05rem .35rem;border-radius:6px;font-size:.85em;}
+</style>
+</head>
+<body>
+<header>
+  <h1>Convertidor UCAN</h1>
+  <p>Escribe tu asignatura con marcas sencillas, pégala aquí y descarga el paquete JSON que entiende el Asistente de Bolsillo. Sin instalar nada y sin que el texto salga de este aparato.</p>
+</header>
+<main>
+  <div class="tarjeta">
+    <details>
+      <summary>Cómo se escribe (ejemplo incluido abajo)</summary>
+      <p style="margin-top:.5rem">
+        Cabecera con <code># CLAVE: valor</code>: COURSE (título), ID, LANGUAGE, COUNTRY, SUBJECT, LEVEL, LICENSE, SOURCE, AUTHOR, REVIEWED.<br>
+        Cada tema: <code>## TOPIC 4: Título</code> (vale <code>## TEMA</code>).<br>
+        Explicación: <code>### EXPLANATION</code> seguida del texto (una sección por bloque; un título opcional en la misma línea tras dos puntos).<br>
+        Pregunta: <code>### QUESTION level 1</code> (vale <code>### PREGUNTA nivel 1</code>) y dentro:<br>
+        <code>KIND: choice|number|short_text</code> (opcional; con OPTIONS se asume choice, si no short_text),
+        <code>OPTIONS: a | b | c</code>, <code>ANSWER: respuesta</code>,
+        <code>ACCEPT: variante1 | variante2</code> (opcional),
+        <code>HINT 1:</code> empujón, <code>HINT 2:</code> media solución, <code>HINT 3:</code> solución entera. Siempre las tres.
+      </p>
+    </details>
+  </div>
+
+  <div class="tarjeta">
+    <textarea id="entrada" spellcheck="false"># COURSE: Matemáticas 1º Bachillerato
+# ID: es-mat-1bach-ejemplo
+# LANGUAGE: es
+# COUNTRY: ES
+# SUBJECT: mathematics
+# LEVEL: 1bach
+# VERSION: 1.0
+# LICENSE: CC BY-SA 4.0
+# SOURCE: material propio del autor
+# AUTHOR: (nombre del centro)
+# REVIEWED: 2026-09
+
+## TOPIC 4: Fracciones algebraicas
+
+### EXPLANATION: Qué es
+Una fracción algebraica es el cociente de dos polinomios. Se trabaja con ella como con una fracción numérica: simplificar es dividir numerador y denominador por el mismo factor.
+
+### QUESTION level 1
+Simplifica: (x2 - 1) / (x + 1)
+ANSWER: x - 1
+ACCEPT: x-1 | (x-1)
+HINT 1: El numerador es una diferencia de cuadrados.
+HINT 2: x2 - 1 se puede escribir como (x + 1)(x - 1).
+HINT 3: Divide arriba y abajo por (x + 1). Queda x - 1.
+
+### QUESTION level 1
+KIND: choice
+¿Cuál es el primer paso para simplificar (x2 - 4) / (x - 2)?
+OPTIONS: Dividir x2 entre x | Escribir x2 - 4 como (x + 2)(x - 2) | Quitar el denominador
+ANSWER: Escribir x2 - 4 como (x + 2)(x - 2)
+HINT 1: El numerador vuelve a ser una diferencia de cuadrados.
+HINT 2: a2 - b2 = (a + b)(a - b). Aquí a es x y b es 2.
+HINT 3: (x + 2)(x - 2) / (x - 2) se simplifica a x + 2: el primer paso es factorizar.</textarea>
+  </div>
+
+  <div class="tarjeta" style="display:flex;gap:.7rem;flex-wrap:wrap;">
+    <button class="btn" id="convertir">Convertir y comprobar</button>
+    <button class="btn" id="descargar" style="background:var(--acento);display:none;">Descargar paquete JSON</button>
+  </div>
+
+  <div id="salida"></div>
+</main>
+
+<script>
+"use strict";
+
+// Marcas con alias en español. El JSON sale siempre con claves en inglés.
+const ALIAS = {
+  COURSE: "COURSE", CURSO: "COURSE",
+  PATH: "PATH", RUTA_OBJETIVO: "PATH",
+  TOPIC: "TOPIC", TEMA: "TOPIC",
+  EXPLANATION: "EXPLANATION", EXPLICACION: "EXPLANATION",
+  QUESTION: "QUESTION", PREGUNTA: "QUESTION",
+  ANSWER: "ANSWER", RESPUESTA: "ANSWER",
+  ACCEPT: "ACCEPT", ACEPTAR: "ACCEPT",
+  HINT: "HINT", PISTA: "HINT",
+  OPTIONS: "OPTIONS", OPCIONES: "OPTIONS",
+  KIND: "KIND", TIPO: "KIND",
+  LEVEL: "LEVEL", NIVEL: "LEVEL"
+};
+
+function slug(t) {
+  return String(t || "").toLowerCase()
+    .normalize("NFD").replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+}
+
+function convertir(texto) {
+  const lineas = texto.split(/\r?\n/);
+  const paquete = { format: 1, type: null, topics: [] };
+  let tema = null, seccion = null, pregunta = null, modo = null, numSeccion = 0;
+
+  function cerrarPregunta() {
+    if (!pregunta) return;
+    if (!pregunta.kind) pregunta.kind = pregunta.options ? "choice" : "short_text";
+    tema.questions.push(pregunta);
+    pregunta = null;
+  }
+  function cerrarSeccion() {
+    if (!seccion) return;
+    seccion.text = seccion.text.trim();
+    tema.sections.push(seccion);
+    seccion = null;
+  }
+  function cerrarTema() {
+    cerrarPregunta(); cerrarSeccion();
+    if (tema) paquete.topics.push(tema);
+    tema = null;
+  }
+
+  for (const linea of lineas) {
+    let m;
+    if ((m = linea.match(/^#\s+([A-ZÁÉÍÓÚ_]+)\s*:\s*(.*)$/))) {
+      // Cabecera (solo antes del primer tema)
+      const clave = m[1], valor = m[2].trim();
+      if (tema) throw new Error("Cabecera " + clave + " después de empezar los temas.");
+      const mapa = { COURSE: ["type", "title"], PATH: ["type", "goal"],
+        ID: ["id"], LANGUAGE: ["language"], COUNTRY: ["country"],
+        SUBJECT: ["subject"], LEVEL: ["level"], VERSION: ["version"],
+        LICENSE: ["license"], SOURCE: ["source"], AUTHOR: ["author"], REVIEWED: ["reviewed"] };
+      const campos = mapa[clave];
+      if (!campos) throw new Error("Cabecera desconocida: " + clave);
+      if (clave === "COURSE") { paquete.type = "course"; paquete.title = valor; }
+      else if (clave === "PATH") { paquete.type = "path"; paquete.goal = valor; }
+      else paquete[campos[0]] = valor;
+      modo = null;
+      continue;
+    }
+    if ((m = linea.match(/^##\s+([A-ZÁÉÍÓÚ]+)\s*(\d+)?\s*:\s*(.*)$/))) {
+      const marca = ALIAS[m[1]];
+      if (marca !== "TOPIC") throw new Error("Marca ## desconocida: " + m[1]);
+      cerrarTema();
+      const orden = m[2] ? parseInt(m[2], 10) : paquete.topics.length + 1;
+      tema = { id: "t" + orden, order: orden, title: m[3].trim(), sections: [], questions: [] };
+      numSeccion = 0;
+      modo = null;
+      continue;
+    }
+    if ((m = linea.match(/^###\s+([A-ZÁÉÍÓÚ]+)\s*(.*?)\s*:?\s*(.*)$/))) {
+      const marca = ALIAS[m[1]];
+      if (!tema) throw new Error("Hay una sección o pregunta antes del primer ## TOPIC.");
+      if (marca === "EXPLANATION") {
+        cerrarPregunta(); cerrarSeccion();
+        numSeccion++;
+        seccion = { ref: tema.order + "." + numSeccion, title: m[3].trim() || "Explicación", text: "" };
+        modo = "seccion";
+      } else if (marca === "QUESTION") {
+        cerrarPregunta(); cerrarSeccion();
+        const nm = m[2].match(/(\d+)/);
+        const nivel = nm ? parseInt(nm[1], 10) : 1;
+        const num = tema.questions.length + 1;
+        pregunta = { id: tema.id + "q" + num, level: nivel, prompt: "", hints: [] };
+        if (seccion === null && tema.sections.length) pregunta.ref = tema.sections[tema.sections.length - 1].ref;
+        modo = "pregunta";
+      } else {
+        throw new Error("Marca ### desconocida: " + m[1]);
+      }
+      continue;
+    }
+    if (modo === "pregunta" && (m = linea.match(/^([A-ZÁÉÍÓÚ]+)\s*(\d)?\s*:\s*(.*)$/))) {
+      const marca = ALIAS[m[1]];
+      if (marca === "ANSWER") { pregunta.answer = m[3].trim(); continue; }
+      if (marca === "ACCEPT") { pregunta.accept = m[3].split("|").map(s => s.trim()).filter(Boolean); continue; }
+      if (marca === "OPTIONS") { pregunta.options = m[3].split("|").map(s => s.trim()).filter(Boolean); continue; }
+      if (marca === "KIND") { pregunta.kind = m[3].trim(); continue; }
+      if (marca === "HINT") { pregunta.hints[parseInt(m[2] || "1", 10) - 1] = m[3].trim(); continue; }
+    }
+    if (modo === "seccion" && seccion) { seccion.text += linea + "\n"; continue; }
+    if (modo === "pregunta" && pregunta && linea.trim()) { pregunta.prompt += (pregunta.prompt ? "\n" : "") + linea; continue; }
+  }
+  cerrarTema();
+  if (!paquete.id && paquete.title) paquete.id = slug(paquete.title) + "-" + (paquete.reviewed || "v1");
+  paquete.topics.forEach((t) => t.questions.forEach((q) => {
+    q.hints = q.hints.filter(Boolean);
+    if (q.ref === undefined && t.sections.length) q.ref = t.sections[0].ref;
+  }));
+  return paquete;
+}
+
+function validar(p) {
+  const e = [];
+  if (p.type !== "course") e.push("Este convertidor (v1) genera paquetes course. Falta # COURSE: en la cabecera.");
+  if (!p.id) e.push("Falta # ID: (o se generará del título si hay # COURSE:).");
+  if (!p.language) e.push("Falta # LANGUAGE:.");
+  if (!p.license) e.push("Falta # LICENSE: (obligatoria).");
+  if (!p.source) e.push("Falta # SOURCE: (de dónde sale el contenido).");
+  if (!p.topics.length) e.push("No hay ningún ## TOPIC.");
+  p.topics.forEach((t, i) => {
+    t.questions.forEach((q, j) => {
+      const d = "Tema " + (i + 1) + ", pregunta " + (j + 1);
+      if (!q.prompt) e.push(d + ": falta el enunciado.");
+      if ([1,2,3].indexOf(q.level) < 0) e.push(d + ": level debe ser 1, 2 o 3.");
+      if (!q.answer) e.push(d + ": falta ANSWER.");
+      if (q.kind === "choice" && (!q.options || q.options.length < 2)) e.push(d + ": choice necesita OPTIONS.");
+      if (q.hints.length !== 3) e.push(d + ": hacen falta HINT 1, HINT 2 y HINT 3.");
+    });
+  });
+  return e;
+}
+
+let paqueteActual = null;
+
+document.getElementById("convertir").addEventListener("click", () => {
+  const salida = document.getElementById("salida");
+  const btnDesc = document.getElementById("descargar");
+  salida.innerHTML = "";
+  btnDesc.style.display = "none";
+  paqueteActual = null;
+  let p;
+  try {
+    p = convertir(document.getElementById("entrada").value);
+  } catch (err) {
+    salida.innerHTML = '<div class="error"></div>';
+    salida.firstChild.textContent = "Error: " + err.message;
+    return;
+  }
+  const errores = validar(p);
+  if (errores.length) {
+    const d = document.createElement("div");
+    d.className = "error";
+    d.textContent = "Hay " + errores.length + " cosas que arreglar:";
+    const ul = document.createElement("ul");
+    ul.style.cssText = "margin:.4rem 0 0 1.2rem;font-weight:400;";
+    errores.slice(0, 12).forEach((e) => {
+      const li = document.createElement("li");
+      li.textContent = e;
+      ul.appendChild(li);
+    });
+    d.appendChild(ul);
+    salida.appendChild(d);
+    return;
+  }
+  paqueteActual = p;
+  const bytes = new Blob([JSON.stringify(p)]).size;
+  const bien = document.createElement("div");
+  bien.className = "bien";
+  const nq = p.topics.reduce((n, t) => n + t.questions.length, 0);
+  bien.textContent = "Paquete correcto: " + p.topics.length + (p.topics.length === 1 ? " tema, " : " temas, ") + nq +
+    (nq === 1 ? " pregunta, " : " preguntas, ") + Math.round(bytes / 1024) + " KB (tope: 1024 KB).";
+  salida.appendChild(bien);
+  const pre = document.createElement("pre");
+  pre.textContent = JSON.stringify(p, null, 2).slice(0, 4000) + "\n…";
+  salida.appendChild(pre);
+  btnDesc.style.display = "inline-block";
+});
+
+document.getElementById("descargar").addEventListener("click", () => {
+  if (!paqueteActual) return;
+  const blob = new Blob([JSON.stringify(paqueteActual, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = (paqueteActual.id || "paquete") + ".json";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(a.href);
+});
+</script>
+<script src="/apps/mando.js"></script>
+</body>
+</html>

@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob: 'unsafe-inline' 'unsafe-eval'; connect-src 'self' data: blob: ; object-src 'none'; base-uri 'self'">
+<link rel="icon" href="/brand/favicon/favicon.svg" type="image/svg+xml">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Encuentro - Conecta Local</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Trebuchet MS', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #ffffff;
+            overflow: hidden;
+        }
+
+        .screen {
+            display: none;
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 0;
+            left: 0;
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* PANTALLA WELCOME */
+        #welcomeScreen {
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #0f3460 0%, #1a1a2e 100%);
+        }
+
+        .welcome-logo {
+            font-size: 72px;
+            font-weight: 900;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #e94560, #ff6b6b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            letter-spacing: 2px;
+            animation: slideDown 0.8s ease-out;
+        }
+
+        .welcome-tagline {
+            font-size: 18px;
+            color: #ff6b6b;
+            margin-bottom: 50px;
+            letter-spacing: 1px;
+            animation: slideUp 0.8s ease-out 0.2s backwards;
+        }
+
+        .welcome-button {
+            padding: 18px 50px;
+            background: linear-gradient(135deg, #e94560, #ff6b6b);
+            color: #ffffff;
+            border: none;
+            border-radius: 50px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            animation: slideUp 0.8s ease-out 0.4s backwards;
+        }
+
+        .welcome-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(233, 69, 96, 0.6);
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* PANTALLA DE FILTROS */
+        #filterScreen {
+            flex-direction: column;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+
+        .filter-header {
+            padding: 30px;
+            text-align: center;
+            border-bottom: 2px solid rgba(233, 69, 96, 0.3);
+        }
+
+        .filter-title {
+            font-size: 32px;
+            font-weight: 800;
+            color: #ff6b6b;
+            margin-bottom: 10px;
+            letter-spacing: 1px;
+        }
+
+        .filter-subtitle {
+            font-size: 14px;
+            color: #999999;
+            letter-spacing: 1px;
+        }
+
+        .filters-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            justify-content: center;
+        }
+
+        .filter-section {
+            animation: fadeInUp 0.6s ease-out backwards;
+        }
+
+        .filter-section:nth-child(1) { animation-delay: 0.1s; }
+        .filter-section:nth-child(2) { animation-delay: 0.2s; }
+        .filter-section:nth-child(3) { animation-delay: 0.3s; }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .filter-label {
+            font-size: 16px;
+            font-weight: 700;
+            color: #ff6b6b;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .filter-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 12px;
+        }
+
+        .filter-option {
+            padding: 12px;
+            background: rgba(233, 69, 96, 0.1);
+            border: 2px solid rgba(233, 69, 96, 0.3);
+            color: #ffffff;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.3s;
+            font-weight: 600;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .filter-option:hover {
+            border-color: #ff6b6b;
+            background: rgba(233, 69, 96, 0.2);
+        }
+
+        .filter-option.selected {
+            background: linear-gradient(135deg, #e94560, #ff6b6b);
+            border-color: #ff6b6b;
+            color: #ffffff;
+            box-shadow: 0 0 15px rgba(233, 69, 96, 0.5);
+        }
+
+        .search-button {
+            width: 100%;
+            max-width: 400px;
+            margin: 0 auto;
+            padding: 16px;
+            background: linear-gradient(135deg, #e94560, #ff6b6b);
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .search-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(233, 69, 96, 0.6);
+        }
+
+        .search-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* PANTALLA DE RESULTADOS */
+        #resultsScreen {
+            flex-direction: column;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+
+        .results-header {
+            padding: 25px;
+            border-bottom: 2px solid rgba(233, 69, 96, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .results-title {
+            font-size: 24px;
+            font-weight: 800;
+            color: #ff6b6b;
+            letter-spacing: 1px;
+        }
+
+        .back-button {
+            padding: 10px 20px;
+            background: rgba(233, 69, 96, 0.2);
+            border: 2px solid #ff6b6b;
+            color: #ff6b6b;
+            cursor: pointer;
+            border-radius: 6px;
+            font-weight: 700;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 1px;
+        }
+
+        .back-button:hover {
+            background: #ff6b6b;
+            color: #ffffff;
+        }
+
+        .profiles-grid {
+            flex: 1;
+            overflow-y: auto;
+            padding: 25px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+            align-content: start;
+        }
+
+        .profile-card {
+            background: linear-gradient(135deg, rgba(233, 69, 96, 0.1), rgba(255, 107, 107, 0.05));
+            border: 2px solid rgba(233, 69, 96, 0.3);
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s;
+            animation: profileSlide 0.5s ease-out backwards;
+        }
+
+        .profile-card:nth-child(1) { animation-delay: 0.05s; }
+        .profile-card:nth-child(2) { animation-delay: 0.1s; }
+        .profile-card:nth-child(3) { animation-delay: 0.15s; }
+        .profile-card:nth-child(4) { animation-delay: 0.2s; }
+        .profile-card:nth-child(n+5) { animation-delay: 0.25s; }
+
+        @keyframes profileSlide {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .profile-card:hover {
+            border-color: #ff6b6b;
+            box-shadow: 0 0 30px rgba(233, 69, 96, 0.4);
+            transform: translateY(-8px);
+        }
+
+        .profile-avatar {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, #e94560, #ff6b6b);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 80px;
+        }
+
+        .profile-info {
+            padding: 20px;
+        }
+
+        .profile-name {
+            font-size: 18px;
+            font-weight: 700;
+            color: #ff6b6b;
+            margin-bottom: 8px;
+        }
+
+        .profile-details {
+            font-size: 13px;
+            color: #999999;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .profile-detail-item {
+            margin-bottom: 4px;
+        }
+
+        .profile-action-button {
+            width: 100%;
+            padding: 10px;
+            background: linear-gradient(135deg, #e94560, #ff6b6b);
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        .profile-action-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 15px rgba(233, 69, 96, 0.5);
+        }
+
+        /* PANTALLA DE CHAT */
+        #chatScreen {
+            flex-direction: column;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+        }
+
+        .chat-header {
+            padding: 20px 25px;
+            border-bottom: 2px solid rgba(233, 69, 96, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .chat-back-button {
+            padding: 8px 16px;
+            background: rgba(233, 69, 96, 0.2);
+            border: 2px solid #ff6b6b;
+            color: #ff6b6b;
+            cursor: pointer;
+            border-radius: 4px;
+            font-weight: 700;
+            transition: all 0.3s;
+            font-size: 12px;
+        }
+
+        .chat-back-button:hover {
+            background: #ff6b6b;
+            color: #ffffff;
+        }
+
+        .chat-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+        }
+
+        .chat-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #e94560, #ff6b6b);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            border: 2px solid #ff6b6b;
+        }
+
+        .chat-info {
+            flex: 1;
+        }
+
+        .chat-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: #ff6b6b;
+        }
+
+        .chat-status {
+            font-size: 11px;
+            color: #666666;
+        }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .message {
+            display: flex;
+            animation: messageSlide 0.3s ease-out;
+        }
+
+        @keyframes messageSlide {
+            from { opacity: 0; transform: translateX(-20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .message.own {
+            justify-content: flex-end;
+        }
+
+        .message-bubble {
+            max-width: 70%;
+            padding: 12px 16px;
+            background: rgba(233, 69, 96, 0.2);
+            border: 1px solid #ff6b6b;
+            border-radius: 12px;
+            word-wrap: break-word;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .message.own .message-bubble {
+            background: linear-gradient(135deg, rgba(233, 69, 96, 0.4), rgba(255, 107, 107, 0.3));
+            border-color: #ff6b6b;
+        }
+
+        .input-area {
+            padding: 20px;
+            border-top: 2px solid rgba(233, 69, 96, 0.3);
+            display: flex;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .message-input {
+            flex: 1;
+            padding: 12px;
+            background: rgba(233, 69, 96, 0.1);
+            border: 1px solid rgba(233, 69, 96, 0.3);
+            color: #ffffff;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .message-input:focus {
+            outline: none;
+            border-color: #ff6b6b;
+            background: rgba(233, 69, 96, 0.15);
+        }
+
+        .message-input::placeholder {
+            color: #666666;
+        }
+
+        .send-button {
+            width: 45px;
+            height: 45px;
+            background: linear-gradient(135deg, #e94560, #ff6b6b);
+            border: none;
+            color: #ffffff;
+            cursor: pointer;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .send-button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(233, 69, 96, 0.5);
+        }
+
+        .meet-button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #28a745, #20c997);
+            border: none;
+            color: #ffffff;
+            cursor: pointer;
+            border-radius: 6px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.3s;
+            margin-top: 15px;
+        }
+
+        .meet-button:hover {
+            transform: scale(1.02);
+            box-shadow: 0 0 20px rgba(40, 167, 69, 0.5);
+        }
+
+        .empty-state {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #666666;
+            text-align: center;
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .empty-text {
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .scrollbar::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .scrollbar::-webkit-scrollbar-track {
+            background: rgba(233, 69, 96, 0.05);
+        }
+
+        .scrollbar::-webkit-scrollbar-thumb {
+            background: #ff6b6b;
+            border-radius: 4px;
+        }
+
+        @media (max-width: 768px) {
+            .welcome-logo { font-size: 48px; }
+            .filter-title { font-size: 24px; }
+            .filters-container { padding: 25px; }
+            .profiles-grid { grid-template-columns: repeat(2, 1fr); gap: 15px; padding: 15px; }
+            .filter-options { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        .no-results {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: #666666;
+            text-align: center;
+        }
+
+        .no-results-icon {
+            font-size: 64px;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .no-results-text {
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .no-results-subtext {
+            font-size: 13px;
+            color: #555555;
+            margin-bottom: 25px;
+        }
+
+        .no-results-button {
+            padding: 10px 25px;
+            background: linear-gradient(135deg, #e94560, #ff6b6b);
+            color: #ffffff;
+            border: none;
+            cursor: pointer;
+            border-radius: 6px;
+            font-weight: 700;
+            transition: all 0.3s;
+        }
+
+        .no-results-button:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+    <!-- PANTALLA DE BIENVENIDA -->
+    <div id="welcomeScreen" class="screen active">
+        <div class="welcome-logo">ENCUENTRO</div>
+        <div class="welcome-tagline">Conecta con gente cerca • Anónimo y seguro</div>
+        <button class="welcome-button" onclick="goToFilters()">COMENZAR</button>
+    </div>
+
+    <!-- PANTALLA DE FILTROS -->
+    <div id="filterScreen" class="screen">
+        <div class="filter-header">
+            <div class="filter-title">ENCUENTRO</div>
+            <div class="filter-subtitle">Selecciona tu perfil</div>
+        </div>
+
+        <div class="filters-container scrollbar">
+            <!-- CIUDAD -->
+            <div class="filter-section">
+                <div class="filter-label">📍 Ciudad</div>
+                <div class="filter-options" id="cityOptions"></div>
+            </div>
+
+            <!-- EDAD -->
+            <div class="filter-section">
+                <div class="filter-label">🎂 Edad</div>
+                <div class="filter-options" id="ageOptions"></div>
+            </div>
+
+            <!-- GÉNERO -->
+            <div class="filter-section">
+                <div class="filter-label">👥 Género</div>
+                <div class="filter-options" id="genderOptions"></div>
+            </div>
+
+            <button class="search-button" id="searchBtn" onclick="searchProfiles()" disabled>BUSCAR</button>
+        </div>
+    </div>
+
+    <!-- PANTALLA DE RESULTADOS -->
+    <div id="resultsScreen" class="screen">
+        <div class="results-header">
+            <div class="results-title" id="resultsTitle">Resultados</div>
+            <button class="back-button" onclick="backToFilters()">← VOLVER</button>
+        </div>
+        <div class="profiles-grid scrollbar" id="profilesGrid"></div>
+    </div>
+
+    <!-- PANTALLA DE CHAT -->
+    <div id="chatScreen" class="screen">
+        <div class="chat-header">
+            <button class="chat-back-button" onclick="backToResults()">← VOLVER</button>
+            <div class="chat-profile">
+                <div class="chat-avatar" id="chatAvatar">👤</div>
+                <div class="chat-info">
+                    <div class="chat-name" id="chatName">Usuario</div>
+                    <div class="chat-status">En línea</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="messages-container scrollbar" id="messagesContainer"></div>
+
+        <div class="input-area">
+            <input type="text" class="message-input" id="messageInput" placeholder="Escribe un mensaje..." 
+                   onkeypress="if(event.key==='Enter') sendMessage()">
+            <button class="send-button" onclick="sendMessage()">→</button>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'encuentro_users';
+        const CHATS_KEY = 'encuentro_chats';
+
+        // Datos
+        const cities = [
+            'Madrid', 'Barcelona', 'Valencia', 'Sevilla', 'Bilbao', 'Málaga',
+            'Murcia', 'Palma', 'Las Palmas', 'Córdoba', 'Valladolid', 'Vigo',
+            'Gijón', 'Hospitalet', 'Badalona', 'Santa Coloma', 'Elche', 'Sabadell',
+            'Móstoles', 'Alcalá de Henares', 'Leganés', 'San Cristóbal', 'Tarrasa',
+            'Getafe', 'Alcorcón', 'Toledo', 'Oviedo', 'Almería', 'Alcoy', 'Parla'
+        ].sort();
+
+        const ages = Array.from({length: 14}, (_, i) => 18 + i * 2);
+
+        const genders = ['Mujer', 'Hombre', 'Trans', 'No binario', 'Prefiero no decir'];
+
+        const emojis = ['👩', '👨', '👧', '🧑', '👤'];
+
+        let selectedCity = null;
+        let selectedAge = null;
+        let selectedGender = null;
+        let currentProfileId = null;
+        let currentChatUser = null;
+        let chats = {};
+        let users = {};
+
+        // Generar usuarios de demostración
+        function generateDemoUsers() {
+            const saved = localStorage.getItem(STORAGE_KEY);
+            if (saved) {
+                users = JSON.parse(saved);
+                return;
+            }
+
+            for (let i = 1; i <= 50; i++) {
+                const userId = `user_${i}`;
+                users[userId] = {
+                    id: userId,
+                    name: `Usuario${i}`,
+                    age: ages[Math.floor(Math.random() * ages.length)],
+                    gender: genders[Math.floor(Math.random() * genders.length)],
+                    city: cities[Math.floor(Math.random() * cities.length)],
+                    emoji: emojis[Math.floor(Math.random() * emojis.length)]
+                };
+            }
+
+            const savedChats = localStorage.getItem(CHATS_KEY);
+            if (!savedChats) {
+                chats = {};
+            } else {
+                chats = JSON.parse(savedChats);
+            }
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(users));
+        }
+
+        function renderFilters() {
+            // Ciudades
+            const cityContainer = document.getElementById('cityOptions');
+            cityContainer.innerHTML = cities.map(city => `
+                <button class="filter-option ${selectedCity === city ? 'selected' : ''}" 
+                        onclick="selectCity('${city}')">
+                    ${city}
+                </button>
+            `).join('');
+
+            // Edades
+            const ageContainer = document.getElementById('ageOptions');
+            ageContainer.innerHTML = ages.map(age => `
+                <button class="filter-option ${selectedAge === age ? 'selected' : ''}" 
+                        onclick="selectAge(${age})">
+                    ${age}
+                </button>
+            `).join('');
+
+            // Géneros
+            const genderContainer = document.getElementById('genderOptions');
+            genderContainer.innerHTML = genders.map(gender => `
+                <button class="filter-option ${selectedGender === gender ? 'selected' : ''}" 
+                        onclick="selectGender('${gender}')">
+                    ${gender}
+                </button>
+            `).join('');
+        }
+
+        function selectCity(city) {
+            selectedCity = selectedCity === city ? null : city;
+            renderFilters();
+            updateSearchButton();
+        }
+
+        function selectAge(age) {
+            selectedAge = selectedAge === age ? null : age;
+            renderFilters();
+            updateSearchButton();
+        }
+
+        function selectGender(gender) {
+            selectedGender = selectedGender === gender ? null : gender;
+            renderFilters();
+            updateSearchButton();
+        }
+
+        function updateSearchButton() {
+            const btn = document.getElementById('searchBtn');
+            btn.disabled = !selectedCity || !selectedAge || !selectedGender;
+        }
+
+        function goToFilters() {
+            document.getElementById('welcomeScreen').classList.remove('active');
+            document.getElementById('filterScreen').classList.add('active');
+            renderFilters();
+        }
+
+        function searchProfiles() {
+            if (!selectedCity || !selectedAge || !selectedGender) {
+                alert('Selecciona ciudad, edad y género');
+                return;
+            }
+
+            const filtered = Object.values(users).filter(user => {
+                return user.city === selectedCity && 
+                       user.age === selectedAge && 
+                       user.gender === selectedGender;
+            });
+
+            displayResults(filtered);
+        }
+
+        function displayResults(filtered) {
+            const grid = document.getElementById('profilesGrid');
+            const title = document.getElementById('resultsTitle');
+
+            title.textContent = `${filtered.length} personas encontradas`;
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div style="grid-column: 1/-1; width: 100%; height: 300px;">
+                        <div class="no-results">
+                            <div class="no-results-icon">🔍</div>
+                            <div class="no-results-text">Sin resultados</div>
+                            <div class="no-results-subtext">No hay personas con esos criterios</div>
+                            <button class="no-results-button" onclick="backToFilters()">← Cambiar filtros</button>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('filterScreen').classList.remove('active');
+                document.getElementById('resultsScreen').classList.add('active');
+                return;
+            }
+
+            grid.innerHTML = filtered.map((user, idx) => `
+                <div class="profile-card" onclick="openProfile('${user.id}')">
+                    <div class="profile-avatar">${user.emoji}</div>
+                    <div class="profile-info">
+                        <div class="profile-name">${user.name}</div>
+                        <div class="profile-details">
+                            <div class="profile-detail-item">🎂 ${user.age} años</div>
+                            <div class="profile-detail-item">👥 ${user.gender}</div>
+                            <div class="profile-detail-item">📍 ${user.city}</div>
+                        </div>
+                        <button class="profile-action-button" onclick="event.stopPropagation(); openChat('${user.id}')">
+                            ESCRIBIR
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('filterScreen').classList.remove('active');
+            document.getElementById('resultsScreen').classList.add('active');
+        }
+
+        function openProfile(userId) {
+            currentProfileId = userId;
+            const user = users[userId];
+            console.log('Ver perfil:', user);
+        }
+
+        function openChat(userId) {
+            currentChatUser = userId;
+            const user = users[userId];
+
+            document.getElementById('chatName').textContent = user.name;
+            document.getElementById('chatAvatar').textContent = user.emoji;
+
+            if (!chats[userId]) {
+                chats[userId] = [];
+            }
+
+            renderMessages(userId);
+            document.getElementById('resultsScreen').classList.remove('active');
+            document.getElementById('chatScreen').classList.add('active');
+        }
+
+        function renderMessages(userId) {
+            const container = document.getElementById('messagesContainer');
+            const messages = chats[userId] || [];
+
+            if (messages.length === 0) {
+                container.innerHTML = `
+                    <div style="flex: 1; display: flex; align-items: center; justify-content: center; color: #666;">
+                        <div style="text-align: center;">
+                            <div style="font-size: 40px; margin-bottom: 15px;">💬</div>
+                            <div>Inicia una conversación</div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = messages.map(msg => `
+                <div class="message ${msg.own ? 'own' : ''}">
+                    <div class="message-bubble">${msg.text}</div>
+                </div>
+            `).join('');
+
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+
+            if (!text) return;
+
+            if (!chats[currentChatUser]) {
+                chats[currentChatUser] = [];
+            }
+
+            chats[currentChatUser].push({
+                text: text,
+                own: true
+            });
+
+            localStorage.setItem(CHATS_KEY, JSON.stringify(chats));
+            input.value = '';
+            renderMessages(currentChatUser);
+
+            // Simular respuesta
+            setTimeout(() => {
+                chats[currentChatUser].push({
+                    text: '¡Hola! Me encantaría conocerte 😊',
+                    own: false
+                });
+                localStorage.setItem(CHATS_KEY, JSON.stringify(chats));
+                renderMessages(currentChatUser);
+            }, 1000);
+        }
+
+        function backToFilters() {
+            document.getElementById('filterScreen').classList.add('active');
+            document.getElementById('resultsScreen').classList.remove('active');
+        }
+
+        function backToResults() {
+            document.getElementById('chatScreen').classList.remove('active');
+            document.getElementById('resultsScreen').classList.add('active');
+        }
+
+        // Inicializar
+        generateDemoUsers();
+    </script>
+<script src="/apps/mando.js"></script>
+</body>
+</html>
