@@ -62,7 +62,23 @@
             };
         };
     }
+    /** Mete en una aplicacion de tele los archivos elegidos, o los que haya dentro del .zip que da el Lector. */
+    async function aplicacion(b) {
+        var lista = [], nombre = $('apk-nombre').value.trim();
+        b.disabled = true;
+        try {
+            for (var f of $('apk-archivos').files) {
+                var d = new Uint8Array(await f.arrayBuffer());
+                lista = lista.concat(/\.zip$/i.test(f.name) ? await Aplicacion.leerZip(d) : [{ nombre: f.name, datos: d }]);
+            }
+            var t = datos.tele, a = await Aplicacion.hacer({ nombre: nombre, archivos: lista, plantilla: deBase64(t.plantilla), firma: { clave: deBase64(t.clave), certificado: deBase64(t.certificado), publica: deBase64(t.publica) } });
+            bajar(a.nombre, [a.datos], 'application/vnd.android.package-archive');
+            decir('Hecha: ' + a.nombre + '. Está en tus descargas.', true);
+        } catch (x) { decir('No se ha podido hacer. ' + x.message + '.', true); }
+        b.disabled = false;
+    }
     var HACER = {
+        'aplicacion': aplicacion,
         'copiar': function () { copiar(datos.instrucciones); },
         'preparar': function () { copiar(datos.preparar); },
         'preparar-arduino': function () { copiar(datos.prepararArduino); },
@@ -79,9 +95,11 @@
     function pintarProgramas() {
         datos.programas.forEach(function (p) {
             var c = el('section', 'panel', ''), f = el('div', 'fila', '');
-            if (p.html) { var a = el('a', 'btn btn-primary', 'Abrir'); a.href = '#p-' + p.id; a.setAttribute('aria-label', 'Abrir ' + p.nombre); f.append(a); }
+            if (p.html) { var t = p.apk ? 'Usar en la web' : 'Abrir', a = el('a', 'btn btn-primary', t); a.href = '#p-' + p.id; a.setAttribute('aria-label', t + ': ' + p.nombre); f.append(a); }
+            if (p.apk) { var i = el('a', 'btn btn-ghost', 'Instalar'); i.href = p.apk; i.setAttribute('aria-label', 'Instalar: ' + p.nombre); f.append(i); }
             if (p.archivo) { var b = el('button', 'btn btn-ghost', 'Descargar'); b.setAttribute('aria-label', 'Descargar ' + p.nombre); b.addEventListener('click', function () { bajar(p.archivo, [deBase64(p.datos)], 'application/octet-stream'); }); f.append(b); }
             c.append(el('h2', '', p.nombre), el('p', '', p.texto), f);
+            if (p.apk) c.append(el('p', 'hint', 'En Downloader: lesvencimos.com' + p.apk));
             $('programas').append(c);
         });
     }
