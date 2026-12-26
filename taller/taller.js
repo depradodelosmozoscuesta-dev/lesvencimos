@@ -34,8 +34,21 @@
         return JSON.parse(new TextDecoder().decode(claro));
     }
 
+    /** Copia aunque la pagina se haya abierto como un archivo, donde algunos navegadores no dan el portapapeles. */
+    function copiarViejo(t) {
+        var c = document.createElement('textarea'), bien = false;
+        c.value = t;
+        c.style.cssText = 'position:fixed;top:0;opacity:0';
+        document.body.append(c);
+        c.select();
+        try { bien = document.execCommand('copy'); } catch (x) { /* tampoco */ }
+        c.remove();
+        return bien;
+    }
     async function copiar(t) {
-        try { await navigator.clipboard.writeText(t); decir('Copiado. Ya puedes pegarlo.'); } catch (x) { decir('El navegador no ha dejado copiar. Selecciona el texto y cópialo a mano.'); }
+        var bien = true;
+        try { await navigator.clipboard.writeText(t); } catch (x) { bien = copiarViejo(t); }
+        decir(bien ? 'Copiado. Ya puedes pegarlo.' : 'El navegador no ha dejado copiar. Selecciona el texto y cópialo a mano.');
     }
     function bajar(nombre, partes, tipo) {
         var u = URL.createObjectURL(new Blob(partes, { type: tipo })), a = document.createElement('a');
@@ -48,6 +61,7 @@
     }
     /** Deja los mensajes de un ejemplo en la memoria del Lector, la misma que usa lector-m4/app.js, y lo abre. */
     function ejemplo(ej) {
+        if (window.SIN_RED) { abrirLector(ej); return; }
         var p = indexedDB.open('lector-m4', 1);
         p.onupgradeneeded = function () { p.result.createObjectStore('archivos', { keyPath: 'ruta' }); };
         p.onerror = function () { decir('Este navegador no deja guardar datos. Guarda los .m4 y ábrelos en el Lector.', true); };
@@ -86,7 +100,9 @@
         'aviso': function () { copiar(datos.aviso); },
         'bajar-instrucciones': function () { bajar('INSTRUCCIONES_M4.txt', [datos.instrucciones], 'text/plain'); },
         'ejemplo': function (b) { ejemplo(datos.ejemplos[b.dataset.cual]); },
-        'bajar-ejemplo': function (b) { datos.ejemplos[b.dataset.cual].mensajes.forEach(function (m, i) { setTimeout(function () { bajar(m.ruta, [m.texto], 'text/plain'); }, i * 600); }); },
+        // Varias IAs no admiten archivos .m4: con data-como="txt" se guardan como texto. El Lector lee los dos.
+        'bajar-ejemplo': function (b) { datos.ejemplos[b.dataset.cual].mensajes.forEach(function (m, i) { setTimeout(function () { bajar(m.ruta + (b.dataset.como ? '.' + b.dataset.como : ''), [m.texto], 'text/plain'); }, i * 600); }); },
+        'copiar-ejemplo': function (b) { copiar(datos.ejemplos[b.dataset.cual].mensajes.map(function (m) { return m.texto; }).join('\n')); },
         'guia': function () { bajar(datos.nombreGuia, [deBase64(datos.guia)], 'application/pdf'); }
     };
 
@@ -134,10 +150,36 @@
         };
         m.addEventListener('load', function () { m.focus(); });
         $('titulo').textContent = p.nombre;
+        $('cerrar').href = '#programas';
         $('marco').replaceChildren(m);
         $('visor').hidden = false;
         document.body.style.overflow = 'hidden';
     }
+    /** Sin conexion, el Lector va dentro de este mismo archivo. ej es un ejemplo para dejarlo ya puesto, o nada. */
+    function abrirLector(ej) {
+        var m = document.createElement('iframe'), todos = Object.values(datos.ejemplos)[0];
+        m.title = 'Lector M4';
+        m.srcdoc = window.SIN_RED.lector;
+        m.addEventListener('load', async function () {
+            var w = m.contentWindow, b = new TextEncoder();
+            w.EJEMPLO = { proyecto: todos.proyecto, archivos: todos.mensajes.map(function (x) { return x.ruta; }) };
+            w.fetch = async function (u) { return new Response(todos.mensajes.find(function (x) { return u.endsWith(x.ruta); }).texto); };
+            m.focus();
+            if (!ej) return;
+            // El Lector lee primero lo que tenia guardado, y entonces pinta su primera pantalla.
+            while (!w.document.getElementById('pantalla').firstChild) await new Promise(function (ok) { setTimeout(ok, 30); });
+            await w.anadir(ej.mensajes.map(function (x) { return { ruta: x.ruta, datos: b.encode(x.texto) }; }));
+            w.A.proyecto = ej.proyecto;
+            w.ir(0);
+        }, { once: true });
+        $('titulo').textContent = m.title;
+        $('cerrar').href = '#taller';
+        $('marco').replaceChildren(m);
+        $('visor').hidden = false;
+        document.body.style.overflow = 'hidden';
+    }
+    $('cerrar').addEventListener('click', function () { if (location.hash === '#programas' || location.hash === '#taller' || !location.hash) setTimeout(mirarDireccion, 0); });
+
     /** La direccion dice que se ve (#programas, #taller o #p-programa), y asi vale el boton Atras. */
     function mirarDireccion() {
         if (!datos) return;
@@ -166,18 +208,20 @@
         return t;
     }
     async function entrar(clave) {
-        datos = await abrir(clave);
-        recordar(clave);
+        datos = window.SIN_RED ? window.SIN_RED.datos : await abrir(clave);
+        if (!window.SIN_RED) recordar(clave);
         $('dentro').innerHTML = datos.pagina;
         $('texto-instrucciones').textContent = datos.instrucciones;
         $('caja-guia').hidden = !datos.guia;
         pintarProgramas();
         mirarDireccion();
         $('puerta').hidden = true;
-        $('dentro').hidden = $('pie').hidden = false;
+        $('dentro').hidden = false;
+        $('pie').hidden = !!window.SIN_RED;
     }
     $('dentro').addEventListener('click', function (ev) {
-        var b = ev.target.closest('button');
+        var b = ev.target.closest('button'), a = ev.target.closest('a[href="/lector-m4/"]');
+        if (a && window.SIN_RED) { ev.preventDefault(); abrirLector(); return; }
         if (!b) return;
         if (b.dataset.hacer) HACER[b.dataset.hacer](b); else if ('copia' in b.dataset) copiar(b.textContent);
     });
@@ -195,7 +239,7 @@
     $('olvidar').addEventListener('click', function () { recordar(''); location.href = location.pathname; });
 
     (async function () {
-        var g = delEnlace() || recordada();
+        var g = window.SIN_RED ? 'sin red' : delEnlace() || recordada();
         if (g) {
             try { await entrar(g); return; } catch (x) { if (x.name === 'ClaveMala') recordar(''); }
         }
