@@ -66,6 +66,7 @@
         'copiar': function () { copiar(datos.instrucciones); },
         'preparar': function () { copiar(datos.preparar); },
         'preparar-arduino': function () { copiar(datos.prepararArduino); },
+        'preparar-tele': function () { copiar(datos.prepararTele); },
         'aviso': function () { copiar(datos.aviso); },
         'bajar-instrucciones': function () { bajar('INSTRUCCIONES_M4.txt', [datos.instrucciones], 'text/plain'); },
         'ejemplo': function (b) { ejemplo(datos.ejemplos[b.dataset.cual]); },
@@ -134,6 +135,8 @@
             if (a.getAttribute('href') === '#' + vista) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
         });
     }
+    $('entera').hidden = !document.fullscreenEnabled;
+    $('entera').addEventListener('click', function () { $('marco').requestFullscreen().then(function () { $('marco').firstChild.focus(); }).catch(function () { /* la tele no lo permite */ }); });
     window.addEventListener('hashchange', function () { if (/^#clave=/.test(location.hash)) location.reload(); else mirarDireccion(); });
 
     /** El enlace de cada guia lleva su clave (#clave=...), y manda sobre la que recuerde el aparato. Se quita de la direccion al leerla. */
