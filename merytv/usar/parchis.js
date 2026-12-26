@@ -5,6 +5,7 @@ const PARCHIS_META = 71;
 const PARCHIS_COLORES = [{ nombre: "Amarillo", fichas: "amarillas", color: "#f7c948", salida: 5 }, { nombre: "Azul", fichas: "azules", color: "#5b9ff0", salida: 22 },
   { nombre: "Rojo", fichas: "rojas", color: "#ef5350", salida: 39 }, { nombre: "Verde", fichas: "verdes", color: "#4caf6d", salida: 56 }];
 const PARCHIS_SEGUROS = [5, 12, 17, 22, 29, 34, 39, 46, 51, 56, 63, 68];
+const PARCHIS_MAX_COMIDAS = 80;
 const PARCHIS_PUNTOS = { comer: 15, meta: 25, ganar: 100, record: 50 };
 
 // jug: cuatro { nombre, tipo }, con tipo "persona", "tele" o "no" (ese color no juega).
@@ -12,7 +13,7 @@ function parchisNuevo(jug, record) {
   const juegan = [0, 1, 2, 3].filter((i) => jug[i].tipo !== "no");
   return { jug: jug, fichas: jug.map(() => [-1, -1, -1, -1]), orden: jug.map(() => [0, 0, 0, 0]), sello: 0,
     turno: juegan[Math.floor(Math.random() * juegan.length)], seises: 0, ultima: -1, premio: 0, dado: 0, ganador: -1,
-    numTurno: 1, barreras: [], record: record || { turnos: 0, nombre: "", clave: "" }, novedad: "",
+    numTurno: 1, comidas: [], barreras: [], record: record || { turnos: 0, nombre: "", clave: "" }, novedad: "",
     est: jug.map(() => ({ comidas: [0, 0, 0, 0], comido: [0, 0, 0, 0], salidas: 0, metas: 0, triples: 0, puntos: 0 })) };
 }
 
@@ -124,6 +125,8 @@ function parchisContarBarreras(j) {
 // Hace una jugada y deja en j.premio las casillas que se cuentan de regalo: 20 por comer y 10 por llegar.
 function parchisMover(j, x) {
   const ju = j.turno, e = j.est[ju];
+  // De cada comida se guarda el tablero de antes, para poder verla otra vez.
+  if (x.come) j.comidas = (j.comidas || []).concat({ turno: j.numTurno, quien: ju, ficha: x.ficha, a: x.come.jugador, comida: x.come.ficha, n: x.n, hasta: x.hasta, fichas: j.fichas.map((f) => f.slice()) }).slice(-PARCHIS_MAX_COMIDAS);
   j.fichas[ju][x.ficha] = x.hasta;
   j.orden[ju][x.ficha] = ++j.sello;
   j.ultima = x.ficha;
@@ -193,9 +196,8 @@ function sitioFicha(ju, ficha, pos) {
   return [[t, 10.1], [10.1, t], [t, 7.9], [7.9, t]][ju];
 }
 
-// marcada: ficha del que juega que esta señalando el mando. jugadas: las que puede mover, que se pueden tocar con el dedo.
-function dibujarTablero(marcada, jugadas) {
-  const j = estadoParchis.j, puede = jugadas || estadoParchis.jugadas;
+// marcada: ficha del que juega que esta señalando el mando. puede: las jugadas posibles, que llevan un borde azul.
+function svgTablero(j, marcada, puede) {
   const cuadro = (x, y, l, color) => '<rect x="' + x + '" y="' + y + '" width="' + l + '" height="' + l + '" fill="' + color + '" stroke="#26364d" stroke-width="0.06"/>';
   let s = CASAS_PARCHIS.map((c, ju) => cuadro(c[0], c[1], 8, PARCHIS_COLORES[ju].color) +
     '<circle cx="' + (c[0] + 4) + '" cy="' + (c[1] + 4) + '" r="3.4" fill="#fff" opacity="' + (j.jug[ju].tipo === "no" ? 0.35 : 0.85) + '"/>' +
@@ -215,8 +217,13 @@ function dibujarTablero(marcada, jugadas) {
       (enMeta ? "" : '<text x="' + x + '" y="' + (y + 0.32) + '" text-anchor="middle" font-size="0.9" font-weight="800" fill="#111">' + (i + 1) + "</text>") +
       (libre ? '<circle cx="' + x + '" cy="' + y + '" r="1.3" fill="transparent"/>' : "") + "</g>";
   }); });
+  return '<svg viewBox="-0.2 -0.2 19.4 19.4">' + s + "</svg>";
+}
+
+// Las fichas que se pueden mover tambien se tocan con el dedo.
+function dibujarTablero(marcada) {
   const cont = document.getElementById("tableroParchis");
-  cont.innerHTML = '<svg viewBox="-0.2 -0.2 19.4 19.4">' + s + "</svg>";
+  cont.innerHTML = svgTablero(estadoParchis.j, marcada, estadoParchis.jugadas);
   cont.querySelectorAll("[data-ficha]").forEach((g) => {
     g.onclick = () => { const m = estadoParchis.jugadas.find((x) => x.ficha === +g.getAttribute("data-ficha")); if (m) moverParchis(m); };
   });
@@ -230,6 +237,7 @@ function dibujarDado() {
 
 function dibujarJugadores() {
   const j = estadoParchis.j;
+  document.querySelector("#moduloParchis h2").textContent = "Parchís · Turno " + j.numTurno;
   document.getElementById("jugadoresParchis").innerHTML = j.jug.map((x, i) => x.tipo === "no" ? "" :
     '<span class="chapa' + (i === j.turno ? " juega" : "") + '" style="--sec:' + PARCHIS_COLORES[i].color + '">' + esc(x.nombre) + " " +
     j.fichas[i].filter((p) => p === PARCHIS_META).length + "/4</span>").join("");
@@ -510,7 +518,7 @@ function abrirEstadisticas() {
   const nueva = !document.getElementById("moduloEstadisticas");
   const boton = (id, txt) => '<button id="' + id + '" class="btn-voz btn-gris focusable" tabindex="0">' + txt + "</button>";
   const modal = crearVentana("moduloEstadisticas", "Estadísticas del parchís", '<div class="ventana-botones">' + boton("btnEstPartida", "Esta partida") + boton("btnEstSiempre", "De siempre") +
-    boton("btnEstBorrar", "") + '</div><div id="txtRecord" class="ventana-estado"></div><div id="tablaParchis" class="tabla-caja"></div>', cerrarEstadisticas);
+    boton("btnEstBorrar", "") + '</div><div id="txtRecord" class="ventana-estado"></div><div id="tablaParchis" class="tabla-caja"></div><div id="comidasParchis"></div>', cerrarEstadisticas);
   if (nueva) {
     const ver = (que) => () => { estadoJugadores.viendo = que; estadoJugadores.borrar = false; pintarEstadisticas(); };
     document.getElementById("btnEstPartida").onclick = ver("partida");
@@ -534,6 +542,7 @@ function pintarEstadisticas() {
   bor.hidden = ahora;
   bor.textContent = estadoJugadores.borrar ? "Pulsa otra vez para borrarlas" : "Poner a cero";
   document.getElementById("txtRecord").textContent = r.turnos ? "Récord de barrera: " + r.turnos + (r.turnos === 1 ? " turno" : " turnos") + " (" + r.nombre + ")" : "Récord de barrera: todavía no hay";
+  pintarComidas(ahora);
   const detalle = (lista) => { const d = lista.map((n, i) => (n ? j.jug[i].nombre + " " + n : "")).filter((x) => x); return suma(lista) + (d.length ? " (" + d.join(", ") + ")" : ""); };
   const cab = ahora ? ["Jugador", "Puntos", "Ha comido a", "Le ha comido", "Salidas", "En la meta", "Tres seises"] :
     ["Jugador", "Nivel", "Puntos", "Partidas", "Ganadas", "Comidas", "Le comieron", "En la meta"];
@@ -542,4 +551,64 @@ function pintarEstadisticas() {
   document.getElementById("tablaParchis").innerHTML = filas.length ? "<table><tr>" + cab.map((c) => "<th>" + c + "</th>").join("") + "</tr>" +
     filas.map((f) => "<tr>" + f.map((c) => "<td>" + esc(c) + "</td>").join("") + "</tr>").join("") + "</table>" :
     '<div class="periodico-res">Aquí saldrán los resultados cuando acabe la primera partida.</div>';
+}
+// ---- Ver otra vez cada comida, paso a paso ----
+const PARCHIS_PASO_MS = 260;
+const PARCHIS_PARADA_MS = 900;
+const estadoRepeticion = { lista: [], i: 0, vuelta: 0 };
+
+function textoComida(c) {
+  const jug = estadoParchis.j.jug;
+  return "Turno " + c.turno + ": " + jug[c.quien].nombre + " se come la ficha " + (c.comida + 1) + " de " + jug[c.a].nombre + " en la casilla " + parchisCasilla(c.quien, c.hasta);
+}
+
+// Solo las de esta partida, la mas reciente arriba.
+function pintarComidas(ver) {
+  const cont = document.getElementById("comidasParchis"), lista = estadoParchis.j.comidas || [];
+  cont.hidden = !ver;
+  cont.innerHTML = '<div class="ventana-estado">' + (lista.length ? "Fichas comidas. Pulsa una para ver la jugada otra vez." : "Aquí saldrá cada ficha comida, con su turno, para verla otra vez.") + "</div>" +
+    lista.map((c, i) => '<button class="btn-voz btn-gris focusable" tabindex="0" data-comida="' + i + '" style="--sec:' + PARCHIS_COLORES[c.quien].color + '">' + esc(textoComida(c)) + "</button>").reverse().join("");
+  cont.querySelectorAll("[data-comida]").forEach((b) => { b.onclick = () => abrirRepeticion(lista, +b.getAttribute("data-comida")); });
+}
+
+function cerrarRepeticion() {
+  estadoRepeticion.vuelta++;
+  callar();
+  cerrarVentana(document.getElementById("moduloRepeticion"));
+}
+
+function abrirRepeticion(lista, i) {
+  const nueva = !document.getElementById("moduloRepeticion");
+  const boton = (id, txt) => '<button id="' + id + '" class="btn-voz focusable" tabindex="0">' + txt + "</button>";
+  const modal = crearVentana("moduloRepeticion", "Repetición", '<div class="parchis"><div id="tableroRepeticion"></div><div class="parchis-lado"><div id="txtRepeticion"></div><div class="ventana-botones">' +
+    boton("btnRepetir", "Verla otra vez") + boton("btnRepAnterior", "Anterior") + boton("btnRepSiguiente", "Siguiente") + "</div></div></div>", cerrarRepeticion);
+  if (nueva) {
+    const ir = (n) => () => { const r = estadoRepeticion; r.i = Math.max(0, Math.min(r.lista.length - 1, r.i + n)); repetirComida(); };
+    document.getElementById("btnRepetir").onclick = ir(0);
+    document.getElementById("btnRepAnterior").onclick = ir(-1);
+    document.getElementById("btnRepSiguiente").onclick = ir(1);
+  }
+  Object.assign(estadoRepeticion, { lista: lista, i: i });
+  abrirVentana(modal, "#btnRepetir", cerrarRepeticion);
+  repetirComida();
+}
+
+function repetirComida() {
+  const r = estadoRepeticion, c = r.lista[r.i], v = ++r.vuelta, texto = textoComida(c) + ", contando " + c.n + ".";
+  const j = { jug: estadoParchis.j.jug, turno: c.quien, ganador: -1, fichas: c.fichas.map((f) => f.slice()) };
+  const pinta = () => { document.getElementById("tableroRepeticion").innerHTML = svgTablero(j, c.ficha, [{ ficha: c.ficha }]); };
+  const luego = (fn, ms) => setTimeout(() => { if (v === r.vuelta) fn(); }, ms);
+  const anda = () => {
+    j.fichas[c.quien][c.ficha]++;
+    pinta();
+    if (j.fichas[c.quien][c.ficha] < c.hasta) luego(anda, PARCHIS_PASO_MS);
+    else luego(() => { j.fichas[c.a][c.comida] = -1; pinta(); }, PARCHIS_PARADA_MS);
+  };
+  document.getElementById("txtRepeticion").textContent = texto;
+  document.getElementById("btnRepAnterior").disabled = r.i === 0;
+  document.getElementById("btnRepSiguiente").disabled = r.i === r.lista.length - 1;
+  if (document.activeElement && document.activeElement.disabled) document.getElementById("btnRepetir").focus();
+  hablar(texto);
+  pinta();
+  luego(anda, PARCHIS_PARADA_MS);
 }

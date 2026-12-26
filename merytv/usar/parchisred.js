@@ -35,6 +35,8 @@ function redValida(x) {
   return x.fase === "juego" && !!j && jug(j.jug) && cuatro(j.fichas, (f) => cuatro(f, (p) => entero(p, -1, PARCHIS_META))) && cuatro(j.orden, (f) => cuatro(f, num)) &&
     entero(j.turno, 0, 3) && j.jug[j.turno].tipo !== "no" && entero(j.dado, 0, 6) && entero(x.cara, 0, 6) && [0, 10, 20].includes(j.premio) && entero(j.ganador, -1, 3) &&
     entero(j.ultima, -1, 3) && num(j.seises) && num(j.sello) && num(j.numTurno) && typeof j.novedad === "string" && !!j.record && num(j.record.turnos) &&
+    (j.comidas === undefined || (Array.isArray(j.comidas) && j.comidas.length <= PARCHIS_MAX_COMIDAS && j.comidas.every((c) => c && num(c.turno) && entero(c.quien, 0, 3) && entero(c.a, 0, 3) &&
+      entero(c.ficha, 0, 3) && entero(c.comida, 0, 3) && entero(c.n, 1, 20) && entero(c.hasta, 0, 63) && cuatro(c.fichas, (f) => cuatro(f, (p) => entero(p, -1, PARCHIS_META)))))) &&
     Array.isArray(j.barreras) && j.barreras.every((b) => b && num(b.desde) && entero(b.jugador, 0, 3)) &&
     cuatro(j.est, (e) => e && cuatro(e.comidas, num) && cuatro(e.comido, num) && ["salidas", "metas", "triples", "puntos"].every((k) => num(e[k])));
 }
