@@ -134,8 +134,16 @@
             if (a.getAttribute('href') === '#' + vista) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
         });
     }
-    window.addEventListener('hashchange', mirarDireccion);
+    window.addEventListener('hashchange', function () { if (/^#clave=/.test(location.hash)) location.reload(); else mirarDireccion(); });
 
+    /** El enlace de cada guia lleva su clave (#clave=...), y manda sobre la que recuerde el aparato. Se quita de la direccion al leerla. */
+    function delEnlace() {
+        var m = /^#clave=(.+)$/.exec(location.hash), t = '';
+        if (!m) return '';
+        try { t = normal(decodeURIComponent(m[1])); } catch (x) { /* enlace roto: se pide la clave */ }
+        history.replaceState(null, '', location.pathname);
+        return t;
+    }
     async function entrar(clave) {
         datos = await abrir(clave);
         recordar(clave);
@@ -163,10 +171,10 @@
         }
         $('entrar').disabled = false;
     });
-    $('olvidar').addEventListener('click', function () { recordar(''); location.reload(); });
+    $('olvidar').addEventListener('click', function () { recordar(''); location.href = location.pathname; });
 
     (async function () {
-        var g = recordada();
+        var g = delEnlace() || recordada();
         if (g) {
             try { await entrar(g); return; } catch (x) { if (x.name === 'ClaveMala') recordar(''); }
         }
