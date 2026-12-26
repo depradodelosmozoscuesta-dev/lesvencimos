@@ -127,11 +127,11 @@
         $('marco').replaceChildren();
         $('visor').hidden = true;
         document.body.style.overflow = '';
-        var t = h === '#taller';
-        $('vista-taller').hidden = !t;
-        $('vista-programas').hidden = t;
+        var vista = h === '#taller' || h === '#retos' ? h.slice(1) : 'programas';
+        ['programas', 'retos', 'taller'].forEach(function (v) { $('vista-' + v).hidden = v !== vista; });
+        if (vista === 'retos' && !$('retos').firstChild) Retos.poner($('retos'), datos.retos, datos.nombreGuia, copiar);
         document.querySelectorAll('.vistas a').forEach(function (a) {
-            if (a.getAttribute('href') === (t ? '#taller' : '#programas')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+            if (a.getAttribute('href') === '#' + vista) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
         });
     }
     window.addEventListener('hashchange', mirarDireccion);
