@@ -278,8 +278,8 @@ function vaciarPendientes() {
 // Con el servidor, el mensaje sale por el. Sin el, se queda aqui y la familia lo lee en la pagina de su codigo.
 async function enviarMensaje(texto) {
   if (!estadoTv.clave) {
-    ponerMensajeAqui(NOMBRE_USUARIO, texto, true);
-    mostrarAviso(estadoFamilia.url ? "Mensaje puesto: " + texto + ". La familia lo ve en su móvil." : "Mensaje guardado. Para que la familia lo lea, pulsa Conectar móvil.");
+    contestarFamilia(texto);
+    mostrarAviso(estadoFamilia.url ? "Mensaje para la familia: " + texto : "Mensaje guardado. Para que la familia lo lea, pulsa Conectar móvil.");
     return;
   }
   estadoTv.pendientes.push({ cid: "tv-" + Date.now() + "-" + Math.random(), de: NOMBRE_USUARIO, hora: horaTxt(new Date()),
@@ -368,6 +368,7 @@ function abrirAgenda() {
 
 function urlMedia(ruta) {
   const r = String(ruta || "");
+  if (r.startsWith("aqui:")) return urlFoto(r.slice(5));
   return r.startsWith("/media/") ? SERVIDOR_PI_URL + r + "?k=" + encodeURIComponent(estadoTv.clave) : "";
 }
 
@@ -376,19 +377,22 @@ function esVideoMedia(msg) {
 }
 
 function textoMensaje(m) {
-  return m.texto || (m.media ? (esVideoMedia(m) ? "un vídeo" : "una foto") : "");
+  return m.texto || (m.media ? (esVideoMedia(m) ? "un vídeo" : (m.fotos && m.fotos.length > 1 ? m.fotos.length + " fotos" : "una foto")) : "");
 }
 
 function cuerpoMensaje(m) {
   const vid = esVideoMedia(m), u = m.media && !vid ? urlMedia(m.media) : "";
   return (u ? '<img class="msg-thumb" src="' + esc(u) + '" alt="" onerror="this.hidden=true">' : "") +
-    (m.media && vid ? '<span class="msg-thumb msg-video">▶</span>' : "") + "<span>" + esc(textoMensaje(m)) + "</span>";
+    (m.media && vid ? '<span class="msg-thumb msg-video">▶</span>' : "") + "<span>" + esc(textoMensaje(m)) + (m.fotos && !urlFoto(m.fotos[0].a) ? " (descargando)" : "") + "</span>";
 }
 
 function abrirMensaje(m) {
-  const conMedia = estadoTv.mensajes.filter((x) => x.media);
-  if (m.media) abrirVisorTv(conMedia.map((x) => ({ tipo: esVideoMedia(x) ? "video" : "foto", url: urlMedia(x.media),
-    titulo: x.de + " · " + x.hora + (x.texto ? " · " + x.texto : "") })), conMedia.indexOf(m));
+  if (m.media) {
+    const lista = [];
+    let sitio = 0;
+    estadoTv.mensajes.filter((x) => x.media).forEach((x) => { if (x.cid === m.cid && x.id === m.id) sitio = lista.length; lista.push(...mediosDeMensaje(x)); });
+    abrirVisorTv(lista, sitio);
+  }
   mostrarAviso("Mensaje de " + m.de + ": " + textoMensaje(m));
 }
 
@@ -446,15 +450,15 @@ function cerrarConectar() { cerrarVentana(document.getElementById("moduloConecta
 
 function pintarConectar() {
   const listo = estadoTv.clave && estadoTv.urlCasa && !estadoTv.sinPermiso;
-  const aqui = !listo && encenderFamilia();
+  const aqui = !listo && encenderFamilia(true);
   document.getElementById("qrContenedor").hidden = !listo && !aqui;
   if (listo || aqui) pintarQrReal(listo ? estadoTv.urlCasa + "/m#k=" + estadoTv.clave : estadoFamilia.url);
   document.getElementById("btnClaveFamilia").hidden = !aqui;
   document.getElementById("txtConectar").innerHTML = listo ?
     "<p>1. Conecta el móvil a la wifi de esta casa.</p><p>2. Abre la cámara y apunta a este cuadro.</p><p>3. Pulsa en el enlace que sale y guárdalo en la pantalla de inicio.</p>" :
-    (aqui ? "<p>Con este código la familia manda mensajes y apunta pastillas y citas desde su móvil.</p><p>1. Los dos aparatos, en la misma wifi, y esta app abierta.</p><p>2. Abre la cámara del otro móvil, apunta al cuadro y pulsa en el enlace.</p><p>Para mandar fotos y descargar música y vídeos hace falta el servidor de casa: la Raspberry, o este mismo móvil con Termux.</p>" :
+    (aqui ? "<p>Con este código la familia manda mensajes y fotos y apunta pastillas y citas desde cualquier sitio con internet.</p><p>1. Abre la cámara del móvil, apunta al cuadro y pulsa en el enlace.</p><p>2. Escribe tu nombre y guarda la página en la pantalla de inicio.</p><p>3. Desde ella puedes invitar a los demás. Quien tenga el código puede leer y escribir: no lo publiques.</p>" :
     estadoTv.servidorDetectado ? "<p>Este aparato todavía no está unido al servidor de casa, porque ya había otro. Si el servidor está en Termux, escribe allí:</p><p><code>mery emparejar</code></p><p>Si es la Raspberry:</p><p><code>python3 servidor_pi.py --emparejar</code></p>" :
-      "<p>" + (estadoTv.clave ? "El servidor de casa no contesta. Si está en este móvil, abre Termux y escribe <code>mery</code>. Si es la Raspberry, comprueba que está encendida y en la misma wifi." : "Este aparato no está en ninguna wifi. Conéctalo a la de casa y vuelve a entrar aquí para que salga el código.") + "</p><p>Sin ella funcionan la radio, el Periódico, las pastillas y citas, el parchís y YouTube.</p>");
+      "<p>" + (estadoTv.clave ? "El servidor de casa no contesta. Si está en este móvil, abre Termux y escribe <code>mery</code>. Si es la Raspberry, comprueba que está encendida y en la misma wifi." : "Este aparato es demasiado antiguo para los mensajes de la familia. Prueba a actualizar Android System WebView.") + "</p><p>Sin ella funcionan la radio, el Periódico, las pastillas y citas, el parchís y YouTube.</p>");
 }
 
 function abrirConectar() {
@@ -505,7 +509,7 @@ window.addEventListener("DOMContentLoaded", () => {
   actualizarReloj(); setInterval(actualizarReloj, INTERVALO_RELOJ_MS);
   guardarSueltosAqui();
   pintarAgenda(); pintarMensajes();
-  if (estadoFamilia.clave) encenderFamilia();
+  encenderFamilia(); traerFotos();
   enfocarPrimero();
   revisarAvisos(); setInterval(revisarAvisos, 1000);
   sincronizarConPi(); setInterval(sincronizarConPi, INTERVALO_SYNC_MS);

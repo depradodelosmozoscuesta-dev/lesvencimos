@@ -13,20 +13,11 @@ function adaptarALaWeb() {
   document.title = "Mery TV en la web";
   const estilo = document.createElement("style");
   // Descargar y la lista de lo descargado necesitan el servidor de casa.
-  estilo.textContent = '#btnTraerMusica, #listaMediosTv, [data-accion="conectar"] { display: none !important; }' +
+  estilo.textContent = '#btnTraerMusica, #listaMediosTv, #txtDireccionPi, #btnBuscarPi { display: none !important; }' +
     ' .aviso-web { color: var(--gold); font-size: 1rem; line-height: 1.35; } a.tarjeta-lado { color: inherit; text-decoration: none; }';
   document.head.appendChild(estilo);
   document.querySelector('[data-accion="musica"] small').textContent = "Buscar en YouTube";
   document.querySelector('[data-accion="video"] small').textContent = "Buscar en YouTube";
-
-  // Los mensajes de la familia llegan por la wifi a la app; aqui ese sitio explica como tenerla.
-  const viejo = document.querySelector('[data-accion="mensajes"]'), enlace = document.createElement("a");
-  enlace.className = "tarjeta-lado focusable sec-mensajes";
-  enlace.href = "../";
-  enlace.tabIndex = 0;
-  enlace.setAttribute("data-tecla", "8");
-  enlace.innerHTML = '<span class="lado-cab">Mery TV en la tele</span><span class="lado-caja"><span class="lado-txt">Descarga la app: añade los mensajes de la familia y avisa con la app cerrada</span></span><span id="cajaMensajes" hidden></span>';
-  viejo.replaceWith(enlace);
 
   const salir = document.createElement("a");
   salir.className = "btn-voz btn-gris focusable";
