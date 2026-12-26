@@ -57,6 +57,7 @@
     }
     var HACER = {
         'copiar': function () { copiar(datos.instrucciones); },
+        'preparar': function () { copiar(datos.preparar); },
         'aviso': function () { copiar(datos.aviso); },
         'bajar-instrucciones': function () { bajar('INSTRUCCIONES_M4.txt', [datos.instrucciones], 'text/plain'); },
         'ejemplo': function (b) { ejemplo(datos.ejemplos[b.dataset.cual]); },
