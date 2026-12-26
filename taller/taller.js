@@ -1,0 +1,167 @@
+/*
+ * Taller M4 - taller.js: abre la pagina guardada en datos.bin con la clave de la persona.
+ * datos.bin va cifrado (AES-256-GCM; la clave sale de lo que se escribe, con PBKDF2). Nada sale del aparato.
+ */
+'use strict';
+(function () {
+    var SAL = 'taller-m4-les-vencimos', VUELTAS = 1000000, RECUERDO = 'tallerM4.clave';
+    var $ = function (id) { return document.getElementById(id); };
+    var datos = null, reloj = 0;
+
+    function decir(t, fijo) {
+        clearTimeout(reloj);
+        $('aviso').textContent = t;
+        if (t && !fijo) reloj = setTimeout(function () { $('aviso').textContent = ''; }, 4000);
+    }
+    function normal(t) { return t.normalize('NFKC').replace(/\s/g, '').toLowerCase(); }
+    function recordada() { try { return localStorage.getItem(RECUERDO) || ''; } catch (x) { return ''; } }
+    function recordar(t) { try { if (t) localStorage.setItem(RECUERDO, t); else localStorage.removeItem(RECUERDO); } catch (x) { /* sin memoria: se pedira otra vez */ } }
+
+    async function abrir(clave) {
+        var txt = new TextEncoder(), r = await fetch('datos.bin');
+        if (!r.ok) throw new Error('No se ha podido descargar la página');
+        var b = new Uint8Array(await r.arrayBuffer());
+        var base = await crypto.subtle.importKey('raw', txt.encode(clave), 'PBKDF2', false, ['deriveKey']);
+        var k = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: txt.encode(SAL), iterations: VUELTAS }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+        var claro = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12), additionalData: txt.encode('taller') }, k, b.subarray(12));
+        return JSON.parse(new TextDecoder().decode(claro));
+    }
+
+    async function copiar(t) {
+        try { await navigator.clipboard.writeText(t); decir('Copiado. Ya puedes pegarlo.'); } catch (x) { decir('El navegador no ha dejado copiar. Selecciona el texto y cópialo a mano.'); }
+    }
+    function bajar(nombre, partes, tipo) {
+        var u = URL.createObjectURL(new Blob(partes, { type: tipo })), a = document.createElement('a');
+        a.href = u;
+        a.download = nombre;
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+    }
+    /** Deja los mensajes de un ejemplo en la memoria del Lector, la misma que usa lector-m4/app.js, y lo abre. */
+    function ejemplo(ej) {
+        var p = indexedDB.open('lector-m4', 1);
+        p.onupgradeneeded = function () { p.result.createObjectStore('archivos', { keyPath: 'ruta' }); };
+        p.onerror = function () { decir('Este navegador no deja guardar datos. Guarda los .m4 y ábrelos en el Lector.', true); };
+        p.onsuccess = function () {
+            var t = p.result.transaction('archivos', 'readwrite'), s = t.objectStore('archivos');
+            ej.mensajes.forEach(function (m) { s.put({ ruta: m.ruta, datos: new TextEncoder().encode(m.texto), sha: m.sha }); });
+            t.onerror = p.onerror;
+            t.oncomplete = function () {
+                p.result.close();
+                try { localStorage.setItem('lectorM4.proyecto', ej.proyecto); } catch (x) { /* se elige a mano */ }
+                location.href = '/lector-m4/';
+            };
+        };
+    }
+    var HACER = {
+        'copiar': function () { copiar(datos.instrucciones); },
+        'aviso': function () { copiar(datos.aviso); },
+        'bajar-instrucciones': function () { bajar('INSTRUCCIONES_M4.txt', [datos.instrucciones], 'text/plain'); },
+        'ejemplo': function (b) { ejemplo(datos.ejemplos[b.dataset.cual]); },
+        'bajar-ejemplo': function (b) { datos.ejemplos[b.dataset.cual].mensajes.forEach(function (m, i) { setTimeout(function () { bajar(m.ruta, [m.texto], 'text/plain'); }, i * 600); }); },
+        'guia': function () { bajar(datos.nombreGuia, [deBase64(datos.guia)], 'application/pdf'); }
+    };
+
+    // ---- los programas colgados
+    function el(tipo, clase, texto) { var n = document.createElement(tipo); n.className = clase; n.textContent = texto; return n; }
+    function pintarProgramas() {
+        datos.programas.forEach(function (p) {
+            var c = el('section', 'panel', ''), f = el('div', 'fila', '');
+            if (p.html) { var a = el('a', 'btn btn-primary', 'Abrir'); a.href = '#p-' + p.id; a.setAttribute('aria-label', 'Abrir ' + p.nombre); f.append(a); }
+            if (p.archivo) { var b = el('button', 'btn btn-ghost', 'Descargar'); b.setAttribute('aria-label', 'Descargar ' + p.nombre); b.addEventListener('click', function () { bajar(p.archivo, [deBase64(p.datos)], 'application/octet-stream'); }); f.append(b); }
+            c.append(el('h2', '', p.nombre), el('p', '', p.texto), f);
+            $('programas').append(c);
+        });
+    }
+    function deBase64(t) { return Uint8Array.from(atob(t), function (c) { return c.charCodeAt(0); }); }
+
+    /** Va dentro de cada programa: una memoria propia, que la pagina guarda aparte para cada uno. */
+    function memoria(d) {
+        function avisar() { parent.postMessage({ rincon: d }, '*'); }
+        var m = {
+            getItem: function (k) { return Object.prototype.hasOwnProperty.call(d, k) ? d[k] : null; },
+            setItem: function (k, v) { d[k] = String(v); avisar(); },
+            removeItem: function (k) { delete d[k]; avisar(); },
+            clear: function () { Object.keys(d).forEach(function (k) { delete d[k]; }); avisar(); },
+            key: function (i) { return Object.keys(d)[i] || null; },
+            get length() { return Object.keys(d).length; }
+        };
+        Object.defineProperty(window, 'localStorage', { value: m, configurable: true });
+    }
+    /** Abre un programa en un marco: no sale a internet y, salvo los que usan microfono, no ve el resto de la web. */
+    function abrirPrograma(p) {
+        var sitio = 'tallerM4.p.' + p.id, guardado = '{}', m = document.createElement('iframe');
+        try { guardado = JSON.stringify(JSON.parse(localStorage.getItem(sitio) || '{}')); } catch (x) { /* empieza de cero */ }
+        // Un marco aislado no puede usar el microfono: esos programas van con el permiso de la web, y su codigo se revisa antes de colgarlos.
+        m.setAttribute('sandbox', 'allow-scripts allow-modals' + (p.micro ? ' allow-same-origin' : ''));
+        if (p.micro) m.setAttribute('allow', 'microphone; camera');
+        m.title = p.nombre;
+        var antes = '<script>(' + memoria + ')(' + guardado.replace(/</g, '\\u003c') + ')<' + '/script>';
+        m.srcdoc = /<head[^>]*>/i.test(p.html) ? p.html.replace(/<head[^>]*>/i, function (h) { return h + antes; }) : antes + p.html;
+        window.onmessage = function (ev) {
+            if (ev.source !== m.contentWindow || !ev.data || typeof ev.data.rincon !== 'object') return;
+            try { localStorage.setItem(sitio, JSON.stringify(ev.data.rincon)); } catch (x) { /* sin sitio */ }
+        };
+        m.addEventListener('load', function () { m.focus(); });
+        $('titulo').textContent = p.nombre;
+        $('marco').replaceChildren(m);
+        $('visor').hidden = false;
+        document.body.style.overflow = 'hidden';
+    }
+    /** La direccion dice que se ve (#programas, #taller o #p-programa), y asi vale el boton Atras. */
+    function mirarDireccion() {
+        if (!datos) return;
+        var h = location.hash, p = datos.programas.find(function (x) { return x.html && h === '#p-' + x.id; });
+        if (p) { abrirPrograma(p); return; }
+        $('marco').replaceChildren();
+        $('visor').hidden = true;
+        document.body.style.overflow = '';
+        var t = h === '#taller';
+        $('vista-taller').hidden = !t;
+        $('vista-programas').hidden = t;
+        document.querySelectorAll('.vistas a').forEach(function (a) {
+            if (a.getAttribute('href') === (t ? '#taller' : '#programas')) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+        });
+    }
+    window.addEventListener('hashchange', mirarDireccion);
+
+    async function entrar(clave) {
+        datos = await abrir(clave);
+        recordar(clave);
+        $('dentro').innerHTML = datos.pagina;
+        $('texto-instrucciones').textContent = datos.instrucciones;
+        $('caja-guia').hidden = !datos.guia;
+        pintarProgramas();
+        mirarDireccion();
+        $('puerta').hidden = true;
+        $('dentro').hidden = $('pie').hidden = false;
+    }
+    $('dentro').addEventListener('click', function (ev) {
+        var b = ev.target.closest('button');
+        if (!b) return;
+        if (b.dataset.hacer) HACER[b.dataset.hacer](b); else if ('copia' in b.dataset) copiar(b.textContent);
+    });
+    $('formulario').addEventListener('submit', async function (ev) {
+        ev.preventDefault();
+        var clave = normal($('clave').value);
+        if (!clave || $('entrar').disabled) return;
+        $('entrar').disabled = true;
+        decir('Abriendo…', true);
+        try { await entrar(clave); decir(''); window.scrollTo(0, 0); } catch (x) {
+            decir(x.name === 'OperationError' ? 'Esa clave no es. Revísala y vuelve a probar.' : 'No se ha podido abrir. Mira si tienes internet y vuelve a probar.', true);
+        }
+        $('entrar').disabled = false;
+    });
+    $('olvidar').addEventListener('click', function () { recordar(''); location.reload(); });
+
+    (async function () {
+        var g = recordada();
+        if (g) {
+            try { await entrar(g); return; } catch (x) { if (x.name === 'OperationError') recordar(''); }
+        }
+        $('puerta').hidden = false;
+        $('clave').focus();
+    })();
+})();
