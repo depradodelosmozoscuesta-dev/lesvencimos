@@ -110,30 +110,3 @@ function htmlAM4w(html, direccion, modo) {
   pagina.fichas = pagina.fichas.slice(0, M4W_MAX_FICHAS);
   return { pagina, leida: vale ? "articulo" : "portada", vacia: !pagina.fichas.length };
 }
-
-/* Periodico: de RSS a M4W. Es la version sencilla de Claude mientras llega la de Gemini (G2). */
-function rssAM4w(xml, maximo, origen) {
-  const d = new DOMParser().parseFromString(xml, "text/xml");
-  if (d.querySelector("parsererror") || !d.querySelector("rss,feed,channel")) throw new Error("RSS_ROTO");
-  const hijo = (e, ...n) => { for (const x of n) for (const h of e.children) if (h.nodeName === x) return h; return null; };
-  const plano = s => { const b = new DOMParser().parseFromString(s || "", "text/html").body; for (const e of b.querySelectorAll("script,style")) e.remove(); return limpio(b.textContent); };
-  const tx = (e, ...n) => { const h = hijo(e, ...n); return h ? plano(h.textContent) : ""; };
-  const canal = d.querySelector("channel") || d.documentElement, fichas = [];
-  for (const it of [...d.querySelectorAll("item,entry")].slice(0, maximo || 30)) {
-    const ls = [...it.children].filter(h => h.nodeName === "link"), l = ls.find(h => !h.getAttribute("rel") || h.getAttribute("rel") === "alternate") || ls[0], dir = tradDireccion(l ? l.getAttribute("href") || l.textContent.trim() : "", "https://x.invalid/"), t = tx(it, "title");
-    if (!t || !dir || dir.startsWith("https://x.invalid")) continue;
-    fichas.push({ tipo: "ENLACE", campos: { TITULO: t.slice(0, 200), DIRECCION: dir }, texto: tx(it, "description", "summary").slice(0, 400) });
-    const m = [...it.children].find(h => h.nodeName === "media:content" && (/^image/.test(h.getAttribute("type") || "") || h.getAttribute("medium") === "image")) || [...it.children].find(h => h.nodeName === "enclosure" && /^image/.test(h.getAttribute("type") || ""));
-    const u = m && tradDireccion(m.getAttribute("url") || "", "https://x.invalid/");
-    if (u && !u.startsWith("https://x.invalid")) {
-      const c = { DIRECCION: u }, n = (k, ...a) => { for (const x of a) { const v = m.getAttribute(x); if (/^[1-9]\d*$/.test(v || "")) { c[k] = v; return; } } };
-      n("PESO", "fileSize", "length"); n("ANCHO", "width"); n("ALTO", "height");
-      const cr = [...m.children].find(h => h.nodeName === "media:credit"); if (cr) c.AUTOR = limpio(cr.textContent);
-      const pie = [...m.children].find(h => h.nodeName === "media:text" || h.nodeName === "media:description");
-      fichas.push({ tipo: "IMAGEN", campos: c, texto: pie ? plano(pie.textContent).slice(0, 300) : "" });
-    }
-  }
-  if (!fichas.length) throw new Error("RSS_ROTO");
-  const f = new Date(tx(canal, "lastBuildDate", "pubDate", "updated"));
-  return { titulo: tx(canal, "title") || "Periódico", resumen: "", fecha: isNaN(f) ? "" : f.toISOString().slice(0, 10), origen: origen || "", fichas };
-}

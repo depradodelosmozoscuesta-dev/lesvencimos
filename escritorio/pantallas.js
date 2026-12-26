@@ -24,16 +24,22 @@ PANTALLAS.inicio = async panel => {
 };
 
 const CLASES = { texto: "Texto", m4w: "Página M4W", imagen: "Imagen", video: "Vídeo" };
-const listaArchivos = l => crea("ul.lista", {}, ...l.map(x => crea("li", {}, crea("button.que", { onclick: () => ve("ver", x.id) }, crea("b", {}, x.nombre), crea("span", {}, CLASES[x.clase] + " · " + pesoEn(x.peso) + " · " + horaEn(x.hora))))));
+const listaArchivos = (l, trozos) => crea("ul.lista", {}, ...l.map(x => crea("li", {}, crea("button.que", { onclick: () => ve("ver", x.id) }, crea("b", {}, x.nombre), crea("span", {}, CLASES[x.clase] + " · " + pesoEn(x.peso) + " · " + horaEn(x.hora)), trozos && trozos.get(x.id) ? crea("span", {}, trozos.get(x.id)) : ""))));
 
 PANTALLAS.archivos = async panel => {
   const l = await discoLista(), sitio = crea("div"), v = vuelta;
-  const pinta = q => { const s = l.filter(x => x.nombre.toLowerCase().includes(q.toLowerCase().trim())); sitio.replaceChildren(s.length ? listaArchivos(s) : crea("p.nota", {}, l.length ? "Ningún archivo se llama así." : "Todavía no hay archivos. Escribe uno o trae uno del teléfono.")); };
+  let textos = null, turno = 0, reloj;                      // los textos se leen una vez, al empezar a buscar
+  const pinta = async q => {
+    const t = ++turno, trozos = new Map(); let s = l;
+    if (q.trim()) { textos = textos || await discoTextos(); if (t !== turno) return;
+      s = buscarM4w(textos, q).map(r => { trozos.set(r.id, r.trozo); return l.find(x => x.id === r.id); }).filter(Boolean); }
+    sitio.replaceChildren(s.length ? listaArchivos(s, trozos) : crea("p.nota", {}, l.length ? "No hay nada con esas palabras." : "Todavía no hay archivos. Escribe uno o trae uno del teléfono."));
+  };
   const entra = crea("input", { type: "file", hidden: true, multiple: true, accept: "image/*,video/mp4,video/webm,.txt,.m4,.m4w,text/plain", onchange: async () => {
     let n = 0; for (const a of entra.files) try { await traerArchivo(a); n++; } catch (e) { avisa(a.name + ": " + falloEn(e)); }
     if (n) avisa(n === 1 ? "Archivo guardado." : n + " archivos guardados."); if (v === vuelta) pantalla(); } });
   panel.append(crea("div.fila", {}, crea("button.si", { onclick: () => ve("escribir") }, "Escribir uno nuevo"), crea("button", { onclick: () => entra.click() }, "Traer del teléfono"), entra),
-    l.length > 6 ? crea("input", { type: "search", placeholder: "Buscar por nombre", "aria-label": "Buscar por nombre", oninput: e => pinta(e.target.value) }) : "", sitio);
+    l.length > 1 ? crea("input", { type: "search", placeholder: "Buscar en tus archivos", "aria-label": "Buscar en tus archivos", oninput: e => { clearTimeout(reloj); reloj = setTimeout(() => pinta(e.target.value).catch(x => avisa(falloEn(x))), 200); } }) : "", sitio);
   pinta("");
 };
 async function traerArchivo(a) {

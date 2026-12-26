@@ -36,6 +36,17 @@ const discoLeer = id => discoTodo("readonly", async (a, v) => {
   const x = await pedir(a.get(id));
   return x && x.version !== null ? { ...x, datos: (await pedir(v.get(x.version))).datos } : null;
 });
+/* El texto de los archivos de texto y M4W, para buscar dentro. De las paginas, solo lo que se lee: sin marcas. */
+const discoTextos = () => discoTodo("readonly", async (a, v) => {
+  const sale = [];
+  for (const x of await pedir(a.getAll())) if (x.version !== null) {
+    let texto = "";
+    if (x.clase === "texto" || x.clase === "m4w") texto = (await pedir(v.get(x.version))).datos;
+    if (x.clase === "m4w") { const p = m4wLeer(texto).pagina; texto = [p.titulo, p.resumen, ...p.fichas.map(f => [f.campos.TITULO, f.texto].filter(Boolean).join(". "))].filter(Boolean).join("\n"); }
+    sale.push({ id: x.id, nombre: x.nombre, texto });
+  }
+  return sale;
+});
 async function discoPorNombre(nombre) {
   const x = (await discoLista()).find(f => f.nombre.toLowerCase() === nombre.toLowerCase());
   return x ? discoLeer(x.id) : null;

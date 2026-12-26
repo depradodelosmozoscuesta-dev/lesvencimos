@@ -1,5 +1,5 @@
 "use strict";
-/* Paginas M4W 0.1: leer, revisar y escribir. Sin pantalla y sin red. El formato esta en FORMATO_M4W.txt (version 2) */
+/* Paginas M4W 0.1: leer, revisar y escribir. Sin pantalla y sin red. El formato esta en FORMATO_M4W.txt (0.1, cerrado) */
 const M4W_TIPOS = { TEXTO: [], IMAGEN: ["DIRECCION"], VIDEO: ["DIRECCION"], ENLACE: ["TITULO", "DIRECCION"], PUBLICIDAD: ["TITULO"] };
 const M4W_CAMPOS = ["TITULO", "NIVEL", "DIRECCION", "PESO", "ANCHO", "ALTO", "DURACION", "AUTOR", "LICENCIA"];
 const M4W_MAX_LETRAS = 500000, M4W_MAX_FICHAS = 500, M4W_MAX_TITULO = 200, M4W_MAX_ANUNCIO = 200;
@@ -73,7 +73,8 @@ function m4wEscribir(p) {
   if (p.resumen) o.push("RESUMEN: " + linea(p.resumen));
   if (p.fecha) o.push("FECHA: " + linea(p.fecha));
   if (p.origen) o.push("ORIGEN: " + linea(p.origen));
-  p.fichas.filter(f => f.tipo !== "PUBLICIDAD" || !p.origen).forEach((f, i) => {
+  const anuncio = p.origen ? null : p.fichas.find(f => f.tipo === "PUBLICIDAD");      // uno como mucho, y ninguno en lo ajeno
+  p.fichas.filter(f => f.tipo !== "PUBLICIDAD" || f === anuncio).forEach((f, i) => {
     const id = "F-" + String(i + 1).padStart(2, "0");
     const campos = M4W_CAMPOS.filter(c => f.campos[c] !== undefined && f.campos[c] !== "").map(c =>
       " | " + c + ": " + (c === "DIRECCION" ? linea(f.campos[c]).replace(/\|/g, "%7C").replace(/\]/g, "%5D") : valor(f.campos[c])));

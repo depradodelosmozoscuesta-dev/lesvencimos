@@ -46,8 +46,8 @@ PANTALLAS.navegar = async (panel, dir, modo) => {
 PANTALLAS.periodico = async (panel, cual) => {
   const v = vuelta, i = Math.min(PERIODICOS.length - 1, +cual || 0), sitio = crea("div", {}, crea("p.nota", {}, "Leyendo El País…"));
   panel.append(crea("div.fila", {}, ...PERIODICOS.map(([n], k) => crea("button", { "aria-pressed": String(k === i), onclick: () => ve("periodico", k) }, n))), sitio);
-  const { blob, leidos } = await redBajar(PERIODICOS[i][1], { tope: 6000000 });
-  const p = rssAM4w(await blob.text(), 30, PERIODICOS[i][1]); if (v !== vuelta) return;
+  const { blob, mime, leidos } = await redBajar(PERIODICOS[i][1], { tope: 6000000 });
+  const p = rssAM4w(textoDeBytes(new Uint8Array(await blob.arrayBuffer()), mime), 30, PERIODICOS[i][1]); if (v !== vuelta) return;
   p.titulo = "El País: " + PERIODICOS[i][0];
   sitio.replaceChildren(crea("p.nota", {}, "Leídos " + pesoEn(leidos) + " de titulares. Las fotos se bajan solo si las tocas."), pintaPagina(p, abrirDireccion));
 };
