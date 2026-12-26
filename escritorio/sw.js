@@ -1,0 +1,11 @@
+"use strict";
+/* Para abrir el escritorio sin internet: primero se intenta la red y, si no hay, lo ultimo que se vio. */
+const CAJA = "escritorio-m4", PIEZAS = ["./", "escritorio.css", "mando.js", "Readability.js", "m4w.js", "disco.js", "traductor.js", "medios.js", "escritorio.js", "pantallas.js", "pantallas2.js", "manifest.json", "paginas/portada.m4w", "paginas/ayuda.m4w"];
+addEventListener("install", e => e.waitUntil(caches.open(CAJA).then(c => c.addAll(PIEZAS)).then(() => skipWaiting())));
+addEventListener("activate", e => e.waitUntil(clients.claim()));
+addEventListener("fetch", e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== "GET" || u.origin !== location.origin || !(u.pathname.startsWith(new URL("./", location).pathname) || u.pathname.startsWith("/brand/"))) return;
+  e.respondWith(fetch(e.request).then(r => { if (r.ok) { const k = r.clone(); e.waitUntil(caches.open(CAJA).then(c => c.put(e.request, k))); } return r; })
+    .catch(async () => (await caches.match(e.request, { ignoreSearch: true })) || Response.error()));
+});
