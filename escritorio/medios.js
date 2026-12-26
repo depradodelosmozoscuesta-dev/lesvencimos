@@ -55,7 +55,8 @@ const deMeta = (m, c) => m && m[c] ? new DOMParser().parseFromString(m[c].value,
 /* clase: imagen o video. Devuelve fichas M4W listas para ensenar. */
 async function mediosBuscar(clase, que) {
   const info = clase === "video" ? "&prop=videoinfo&viprop=url%7Csize%7Cmime%7Cderivatives%7Cextmetadata" : "&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiurlwidth=960";
-  const { blob } = await redBajar(COMMONS + "&gsrlimit=12&gsrsearch=" + encodeURIComponent("filetype:" + (clase === "video" ? "video " : "bitmap ") + que) + info);
+  const { blob } = await redBajar(COMMONS + "&gsrlimit=12&gsrsearch=" + encodeURIComponent("filetype:" + (clase === "video" ? "video " : "bitmap ") + que) + info)
+    .catch(e => { throw e.clave === "CERRADA" ? new ErrorRed("LLENO") : e; }); // cuando esta ocupado contesta sin el permiso para otras webs
   let d; try { d = JSON.parse(await blob.text()); } catch { throw new ErrorRed("LLENO"); }
   if (d.error) throw new ErrorRed("LLENO");
   const fichas = [];

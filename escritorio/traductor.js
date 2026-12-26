@@ -85,7 +85,7 @@ function htmlAM4w(html, direccion, modo) {
   let articulo = null;
   if (modo !== "portada") {
     const copia = doc.cloneNode(true);                       // Readability cambia el documento: trabaja con una copia
-    for (const b of copia.querySelectorAll("base")) b.remove();
+    for (const b of copia.querySelectorAll("base,table.infobox,table.navbox,.mw-editsection")) b.remove();   // y las tablas de adorno de Wikipedia
     for (const e of copia.querySelectorAll("[href],[src],[data-src],[data-original]")) for (const k of ["href", "src", "data-src", "data-original"]) {
       const v = e.getAttribute(k); if (v && !/^(#|data:)/i.test(v)) { const d = tradDireccion(v, base); if (d) e.setAttribute(k, d); else e.removeAttribute(k); }
     }
@@ -94,7 +94,11 @@ function htmlAM4w(html, direccion, modo) {
     try { articulo = new Readability(copia).parse(); } catch { articulo = null; }
   }
   const portada = tradPortada(doc, base), largo = articulo ? limpio(articulo.textContent).length : 0;
-  const vale = modo === "articulo" ? largo > 0 : modo === "auto" && (largo > 1200 || (largo > 250 && portada.length < 12));
+  // Una portada se nota en que casi todo son titulares con enlace, o en que es la direccion principal de la web.
+  const titulares = doc.querySelectorAll("h2 a[href],h3 a[href],h4 a[href],a[href] h2,a[href] h3,a[href] h4").length;
+  const esNoticia = /article/i.test(meta("og:type")) || !!meta("article:published_time") || !!doc.querySelector("article h1");
+  const esPortada = !esNoticia && portada.length >= 12 && (titulares >= 12 || new URL(direccion).pathname === "/");
+  const vale = modo === "articulo" ? largo > 0 : modo === "auto" && !esPortada && (largo > 1200 || (largo > 150 && esNoticia) || (largo > 250 && portada.length < 12));
   if (vale) {
     const caja = new DOMParser().parseFromString(articulo.content, "text/html").body, r = tradFichas(caja, base);
     pagina.titulo = limpio(articulo.title) || pagina.titulo;
