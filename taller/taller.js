@@ -1,6 +1,6 @@
 /*
- * Taller M4 - taller.js: abre la pagina guardada en datos.bin con la clave de la persona.
- * datos.bin va cifrado (AES-256-GCM; la clave sale de lo que se escribe, con PBKDF2). Nada sale del aparato.
+ * Taller M4 - taller.js: abre la pagina de cada persona con su clave.
+ * Cada una es un archivo .bin cifrado (AES-256-GCM; la clave sale de lo que se escribe, con PBKDF2). Nada sale del aparato.
  */
 'use strict';
 (function () {
@@ -18,11 +18,18 @@
     function recordar(t) { try { if (t) localStorage.setItem(RECUERDO, t); else localStorage.removeItem(RECUERDO); } catch (x) { /* sin memoria: se pedira otra vez */ } }
 
     async function abrir(clave) {
-        var txt = new TextEncoder(), r = await fetch('datos.bin');
+        var txt = new TextEncoder(), base = await crypto.subtle.importKey('raw', txt.encode(clave), 'PBKDF2', false, ['deriveBits']);
+        var bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: txt.encode(SAL), iterations: VUELTAS }, base, 256));
+        // Cada persona tiene su archivo, y el nombre sale de su clave: con una clave que no es, no hay archivo.
+        var antes = txt.encode('archivo'), junto = new Uint8Array(antes.length + bits.length);
+        junto.set(antes);
+        junto.set(bits, antes.length);
+        var resumen = new Uint8Array(await crypto.subtle.digest('SHA-256', junto)).subarray(0, 8);
+        var r = await fetch(Array.from(resumen, function (n) { return n.toString(16).padStart(2, '0'); }).join('') + '.bin');
+        if (r.status === 404) { var x = new Error('Esa clave no es'); x.name = 'ClaveMala'; throw x; }
         if (!r.ok) throw new Error('No se ha podido descargar la página');
         var b = new Uint8Array(await r.arrayBuffer());
-        var base = await crypto.subtle.importKey('raw', txt.encode(clave), 'PBKDF2', false, ['deriveKey']);
-        var k = await crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: txt.encode(SAL), iterations: VUELTAS }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+        var k = await crypto.subtle.importKey('raw', bits, 'AES-GCM', false, ['decrypt']);
         var claro = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12), additionalData: txt.encode('taller') }, k, b.subarray(12));
         return JSON.parse(new TextDecoder().decode(claro));
     }
@@ -58,6 +65,7 @@
     var HACER = {
         'copiar': function () { copiar(datos.instrucciones); },
         'preparar': function () { copiar(datos.preparar); },
+        'preparar-arduino': function () { copiar(datos.prepararArduino); },
         'aviso': function () { copiar(datos.aviso); },
         'bajar-instrucciones': function () { bajar('INSTRUCCIONES_M4.txt', [datos.instrucciones], 'text/plain'); },
         'ejemplo': function (b) { ejemplo(datos.ejemplos[b.dataset.cual]); },
@@ -151,7 +159,7 @@
         $('entrar').disabled = true;
         decir('Abriendo…', true);
         try { await entrar(clave); decir(''); window.scrollTo(0, 0); } catch (x) {
-            decir(x.name === 'OperationError' ? 'Esa clave no es. Revísala y vuelve a probar.' : 'No se ha podido abrir. Mira si tienes internet y vuelve a probar.', true);
+            decir(x.name === 'ClaveMala' ? 'Esa clave no es. Revísala y vuelve a probar.' : 'No se ha podido abrir. Mira si tienes internet y vuelve a probar.', true);
         }
         $('entrar').disabled = false;
     });
@@ -160,7 +168,7 @@
     (async function () {
         var g = recordada();
         if (g) {
-            try { await entrar(g); return; } catch (x) { if (x.name === 'OperationError') recordar(''); }
+            try { await entrar(g); return; } catch (x) { if (x.name === 'ClaveMala') recordar(''); }
         }
         $('puerta').hidden = false;
         $('clave').focus();
