@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval'; font-src 'self' data:; connect-src 'self' https://buzon.lesvencimos.workers.dev; form-action 'self'">
+  <meta name="description" content="Deja un mensaje o un archivo cifrado y dale la clave a quien lo vaya a recoger.">
+  <meta name="theme-color" content="#0E0E0C">
+  <title>Buzón — Les vencimos</title>
+  <link rel="icon" href="/brand/favicon/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/brand/favicon/apple-touch-icon.png">
+  <link rel="stylesheet" href="/brand/site.css">
+  <style>
+    [hidden]{display:none!important}
+    .pes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 1.5rem}
+    .caja button,.caja input,.caja textarea,.pes button{font:inherit;width:100%;min-height:52px;padding:10px 14px;border-radius:var(--radio);border:1px solid var(--linea);background:var(--fondo-2);color:var(--tinta)}
+    .caja button,.pes button{cursor:pointer;font-weight:700}
+    .pes button[aria-selected=true],.caja .si{background:var(--acento);color:var(--acento-texto);border-color:var(--acento)}
+    .caja button:disabled{opacity:.55;cursor:default}
+    .caja label{display:block;margin:1rem 0 .35rem;font-weight:600}
+    .caja .linea{display:flex;gap:10px;align-items:center;font-weight:400}.caja .linea input{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--acento)}
+    .caja button{margin-top:1rem}.caja textarea{resize:vertical;display:block}
+    .hecho{margin-top:1.5rem;padding:1.1rem;border-radius:var(--radio);background:var(--fondo-3);border:1px solid var(--linea)}.hecho h2{margin-top:0}
+    output{display:block;font:600 1.25rem/1.5 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;color:var(--acento);margin:.6rem 0}
+    #texto{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1.15rem}#foto{max-width:100%;display:block;border-radius:var(--radio);margin:.8rem 0}
+    .nota{color:var(--suave)}#aviso{min-height:1.6em;font-weight:600;margin:1rem 0 0}
+    :focus-visible{outline:3px solid var(--acento);outline-offset:3px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="/" aria-label="Les vencimos"><img src="/brand/mark.svg" width="28" height="28" alt=""><span class="wordmark">Les vencimos</span></a>
+      <nav class="nav" aria-label="Secciones"><a href="/">Inicio</a><a href="/apps/">Aplicaciones</a></nav>
+    </header>
+    <main class="caja">
+      <h1>Buzón</h1>
+      <p class="lead">Deja un mensaje o un archivo. Quien tenga la clave lo recoge.</p>
+      <div class="pes" role="tablist"><button id="t1" role="tab" aria-selected="true" aria-controls="dejar">Dejar</button><button id="t2" role="tab" aria-selected="false" aria-controls="recoger">Recoger</button></div>
+      <section id="dejar" role="tabpanel" aria-labelledby="t1">
+        <label for="msg">Mensaje</label><textarea id="msg" rows="4" placeholder="Escribe aquí, o elige un archivo"></textarea>
+        <label for="fich">Archivo (opcional, hasta 10 MB)</label><input type="file" id="fich"><button id="quitar" hidden>Quitar archivo</button>
+        <label class="linea" id="lred" hidden><input type="checkbox" id="red"> Reducir la foto: ocupa mucho menos, pero pierde detalle</label>
+        <button class="si" id="bdejar">Dejar en el buzón</button>
+      </section>
+      <section id="recoger" role="tabpanel" aria-labelledby="t2" hidden>
+        <label for="clave">Clave</label><input id="clave" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="XXXXX-XXXXX-XXXXX-XXXXX-XXXXXX">
+        <button class="si" id="brecoger">Recoger</button>
+      </section>
+      <p id="aviso" role="status"></p>
+      <div class="hecho" id="llave" hidden>
+        <h2>Ya está en el buzón</h2><p>Dale esta clave a quien lo vaya a recoger:</p><output id="nueva"></output>
+        <button id="copiar">Copiar clave</button><button id="enlace">Copiar enlace con la clave</button>
+        <p class="nota" id="bytes"></p><p class="nota">Cualquiera que tenga la clave puede abrirlo. Se borra al recogerlo o a los 7 días. Si pierdes la clave, no se puede recuperar.</p>
+      </div>
+      <div class="hecho" id="llegado" hidden>
+        <h2 id="qh"></h2><p id="texto"></p><img id="foto" alt="Foto recibida" hidden><button class="si" id="guardar" hidden>Guardar archivo</button><button id="ctexto" hidden>Copiar mensaje</button>
+        <p class="nota" id="estado"></p>
+      </div>
+      <p class="nota" style="margin-top:2rem">Se comprime y se cifra en tu aparato antes de salir. El buzón guarda solo datos cifrados y no conoce la clave.</p>
+    </main>
+  </div>
+  <script src="buzon.js"></script>
+</body>
+</html>
