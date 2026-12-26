@@ -106,16 +106,20 @@ function mensajeDeFamilia(x, cuando) {
   const de = String(x.de || "").trim().slice(0, 30) || "Familia", texto = String(x.texto || "").trim().slice(0, 500), cid = String(x.cid || "").slice(0, 40);
   const fotos = (Array.isArray(x.fotos) ? x.fotos : []).filter(canalArchivoBueno).slice(0, MAX_FOTOS).map((f) => ({ a: f.a, n: f.n, tipo: f.tipo }));
   if ((!texto && !fotos.length) || (cid && estadoTv.mensajes.some((m) => m.cid === cid))) return;
-  estadoFamilia.avisados.push(ponerMensajeAqui(de, texto, false, cid, fotos, cuando));
+  const m = ponerMensajeAqui(de, texto, false, cid, fotos, cuando);
+  if (canalClaveBuena(x.parchis)) { m.parchis = x.parchis; guardarMensajesAqui(); }
+  estadoFamilia.avisados.push(m);
 }
 
 // Lo que escribe Mery. Si no hay internet, se manda solo cuando vuelva.
-function contestarFamilia(texto) {
+// parchis: la clave de una partida, si es una invitacion.
+function contestarFamilia(texto, parchis) {
   const cid = "tv-" + Date.now() + "-" + Math.random().toString(36).slice(2);
   const m = ponerMensajeAqui(NOMBRE_USUARIO, texto, true, cid);
   if (!estadoFamilia.url) return;
   m.espera = true;
-  estadoFamilia.salida.push({ cid: cid, de: NOMBRE_USUARIO, texto: texto, propio: true });
+  if (parchis) m.parchis = parchis;
+  estadoFamilia.salida.push({ cid: cid, de: NOMBRE_USUARIO, texto: texto, propio: true, parchis: parchis });
   guardar("familia_salida", estadoFamilia.salida);
   guardarMensajesAqui();
   vueltaFamilia();
@@ -145,11 +149,11 @@ function avisarMensajes() {
   }
   modal.dataset.clave = clave;
   modal.innerHTML = '<div class="aviso-hora">' + esc(m.hora) + '</div><div class="aviso-tit">' + esc(titulo) + '</div><div class="aviso-txt">' + esc(texto) +
-    '</div><div class="ventana-botones"><button id="btnVerMensaje" class="btn-voz btn-grande focusable" tabindex="0">' + (m.fotos ? "Ver " + (m.tipo === "video" ? "el vídeo" : m.fotos.length > 1 ? "las fotos" : "la foto") : "Contestar") +
+    '</div><div class="ventana-botones"><button id="btnVerMensaje" class="btn-voz btn-grande focusable" tabindex="0">' + (m.parchis ? "Jugar" : m.fotos ? "Ver " + (m.tipo === "video" ? "el vídeo" : m.fotos.length > 1 ? "las fotos" : "la foto") : "Contestar") +
     '</button><button id="btnMensajeVale" class="btn-voz btn-grande btn-gris focusable" tabindex="0">Vale</button></div>';
   const abierto = Date.now();
   document.getElementById("btnMensajeVale").onclick = cerrarMensajeNuevo;
-  document.getElementById("btnVerMensaje").onclick = () => { cerrarMensajeNuevo(); abrirMensajes(); if (m.fotos) abrirMensaje(m); };
+  document.getElementById("btnVerMensaje").onclick = () => { cerrarMensajeNuevo(); if (m.parchis) { entrarRed(m.parchis); return; } abrirMensajes(); if (m.fotos) abrirMensaje(m); };
   bajarVolumen(true);
   abrirVentana(modal, "#btnMensajeVale", cerrarMensajeNuevo, () => Date.now() - abierto < GUARDA_PULSACION_MS);
   pitar();

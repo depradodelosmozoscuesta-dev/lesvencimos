@@ -238,22 +238,30 @@ function dibujarJugadores() {
 const PARCHIS_ESPERA_MS = 1900;
 const PARCHIS_ESPERA_TELE_MS = 1100;
 const PARCHIS_DESPISTE = 0.3;
-const estadoParchis = { j: leerGuardado("parchis4", null), jugadas: [], caraDado: 0, vuelta: 0, noticias: [], sinEmpezar: false };
+const estadoParchis = { j: leerGuardado("parchis4", null), jugadas: [], caraDado: 0, vuelta: 0, noticias: [], sinEmpezar: false, red: false };
 
 function esTele(ju) { return estadoParchis.j.jug[ju].tipo === "tele"; }
-function unaPersona() { return estadoParchis.j.jug.filter((x) => x.tipo === "persona").length === 1; }
+function unaPersona() { return estadoParchis.red || estadoParchis.j.jug.filter((x) => x.tipo === "persona").length === 1; }
+
+// Apunta como va la partida: en este aparato, o para todos si es por internet (parchisred.js).
+function apuntarParchis(texto, importante) { if (estadoParchis.red) redPublicar(texto, importante); else guardar("parchis4", estadoParchis.j); }
 
 function abrirParchis() {
+  if (redParchis.x && redParchis.x.fase === "sala") { abrirSala(); redProgramar(); return; }
   const nueva = !document.getElementById("moduloParchis");
   const boton = (id, txt) => '<button id="' + id + '" class="btn-voz btn-gris focusable" tabindex="0">' + txt + "</button>";
   const modal = crearVentana("moduloParchis", "Parchís", '<div class="parchis"><div id="tableroParchis"></div><div class="parchis-lado">' +
     '<div id="jugadoresParchis" class="chapas"></div><div class="parchis-fila"><div id="dadoParchis"></div><div id="txtParchis"></div></div><div id="botonesParchis"></div>' +
-    '<div class="ventana-botones">' + boton("btnNuevaParchis", "Partida nueva") + boton("btnEstParchis", "Estadísticas") + "</div></div></div>", cerrarParchis);
+    '<div class="ventana-botones">' + boton("btnNuevaParchis", "Partida nueva") + boton("btnEstParchis", "Estadísticas") + boton("btnRedParchis", "Por internet") + '</div><div id="txtRedFallo" class="ventana-estado">' + "</div></div></div>", cerrarParchis);
   if (nueva) {
-    document.getElementById("btnNuevaParchis").onclick = abrirJugadores;
+    document.getElementById("btnNuevaParchis").onclick = () => { if (estadoParchis.red) salirRed(); else abrirJugadores(); };
+    document.getElementById("btnRedParchis").onclick = () => { if (estadoParchis.red) abrirSala(); else { estadoParchis.vuelta++; abrirRed(); } };
     document.getElementById("btnEstParchis").onclick = abrirEstadisticas;
     document.getElementById("dadoParchis").onclick = () => { const b = document.querySelector("#botonesParchis [data-tirar]"); if (b) b.click(); };
   }
+  document.getElementById("btnNuevaParchis").textContent = estadoParchis.red ? "Salir de la partida" : "Partida nueva";
+  document.getElementById("btnRedParchis").textContent = estadoParchis.red ? "Invitar" : "Por internet";
+  if (estadoParchis.red) { dibujarTodo(); abrirVentana(modal, ".btn-cerrar", cerrarParchis); retomarParchis(); redProgramar(); return; }
   const j = estadoParchis.j, hay = j && j.ganador < 0;
   estadoParchis.sinEmpezar = !hay;
   if (!hay) { estadoParchis.j = parchisNuevo(jugadoresGuardados(), leerGuardado("parchis_record", null)); estadoParchis.caraDado = 0; }
@@ -264,9 +272,9 @@ function abrirParchis() {
 }
 
 // Si se dejo a medias una eleccion se vuelve a ella con el mismo dado.
-function retomarParchis() {
+function retomarParchis(antes) {
   const j = estadoParchis.j;
-  if (j.dado) { estadoParchis.caraDado = j.dado; elegirFicha(j.premio || parchisValor(j, j.dado)); } else seguirParchis("Seguimos la partida.");
+  if (j.dado && j.ganador < 0 && (!estadoParchis.red || redMeToca())) { estadoParchis.caraDado = j.dado; elegirFicha(j.premio || parchisValor(j, j.dado), antes); } else seguirParchis(estadoParchis.red ? antes : "Seguimos la partida.");
 }
 
 function cerrarParchis() {
@@ -293,6 +301,7 @@ function despuesParchis(fn) {
 function ponerBotones(lista) {
   const cont = document.getElementById("botonesParchis"), act = document.activeElement;
   const mio = !act || act === document.body || cont.contains(act) || act.classList.contains("btn-cerrar");
+  cont.classList.toggle("muchos", lista.length > 2);
   cont.innerHTML = lista.map((b, i) => '<button class="btn-voz btn-grande focusable" data-i="' + i + '"' + (b.tirar ? " data-tirar" : "") + ' tabindex="0">' + b.texto + "</button>").join("");
   cont.querySelectorAll("button").forEach((b, i) => {
     b.onclick = lista[i].accion;
@@ -306,9 +315,10 @@ function seguirParchis(antes) {
   estadoParchis.vuelta++;
   estadoParchis.jugadas = [];
   if (j.novedad) { antes = (antes ? antes + " " : "") + j.novedad; estadoParchis.noticias.push(j.novedad); j.novedad = ""; }
-  guardar("parchis4", j); guardar("parchis_record", j.record);
+  if (!estadoParchis.red) { guardar("parchis4", j); guardar("parchis_record", j.record); }
   dibujarTodo();
   if (j.ganador >= 0) { acabarParchis(); return; }
+  if (estadoParchis.red && !redMeToca()) { redEsperar(antes); return; }
   if (esTele(j.turno)) {
     ponerBotones([]);
     decirParchis((antes ? antes + " " : "") + "Le toca a " + nombre + ".");
@@ -320,13 +330,13 @@ function seguirParchis(antes) {
   if (antes) document.getElementById("txtParchis").textContent = antes + " " + document.getElementById("txtParchis").textContent;
   ponerBotones([{ texto: "Tirar el dado", tirar: true, accion: tirarParchis }]);
 }
-
+// ---- Tirar, elegir y mover ----
 function acabarParchis() {
   const j = estadoParchis.j, x = j.jug[j.ganador];
-  sumarTotales(j);
-  ponerBotones([]);
+  if (!estadoParchis.red || redSinContar()) sumarTotales(j);
+  ponerBotones(estadoParchis.red && redMiSitio() >= 0 ? [{ texto: "Otra partida", accion: redEmpezar }] : []);
   decirParchis(x.tipo === "persona" ? "¡Ha ganado " + x.nombre + "! ¡Enhorabuena!" : "Esta vez ha ganado " + x.nombre + ". ¿Otra partida?", true);
-  if (zonaActiva().id === "moduloParchis") document.getElementById("btnNuevaParchis").focus();
+  if (!estadoParchis.red && zonaActiva().id === "moduloParchis") document.getElementById("btnNuevaParchis").focus();
 }
 
 function tirarParchis() {
@@ -339,13 +349,13 @@ function tirarParchis() {
   if (castigo) {
     ponerBotones([]);
     estadoParchis.noticias.push(j.jug[ju].nombre + " saca tres seises seguidos y pierde el turno.");
-    guardar("parchis4", j);
+    apuntarParchis(j.jug[ju].nombre + " saca tres seises seguidos y pierde el turno.", true);
     dibujarTablero();
     decirParchis(dicho + " Tres seises seguidos: la última ficha vuelve a casa, si no estaba ya en su pasillo.");
     despuesParchis(() => seguirParchis());
     return;
   }
-  guardar("parchis4", j);
+  apuntarParchis(j.jug[ju].nombre + " saca un " + dado + ".");
   elegirFicha(parchisValor(j, dado), dicho);
 }
 
@@ -356,7 +366,7 @@ function elegirFicha(n, dicho) {
   if (!jugadas.length) {
     ponerBotones([]);
     decirParchis(antes + "No se puede mover.", !tele);
-    despuesParchis(() => { parchisAcabarTirada(j); seguirParchis(); });
+    despuesParchis(() => { parchisAcabarTirada(j); apuntarParchis(""); seguirParchis(); });
     return;
   }
   if (tele) {
@@ -378,9 +388,9 @@ function moverParchis(x) {
   parchisMover(j, x);
   const texto = x.come ? nombre + " come una ficha a " + j.jug[x.come.jugador].nombre + "." : (x.llega ? nombre + " mete una ficha en la meta." : "");
   if (texto) estadoParchis.noticias.push(texto);
-  if (j.ganador >= 0) { seguirParchis(); return; }
-  guardar("parchis4", j);
+  if (j.ganador >= 0) { apuntarParchis(texto, true); seguirParchis(); return; }
   if (j.premio) {
+    apuntarParchis(texto, true);
     ponerBotones([]);
     dibujarTodo();
     decirParchis(texto + " Cuenta " + j.premio + ".");
@@ -388,6 +398,7 @@ function moverParchis(x) {
     return;
   }
   parchisAcabarTirada(j);
+  apuntarParchis(texto, !!texto);
   seguirParchis(j.turno === ju ? "Con el 6 se repite." : "");
 }
 // ---- Quien juega y estadisticas ----
@@ -484,14 +495,14 @@ function sumarTotales(j) {
     a.salidas += e.salidas; a.metas += e.metas; a.triples += e.triples;
   });
   guardar("parchis_totales", t);
-  guardar("parchis4", j);
+  if (!estadoParchis.red) guardar("parchis4", j);
 }
 
 function cerrarEstadisticas() {
   cerrarVentana(document.getElementById("moduloEstadisticas"));
   // La partida se queda parada mientras se miran.
   const j = estadoParchis.j;
-  if (j.ganador < 0) retomarParchis();
+  if (j.ganador < 0 || estadoParchis.red) retomarParchis();
 }
 
 function abrirEstadisticas() {

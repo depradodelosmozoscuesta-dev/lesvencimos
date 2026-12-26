@@ -387,6 +387,7 @@ function cuerpoMensaje(m) {
 }
 
 function abrirMensaje(m) {
+  if (m.parchis) { entrarRed(m.parchis); return; }
   if (m.media) {
     const lista = [];
     let sitio = 0;
@@ -722,7 +723,7 @@ function generarMatrizQr(texto) {
   return m;
 }
 
-function pintarQrReal(url) {
+function pintarQrReal(url, donde) {
   const m = generarMatrizQr(url);
   const n = m.length;
   let rects = "";
@@ -732,6 +733,6 @@ function pintarQrReal(url) {
     }
   }
   const vb = n + 8;
-  document.getElementById("qrContenedor").innerHTML = '<svg viewBox="0 0 ' + vb + ' ' + vb +
-    '" shape-rendering="crispEdges" role="img" aria-label="Código para conectar el móvil"><rect width="' + vb + '" height="' + vb + '" fill="#fff"/>' + rects + "</svg>";
+  document.getElementById(donde || "qrContenedor").innerHTML = '<svg viewBox="0 0 ' + vb + ' ' + vb +
+    '" shape-rendering="crispEdges" role="img" aria-label="Código para abrir con la cámara del móvil"><rect width="' + vb + '" height="' + vb + '" fill="#fff"/>' + rects + "</svg>";
 }

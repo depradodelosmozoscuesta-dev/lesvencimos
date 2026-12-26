@@ -52,6 +52,12 @@ function globo(m) {
       caja.append(b);
     }
   }
+  if (canalClaveBuena(x.parchis)) {
+    const b = document.createElement("button");
+    b.textContent = "Jugar al parchís";
+    b.onclick = () => { location.href = "/parchis/#" + x.parchis; };
+    g.append(b);
+  }
   if (!x.propio && estado && estado.desde >= m.id) {
     const v = document.createElement("small");
     v.className = "visto"; v.textContent = "✓ En la tele";
@@ -163,6 +169,18 @@ async function escribir() {
   } catch (e) { decir(motivo(e), true); }
   $("enviar").disabled = false;
 }
+// Hace una partida, avisa a la tele y entra en ella.
+async function jugarParchis() {
+  const de = $("de").value.trim(), partida = canalClaveNueva();
+  if (!de) { decir("Falta tu nombre.", true); $("de").focus(); return; }
+  recordar("de", de);
+  $("parchis").disabled = true;
+  try {
+    await canal.escribir({ mensaje: { cid: "p" + Date.now() + Math.random().toString(36).slice(2), de: de, texto: "¿Echamos un parchís? Pulsa Jugar.", fotos: [], parchis: partida } });
+    location.href = "/parchis/#" + partida;
+  } catch (e) { decir(motivo(e), true); }
+  $("parchis").disabled = false;
+}
 
 // ---- Pastillas y citas ----
 
@@ -252,6 +270,7 @@ $("vMensajes").onclick = () => ver("m");
 $("vAgenda").onclick = () => ver("a");
 $("enviar").onclick = escribir;
 $("invitar").onclick = invitar;
+$("parchis").onclick = jugarParchis;
 $("mensaje").oninput = $("archivos").onchange = () => { borrador = null; };
 $("de").value = recuerdo("de");
 document.addEventListener("visibilitychange", cargar);
