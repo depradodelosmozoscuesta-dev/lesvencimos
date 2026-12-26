@@ -104,7 +104,7 @@
         var sitio = 'tallerM4.p.' + p.id, guardado = '{}', m = document.createElement('iframe');
         try { guardado = JSON.stringify(JSON.parse(localStorage.getItem(sitio) || '{}')); } catch (x) { /* empieza de cero */ }
         // Un marco aislado no puede usar el microfono: esos programas van con el permiso de la web, y su codigo se revisa antes de colgarlos.
-        m.setAttribute('sandbox', 'allow-scripts allow-modals' + (p.micro ? ' allow-same-origin' : ''));
+        m.setAttribute('sandbox', 'allow-scripts allow-modals' + (p.micro ? ' allow-same-origin' : '') + (p.bajar ? ' allow-downloads' : ''));
         if (p.micro) m.setAttribute('allow', 'microphone; camera');
         m.title = p.nombre;
         var antes = '<script>(' + memoria + ')(' + guardado.replace(/</g, '\\u003c') + ')<' + '/script>';
@@ -127,8 +127,8 @@
         $('marco').replaceChildren();
         $('visor').hidden = true;
         document.body.style.overflow = '';
-        var vista = h === '#taller' || h === '#retos' ? h.slice(1) : 'programas';
-        ['programas', 'retos', 'taller'].forEach(function (v) { $('vista-' + v).hidden = v !== vista; });
+        var vista = h === '#taller' || (h === '#retos' && $('retos')) ? h.slice(1) : 'programas';
+        ['programas', 'retos', 'taller'].forEach(function (v) { if ($('vista-' + v)) $('vista-' + v).hidden = v !== vista; });
         if (vista === 'retos' && !$('retos').firstChild) Retos.poner($('retos'), datos.retos, datos.nombreGuia, copiar);
         document.querySelectorAll('.vistas a').forEach(function (a) {
             if (a.getAttribute('href') === '#' + vista) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
