@@ -8,6 +8,12 @@ async function aB64(blob) { const r = new FileReader(); return new Promise((si, 
 function deB64(t) { const s = atob(t.replace(/\s+/g, "")), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); return b; }
 const cabeTalCual = t => t.isWellFormed?.() !== false && !/[\r\uFEFF]/.test(t) && !t.split("\n").some(l => { l = M4.strip(l); return M4.BLOQUES.includes(l) || M4.RE_CIERRE.test(l) || M4.RE_APERTURA.test(l); });
 
+/* La fecha y la hora como las quiere el M4: CET en invierno y CEST en verano. */
+function horaM4(d) {
+  const n2 = n => String(n).padStart(2, "0"), verano = d.getTimezoneOffset() < Math.max(new Date(d.getFullYear(), 0, 1).getTimezoneOffset(), new Date(d.getFullYear(), 6, 1).getTimezoneOffset());
+  return { fecha: d.getFullYear() + "-" + n2(d.getMonth() + 1) + "-" + n2(d.getDate()), hora: n2(d.getHours()) + ":" + n2(d.getMinutes()) + (verano ? " CEST" : " CET") };
+}
+
 /* ids: los archivos que van (null = todos). medios: "fuera", "dentro" (en base64) o "aparte" (para el ZIP).
  * Devuelve { texto, van, fuera, aparte: [{ nombre, datos }] }. */
 async function copiaHacer(ids, medios) {
@@ -23,11 +29,10 @@ async function copiaHacer(ids, medios) {
     lista.push({ pieza: piezas.length + 2, nombre: a.nombre, clase: a.clase, va: sirve ? "texto" : "base64", tipo: txt ? "" : a.datos.type, ...(Object.keys(partida).length ? { partida } : {}) });
     piezas.push(cuerpo);
   }
-  const d = new Date(), n2 = n => String(n).padStart(2, "0"), num = n => String(n).padStart(3, "0");
-  const verano = d.getTimezoneOffset() < Math.max(new Date(d.getFullYear(), 0, 1).getTimezoneOffset(), new Date(d.getFullYear(), 6, 1).getTimezoneOffset());
+  const d = new Date(), n2 = n => String(n).padStart(2, "0"), num = n => String(n).padStart(3, "0"), cuando = horaM4(d);
   const abre = (n, a) => "[C-" + num(n) + " | ARCHIVO: " + (nombreLimpio(a) || "archivo") + " | VERSION: 1 | ACCION: CREAR]";
   const texto = ["=== ENCABEZADO ===", "ID: M-JOR-" + [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()].map(n2).join(""), "RESPONDE_A: NINGUNO", "PROYECTO: Entorno_M4", "CLAVE_PROGRAMA: " + CLAVE_COPIA, "DE: JORGE", "PARA: TODOS",
-    "FECHA: " + d.getFullYear() + "-" + n2(d.getMonth() + 1) + "-" + n2(d.getDate()), "HORA: " + n2(d.getHours()) + ":" + n2(d.getMinutes()) + (verano ? " CEST" : " CET"), "ORIGEN: ENCARGO_JORGE", "ESTADO: PROPUESTA", "ASUNTO: Copia del Escritorio M4 (" + lista.length + (lista.length === 1 ? " archivo)" : " archivos)"),
+    "FECHA: " + cuando.fecha, "HORA: " + cuando.hora, "ORIGEN: ENCARGO_JORGE", "ESTADO: PROPUESTA", "ASUNTO: Copia del Escritorio M4 (" + lista.length + (lista.length === 1 ? " archivo)" : " archivos)"),
     "=== EXPLICACION ===", "[E-01] Copia hecha por el Escritorio M4. Para recuperarla: Archivos, Traer del aparato.", "[E-02] C-001 es la lista. Las demas piezas son los archivos, en ese orden. Donde pone base64, el archivo va codificado.",
     "=== CODIGO ===", abre(1, "copia_m4.json"), JSON.stringify(lista, null, 1), "[/C-001]", ...piezas.flatMap((c, i) => [abre(i + 2, lista.find(x => x.pieza === i + 2).nombre), c, "[/C-" + num(i + 2) + "]"]), "=== FIN_MENSAJE ===", ""].join("\n");
   return { texto, van: lista.length, fuera: l.length - van.length, aparte };

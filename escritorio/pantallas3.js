@@ -1,5 +1,5 @@
 "use strict";
-/* Montar mensajes M4 y copias de seguridad. */
+/* Montar mensajes M4 y la pantalla de Sistema. */
 async function mensajesM4() {
   const es = [];
   for (const x of await discoLista()) if (x.clase === "texto" && /\.m4$/i.test(x.nombre)) es.push({ ruta: x.nombre, id: x.id, datos: M4.codificar((await discoLeer(x.id)).datos) });
@@ -47,7 +47,7 @@ PANTALLAS.montar = async (panel, clave, modo, hasta) => {
     let n = 0; for (const [nombre, datos] of Object.entries(archivos)) { const ya = await discoPorNombre(nombre); if (ya && ya.datos === datos) continue; await discoHacer(ya && typeof ya.datos === "string" && ya.clase !== "programa" ? "CAMBIAR" : "CREAR", ya && typeof ya.datos === "string" && ya.clase !== "programa" ? ya.id : null, { nombre, clase: /\.m4w$/i.test(nombre) ? "m4w" : "texto", datos }); n++; }
     avisa(n ? (n === 1 ? "1 archivo guardado" : n + " archivos guardados") + ". Están en Archivos." : "Ya estaban guardados e iguales."); }) }, "Guardar los archivos");
   panel.append(crea("div.fila", {}, entrada ? crea("button.si", { onclick: intenta(async () => {
-    const p = { programa: 1, clave, entrada, mensajes: usadosAqui, archivos }, x = await progInstalar(p, progTitulo(p)); avisa(x.igual ? "Ya estaba instalado, igual." : "Instalado. En la Cola puedes deshacerlo."); if (v === vuelta) ve("programa", x.id); }) }, "Instalar y abrir") : "", guarda,
+    const p = { programa: 1, clave, entrada, mensajes: usadosAqui, archivos }, x = await progInstalar(p, progTitulo(p)); avisa(x.igual ? "Ya estaba instalado, igual." : "Instalado. En la cola puedes deshacerlo."); if (v === vuelta) ve("programa", x.id); }) }, "Instalar y abrir") : "", guarda,
     crea("button", { onclick: intenta(async () => { const t = await sacar(clave + ".zip", new Blob([M4.zip(r.archivos)], { type: "application/zip" })); if (t) avisa(t); }) }, "Sacar en ZIP")));
   if (!entrada) panel.append(crea("p.nota", {}, "No trae ninguna página .html, así que aquí no se puede abrir. Los programas en C, Java o Python se montan, y luego se compilan o se ejecutan fuera."));
   const hojas = M4.hojas(r.paginas, 1e9);
@@ -62,27 +62,46 @@ function hojaDe(h) {
 }
 const listaMensajes = (ms, es, hasta) => crea("ul.lista", {}, ...[...ms].sort(M4.crono).reverse().map((m, i) => { const e = es.find(x => x.ruta === m.ruta); return crea("li", {}, crea("button.que", { onclick: () => ve("ver", e.id) }, crea("b", {}, m.campo("ID") + " · " + m.campo("ASUNTO")), crea("span", {}, m.campo("DE") + " · " + m.campo("FECHA") + " " + m.campo("HORA") + " · " + m.campo("ESTADO"))), hasta && i ? crea("button", { onclick: () => hasta(m) }, "Montar hasta aquí") : ""); }));
 
-/* ---- Copias ---- */
+/* ---- Sistema: tus datos, mantenimiento y acerca de ---- */
 const codigoBonito = c => c.replace(/(.{4})(?=.)/g, "$1 ");
 async function pasarFuera(ids, sitio) {
   sitio.replaceChildren(crea("p.nota", {}, "Cifrando y dejándolo en el Buzón…"));
   try { const c = await copiaHacer(ids, ids ? "dentro" : "fuera"), codigo = await pasaDejar(c.texto);
-    sitio.replaceChildren(crea("p", {}, "En el otro aparato, abre el escritorio, toca Copias y escribe este código:"), crea("p.codigo", {}, codigoBonito(codigo)), crea("p.nota", {}, "Vale una vez y dura 7 días. Quien tenga el código puede recogerlo." + (c.fuera ? " Las fotos y los vídeos no van." : "")));
+    sitio.replaceChildren(crea("p", {}, "En el otro aparato, abre el escritorio, toca Sistema y escribe este código:"), crea("p.codigo", {}, codigoBonito(codigo)), crea("p.nota", {}, "Vale una vez y dura 7 días. Quien tenga el código puede recogerlo." + (c.fuera ? " Las fotos y los vídeos no van." : "")));
   } catch (e) { sitio.replaceChildren(); throw e; }
 }
-PANTALLAS.copias = async panel => {
-  const v = vuelta, l = await discoLista(); if (v !== vuelta) return;
-  const medios = l.filter(esMedio), sitio = crea("div", { "aria-live": "polite" }), dia = new Date().toLocaleDateString("sv"), entra = crea("input", { type: "text", autocapitalize: "characters", autocomplete: "off", spellcheck: false, placeholder: "Código de 12 letras y números", "aria-label": "Código" });
+PANTALLAS.sistema = async panel => {
+  const v = vuelta, l = await discoLista(), n = (await discoTarjetas()).length, ocupa = await discoOcupa(); if (v !== vuelta) return;
+  const medios = l.filter(esMedio), sitio = crea("div", { "aria-live": "polite" }), quedan = crea("div", { "aria-live": "polite" }), dia = new Date().toLocaleDateString("sv"), entra = crea("input", { type: "text", autocapitalize: "characters", autocomplete: "off", spellcheck: false, placeholder: "Código de 12 letras y números", "aria-label": "Código" });
   const recoge = intenta(async () => {
     const c = codigoLimpio(entra.value); if (c.length !== 12 || [...c].some(x => !LETRAS.includes(x))) { avisa("El código tiene 12 letras y números, sin 0, 1, I ni O."); return; }
-    const r = await pasaCoger(c), q = await copiaMeter(r.texto); r.borra().catch(() => {}); entra.value = ""; avisa(diceCopia(q)); if (q.nuevos && v === vuelta) ve("archivos"); });
+    const r = await pasaCoger(c), q = await copiaMeter(r.texto); avisa(q.otras ? "Hay partidas que no han entrado. Míralo debajo del código." : diceCopia(q));
+    if (q.otras) {                                            // algo se ha quedado sin entrar: la copia no se borra sola
+      if (v === vuelta) quedan.replaceChildren(crea("p", {}, diceCopia(q)), crea("p.nota", {}, "La copia sigue en el Buzón con el mismo código, hasta 7 días desde que se dejó."),
+        crea("div.fila", {}, botonSeguro("Borrar del Buzón", "¿Seguro? No se recupera", async () => { await r.borra(); entra.value = ""; quedan.replaceChildren(); avisa("Borrada del Buzón."); })));
+      return;
+    }
+    r.borra().catch(() => {}); entra.value = ""; quedan.replaceChildren(); if (q.nuevos && v === vuelta) ve("archivos"); });
   entra.addEventListener("keydown", e => { if (e.key === "Enter" && entra.value) recoge(); });
-  panel.append(crea("p", {}, "Todo lo tuyo está solo en este aparato. Si lo pierdes o borras sus datos, se va. Haz una copia de vez en cuando."),
+  const firma = crea("input", { id: "firma", placeholder: "ESCRITORIO", maxlength: "20", autocapitalize: "characters", autocomplete: "off", spellcheck: false }); firma.value = firmaDe() === "ESCRITORIO" ? "" : firmaDe();
+  const ponFirma = intenta(async () => {
+    const f = firma.value.normalize("NFD").replace(/\p{M}+/gu, "").toUpperCase().trim().replace(/\s+/g, "_");
+    if (f && (!M4.esRemitente(f) || ["CLAUDE", "GEMINI", "GROK_BOT"].includes(f))) { avisa("Esa firma no vale. Usa letras y números, de 2 a 20, y no el nombre de una IA."); return; }
+    localStorage.setItem("m4-firma", f); firma.value = f; avisa(f ? "Desde ahora firmas como " + f + "." : "Desde ahora firma ESCRITORIO."); });
+  firma.addEventListener("keydown", e => { if (e.key === "Enter") ponFirma(); });
+  panel.append(crea("h2.aparte", { style: "margin-top:0" }, "Tus datos"), crea("p", {}, "Todo lo tuyo está solo en este aparato. Si lo pierdes o borras sus datos, se va. Haz una copia de vez en cuando."),
     crea("div.fila", {}, crea("button.si", { disabled: l.length === medios.length, onclick: intenta(async () => { const c = await copiaHacer(null, "fuera"), t = await sacar("copia-escritorio-" + dia + ".m4", new Blob([c.texto], { type: "text/plain" })); if (t) avisa(t); }) }, "Copia ligera (M4)"),
       crea("button", { disabled: !l.length, onclick: intenta(async () => { const c = await copiaHacer(null, "aparte"), t = await sacar("copia-escritorio-" + dia + ".zip", await zipHacer([{ nombre: "copia.m4", datos: new Blob([c.texto]) }, ...c.aparte])); if (t) avisa(t); }) }, "Copia completa (ZIP)"), botonTraer("Recuperar una copia")),
     crea("p.nota", {}, "La ligera lleva textos, páginas, mensajes, programas y partidas. La completa, también tus fotos y vídeos" + (medios.length ? " (" + medios.length + ", " + pesoEn(medios.reduce((s, x) => s + x.peso, 0)) + ")" : "") + ". Recuperar no pisa nada: lo que falta entra con su tarjeta."),
-    crea("h2.aparte", {}, "Pasar a otro aparato"), crea("div.fila", {}, crea("button", { disabled: l.length === medios.length, onclick: intenta(() => pasarFuera(null, sitio)) }, "Dejar una copia ligera en el Buzón")), sitio,
-    crea("div.buscar", {}, entra, crea("button.si", { onclick: recoge }, "Recoger")));
+    crea("h3.aparte", {}, "Pasar a otro aparato"), crea("div.fila", {}, crea("button", { disabled: l.length === medios.length, onclick: intenta(() => pasarFuera(null, sitio)) }, "Dejar una copia ligera en el Buzón")), sitio,
+    crea("div.buscar", {}, entra, crea("button.si", { onclick: recoge }, "Recoger")), quedan,
+    crea("h2.aparte", {}, "Mantenimiento"), crea("p", {}, "Tus archivos ocupan " + pesoEn(ocupa.vivo) + ". Lo guardado para deshacer y ver los cambios, " + pesoEn(ocupa.total - ocupa.vivo) + "."),
+    n ? crea("p.nota", {}, "Al vaciar la cola se borran las versiones viejas: ya no podrás deshacer ni ver qué cambió.") : "",
+    crea("div.fila", {}, n ? botonSeguro("Vaciar la cola", "Toca otra vez: no tiene vuelta", async () => { const x = await discoVaciar(); avisa("Cola vacía. Se han liberado " + pesoEn(x) + "."); if (v === vuelta) pantalla(); }) : crea("p.nota", {}, "La cola está vacía.")),
+    crea("h2.aparte", {}, "Acerca de"), crea("p", {}, "Escritorio M4 " + VERSION_ESCRITORIO + "."),
+    crea("label", { for: "firma", style: "margin-top:16px" }, "Tu firma en los mensajes M4 de la cola"), crea("div.buscar", {}, firma, crea("button", { onclick: ponFirma }, "Poner")),
+    crea("div.fila", {}, ...[["Ayuda", "ayuda.m4w"], ["Instalar", "instalar.m4w"], ["Normas de publicidad", "publicidad.m4w"]].map(([t, d]) => crea("button", { onclick: () => ve("navegar", d) }, t))));
 };
+PANTALLAS.copias = PANTALLAS.sistema;                        // la direccion de antes
 const diceCopia = q => (q.nuevos ? q.nuevos === 1 ? "Ha entrado 1 archivo." : "Han entrado " + q.nuevos + " archivos." : "No había nada nuevo.") + (q.iguales ? " " + q.iguales + " ya estaba" + (q.iguales > 1 ? "n" : "") + " igual." : "")
   + (q.partidas ? " Partidas recuperadas: " + q.partidas + "." : "") + (q.otras ? " Hay " + q.otras + (q.otras > 1 ? " partidas distintas" : " partida distinta") + " en la copia, y se queda la de aquí. Para usar la otra, borra esta en el programa y recupera otra vez." : "");

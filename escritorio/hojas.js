@@ -104,9 +104,9 @@ M4.generales = function (paginas) {
 // ---- nombres, pegar un mensaje, aprobar y ZIP
 (function (M4) {
 'use strict';
-/** Nombre corto del estandar 3.2: AAMMDD-NN-X-Proyecto.m4 */
+/** Nombre corto: AAMMDD-NN-X-Proyecto.m4; X es C, G, K o J, y para los demas nombres su prefijo (AND, PAB...) */
 M4.nombreCorto = function (m) {
-    var de = { CLAUDE: 'C', GEMINI: 'G', GROK_BOT: 'K' }[m.campo('DE')] || 'J';
+    var de = { CLAUDE: 'C', GEMINI: 'G', GROK_BOT: 'K', JORGE: 'J' }[m.campo('DE')] || (M4.RE_ID.exec(m.campo('ID')) || [])[1] || M4.prefijoDe(m.campo('DE'));
     var n = m.campo('ID').replace(/[^0-9]/g, '').padStart(2, '0').slice(-2), f = m.campo('FECHA');
     var p = m.campo('PROYECTO').normalize('NFD').replace(/\p{M}+/gu, '').split(/[^A-Za-z0-9]+/).filter(Boolean).map(function (x) {
         return x.charAt(0).toUpperCase() + (x === x.toUpperCase() ? x.substring(1).toLowerCase() : x.substring(1));

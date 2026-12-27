@@ -35,6 +35,8 @@ async function discoTodo(modo, hacer) {
 /* archivos: { id, version, nombre, clase, peso, hora }. version null = borrado o deshecho. */
 const discoLista = () => discoTodo("readonly", async a => (await pedir(a.getAll())).filter(x => x.version !== null).sort((x, y) => y.hora - x.hora));
 const discoTarjetas = () => discoTodo("readonly", (a, v, t) => pedir(t.getAll()));
+/* Una version guardada, aunque ya no sea la de ahora. null si no hay. */
+const discoVersion = v => v === null || v === undefined ? null : discoTodo("readonly", async (a, w) => (await pedir(w.get(v))) || null);
 const discoLeer = id => discoTodo("readonly", async (a, v) => {
   const x = await pedir(a.get(id));
   return x && x.version !== null ? { ...x, datos: (await pedir(v.get(x.version))).datos } : null;
@@ -68,6 +70,9 @@ const discoNombreLibre = (lista, nombre, id) => {
   for (let i = 2; ; i++) { const n = m[1] + " " + i + (m[2] || ""); if (!usado(n)) return n; }
 };
 
+/* archivos.vers cuenta las versiones M4 de cada archivo y nunca retrocede; ver y n guardan las de lo que queda al vaciar. */
+const discoCuenta = (tarjetas, x) => Math.max(x.vers || 0, tarjetas.filter(c => c.archivo === x.id).length);
+
 /* accion: CREAR, CAMBIAR, BORRAR o DESCARGAR. que: { nombre, clase, datos }. clase: texto, m4w, imagen, video o programa. */
 function discoHacer(accion, id, que) {
   const peso = que ? (typeof que.datos === "string" ? new TextEncoder().encode(que.datos).length : que.datos.size) : 0;
@@ -84,9 +89,10 @@ function discoHacer(accion, id, que) {
       if (!x) { x = { version: null, nombre, clase: que.clase, peso, hora }; x.id = await pedir(a.add(x)); }
     }
     // Lo que estaba deshecho en este archivo ya no se puede rehacer: el archivo ha seguido otro camino.
-    for (const c of await pedir(t.getAll())) if (c.archivo === x.id && !c.hecha && !c.caducada) await pedir(t.put({ ...c, caducada: true }));
+    const todas = await pedir(t.getAll()); x.vers = discoCuenta(todas, x) + 1;
+    for (const c of todas) if (c.archivo === x.id && !c.hecha && !c.caducada) await pedir(t.put({ ...c, caducada: true }));
     await discoPoner(a, v, x, despues);
-    const n = await pedir(t.add({ hora, accion, archivo: x.id, nombre: x.nombre || nombreViejo, antes, despues, hecha: true, caducada: false }));
+    const n = await pedir(t.add({ hora, accion, archivo: x.id, nombre: x.nombre || nombreViejo, antes, despues, hecha: true, caducada: false, ver: x.vers, firma: firmaDe() }));
     return { id: x.id, nombre: x.nombre, n };
   });
 }
@@ -114,8 +120,13 @@ const discoGirar = n => discoTodo("readwrite", async (a, v, t) => {
 
 /* Tira para siempre lo que ya no esta a la vista: versiones viejas, borrados, deshechos y sus partidas. */
 const discoVaciar = () => discoTodo("readwrite", async (a, v, t, g) => {
-  const usadas = new Set();
-  for (const x of await pedir(a.getAll())) if (x.version === null) await pedir(a.delete(x.id)); else usadas.add(x.version);
+  const usadas = new Set(), tarjetas = await pedir(t.getAll());
+  for (const x of await pedir(a.getAll())) {
+    if (x.version === null) { await pedir(a.delete(x.id)); continue; }
+    usadas.add(x.version); x.vers = discoCuenta(tarjetas, x);
+    const c = tarjetas.find(y => y.despues === x.version); if (c) { x.n = c.n; x.ver = c.ver || tarjetas.filter(y => y.archivo === x.id && y.n <= c.n).length; }
+    await pedir(a.put(x));
+  }
   let tirado = 0;
   for (const w of await pedir(v.getAll())) if (!usadas.has(w.v)) { tirado += w.peso; await pedir(v.delete(w.v)); }
   const quedan = new Set(await pedir(a.getAllKeys()));

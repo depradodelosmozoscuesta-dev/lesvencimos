@@ -52,30 +52,22 @@ async function redWeb(url) {
 
 const deMeta = (m, c) => m && m[c] ? new DOMParser().parseFromString(m[c].value, "text/html").body.textContent.replace(/\s+/g, " ").trim() : "";
 
-/* clase: imagen o video. Devuelve fichas M4W listas para ensenar. */
-async function mediosBuscar(clase, que) {
-  const info = clase === "video" ? "&prop=videoinfo&viprop=url%7Csize%7Cmime%7Cderivatives%7Cextmetadata" : "&prop=imageinfo&iiprop=url%7Csize%7Cmime%7Cextmetadata&iiurlwidth=960";
-  const { blob } = await redBajar(COMMONS + "&gsrlimit=12&gsrsearch=" + encodeURIComponent("filetype:" + (clase === "video" ? "video " : "bitmap ") + que) + info)
+/* Videos de Wikimedia Commons. Devuelve fichas M4W listas para ensenar. */
+async function mediosBuscar(que) {
+  const { blob } = await redBajar(COMMONS + "&gsrlimit=12&gsrsearch=" + encodeURIComponent("filetype:video " + que) + "&prop=videoinfo&viprop=url%7Csize%7Cmime%7Cderivatives%7Cextmetadata")
     .catch(e => { throw e.clave === "CERRADA" ? new ErrorRed("LLENO") : e; }); // cuando esta ocupado contesta sin el permiso para otras webs
   let d; try { d = JSON.parse(await blob.text()); } catch { throw new ErrorRed("LLENO"); }
   if (d.error) throw new ErrorRed("LLENO");
   const fichas = [];
   for (const p of ((d.query || {}).pages || []).sort((a, b) => a.index - b.index)) {
-    const i = (p.videoinfo || p.imageinfo || [])[0]; if (!i) continue;
-    const titulo = p.title.replace(/^[^:]+:/, "").replace(/\.\w+$/, "").replace(/_/g, " ");
-    const c = { TITULO: titulo.slice(0, 200), AUTOR: deMeta(i.extmetadata, "Artist").slice(0, 120), LICENCIA: deMeta(i.extmetadata, "LicenseShortName").slice(0, 60) };
-    if (clase === "video") {
-      const segundos = Math.round(i.duration || 0);
-      // La version mas grande que no pase de 480 de alto. Su peso es una cuenta: bits por segundo por segundos.
-      const op = (i.derivatives || []).filter(x => /webm|mp4/.test(x.type || "") && x.bandwidth && x.height && x.height <= 480 && !/\.m3u8/.test(x.src)).sort((a, b) => b.height - a.height || a.bandwidth - b.bandwidth)[0];
-      Object.assign(c, op ? { DIRECCION: op.src, PESO: String(Math.round(op.bandwidth * segundos / 8)), ANCHO: String(op.width), ALTO: String(op.height) } : { DIRECCION: i.url, PESO: String(i.size), ANCHO: String(i.width), ALTO: String(i.height) });
-      if (segundos) c.DURACION = String(segundos);
-    } else {
-      const chica = i.thumburl && i.thumbwidth < i.width;
-      Object.assign(c, { DIRECCION: chica ? i.thumburl : i.url, ANCHO: String(chica ? i.thumbwidth : i.width), ALTO: String(chica ? i.thumbheight : i.height) });
-      if (!chica) c.PESO = String(i.size);
-    }
-    fichas.push({ tipo: clase === "video" ? "VIDEO" : "IMAGEN", campos: c, texto: deMeta(i.extmetadata, "ImageDescription").slice(0, 300), aprox: clase === "video" });
+    const i = (p.videoinfo || [])[0]; if (!i) continue;
+    const titulo = p.title.replace(/^[^:]+:/, "").replace(/\.\w+$/, "").replace(/_/g, " "), segundos = Math.round(i.duration || 0);
+    // La version mas grande que no pase de 480 de alto. Su peso es una cuenta: bits por segundo por segundos.
+    const op = (i.derivatives || []).filter(x => /webm|mp4/.test(x.type || "") && x.bandwidth && x.height && x.height <= 480 && !/\.m3u8/.test(x.src)).sort((a, b) => b.height - a.height || a.bandwidth - b.bandwidth)[0];
+    const c = { TITULO: titulo.slice(0, 200), AUTOR: deMeta(i.extmetadata, "Artist").slice(0, 120), LICENCIA: deMeta(i.extmetadata, "LicenseShortName").slice(0, 60),
+      ...(op ? { DIRECCION: op.src, PESO: String(Math.round(op.bandwidth * segundos / 8)), ANCHO: String(op.width), ALTO: String(op.height) } : { DIRECCION: i.url, PESO: String(i.size), ANCHO: String(i.width), ALTO: String(i.height) }) };
+    if (segundos) c.DURACION = String(segundos);
+    fichas.push({ tipo: "VIDEO", campos: c, texto: deMeta(i.extmetadata, "ImageDescription").slice(0, 300), aprox: true });
   }
   return fichas;
 }

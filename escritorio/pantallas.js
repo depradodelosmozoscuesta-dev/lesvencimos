@@ -4,10 +4,9 @@ const ICONOS = {
   archivos: ["Archivos", "M6 12h13l4 5h19v21H6z"], escribir: ["Escribir", "M10 38l2-9L32 9l7 7-20 20zM28 13l7 7"],
   navegar: ["Navegar", "M24 6a18 18 0 1 0 0 36 18 18 0 0 0 0-36M6 24h36M24 6c-7 5-7 31 0 36M24 6c7 5 7 31 0 36"],
   periodico: ["Periódico", "M6 10h30v28H10a4 4 0 0 1-4-4zM36 18h6v16a4 4 0 0 1-4 4M12 17h18M12 24h8M12 30h8M25 24h5v6h-5z"],
-  medios: ["Medios", "M6 10h36v28H6zM6 32l10-10 8 8 6-5 12 10M32 16a2.500 2.500 0 1 0 .1 0"],
+  medios: ["Audio y vídeo", "M6 9h36v25H6zM20 15l10 6.500-10 6.500zM16 41h16"],
   montar: ["Montar", "M8 8h14v14H8zM26 8h14v14H26zM8 26h14v14H8zM33 27v12M27 33h12"],
-  cola: ["Cola", "M6 12h28M6 24h20M6 36h20M34 22l-6 6 6 6M28 28h9a5 5 0 0 0 0-10h-3"],
-  copias: ["Copias", "M8 14h24v26H8zM14 14V8h26v26h-8M20 21v12M15 28l5 5 5-5"] };
+  sistema: ["Sistema", "M6 13h17M31 13h11M27 9v8M6 24h7M21 24h21M17 20v8M6 35h21M35 35h7M31 31v8"] };
 const DIBUJO_PROGRAMA = "M8 8h32v32H8zM8 16h32M20 22l10 6-10 6z";
 const PERIODICOS = [["Portada", "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada"], ["España", "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/espana/portada"],
   ["Cultura", "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/cultura/portada"], ["Gente", "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/gente/portada"]];
@@ -25,12 +24,12 @@ PANTALLAS.inicio = async panel => {
   const l = await discoLista(), pr = l.filter(seAbre), t = (await discoTarjetas()).reverse(); if (v !== vuelta) return;
   document.body.classList.add("casa");
   panel.append(crea("div.lanzador", {}, pr.length ? crea("div.suyos", { role: "group", "aria-label": "Tus programas" }, ...pr.map(x => icono(x.nombre.replace(/\.html?$/i, ""), DIBUJO_PROGRAMA, () => ve("programa", x.id)))) : "", caja),
-    crea("section.trabajo", {}, crea("h2", {}, t.length || !l.length ? "Cola" : "Tus archivos"), t.length ? listaCola(t, 40) : l.length ? listaArchivos(l.slice(0, 40)) : crea("p.nota", {}, "Aquí irá saliendo todo lo que hagas, para abrirlo o deshacerlo.")));
+    crea("section.trabajo", {}, crea("div.cabeza", {}, crea("h2", {}, t.length || !l.length ? "Cola" : "Tus archivos"), t.length || l.length ? crea("button", { "aria-label": t.length ? "Ver toda la cola" : "Ver todos los archivos", onclick: () => ve(t.length ? "cola" : "archivos") }, "Ver todo") : ""), t.length ? listaCola(t) : l.length ? listaArchivos(l.slice(0, 40)) : crea("p.nota", {}, "Aquí irá saliendo todo lo que hagas, para leerlo o deshacerlo.")));
   if (APARATO.tele) { document.documentElement.classList.add("con-mando"); panel.querySelector(".icono").focus(); } // con el mando se empieza por lo primero
 };
 
 const CLASES = { texto: "Texto", m4w: "Página M4W", imagen: "Imagen", video: "Vídeo", programa: "Programa" };
-const TIPOS = { Todo: () => true, Programas: x => seAbre(x), "Páginas": x => x.clase === "m4w", M4: x => /\.m4$/i.test(x.nombre), Textos: x => x.clase === "texto" && !esWeb(x.nombre) && !/\.m4$/i.test(x.nombre), Medios: esMedio };
+const TIPOS = { Todo: () => true, Programas: x => seAbre(x), "Páginas": x => x.clase === "m4w", M4: x => /\.m4$/i.test(x.nombre), Textos: x => x.clase === "texto" && !esWeb(x.nombre) && !/\.m4$/i.test(x.nombre), Fotos: x => x.clase === "imagen", "Vídeos": x => x.clase === "video" };
 const listaArchivos = (l, trozos) => crea("ul.lista", {}, ...l.map(x => crea("li", {}, crea("button.que", { onclick: () => ve("ver", x.id) }, crea("b", {}, x.nombre), crea("span", {}, CLASES[x.clase] + " · " + pesoEn(x.peso) + " · " + horaEn(x.hora)), trozos && trozos.get(x.id) ? crea("span", {}, trozos.get(x.id)) : ""))));
 
 PANTALLAS.archivos = async (panel, tipo) => {
@@ -90,7 +89,7 @@ async function traerZip(zip, m4) {
 
 PANTALLAS.ver = async (panel, id) => {
   const v = vuelta, a = await discoLeer(+id); if (v !== vuelta) return;
-  if (!a) { panel.append(crea("p", {}, "Ese archivo ya no está. En la Cola puedes recuperarlo.")); return; }
+  if (!a) { panel.append(crea("p", {}, "Ese archivo ya no está. En la cola puedes recuperarlo.")); return; }
   $("titulo").textContent = a.nombre;
   const texto = typeof a.datos === "string", prog = a.clase === "programa" ? paqueteDe(a) : null, sitio = crea("div", { "aria-live": "polite" });
   const blob = () => prog ? new Blob([M4.zip(Object.entries(prog.archivos).map(([nombre, t]) => ({ nombre, datos: /^data:[^,]*;base64,/.test(t) ? deB64(t.slice(t.indexOf(",") + 1)) : M4.codificar(t) })))], { type: "application/zip" }) : texto ? new Blob([a.datos], { type: "text/plain" }) : a.datos;
@@ -102,9 +101,9 @@ PANTALLAS.ver = async (panel, id) => {
   panel.append(crea("div.fila", {}, abre ? crea("button.si", { onclick: () => ve("programa", id) }, "Abrir") : "", texto && !prog ? crea(abre ? "button" : "button.si", { onclick: () => ve("escribir", id) }, "Cambiar") : "",
     crea("button", { onclick: () => { renombra.hidden = !renombra.hidden; if (!renombra.hidden) nuevo.focus(); } }, "Cambiar nombre"),
     crea("button", { onclick: intenta(async () => { const t = await sacar(prog ? a.nombre + ".zip" : a.nombre, blob()); if (t) avisa(t); }) }, "Sacar al aparato"),
-    crea("button", { onclick: intenta(() => pasarFuera([a.id], sitio)) }, "Pasar a otro aparato"),
+    crea("button", { onclick: intenta(() => verEnM4(a)) }, "Ver en M4"), crea("button", { onclick: intenta(() => pasarFuera([a.id], sitio)) }, "Pasar a otro aparato"),
     abre && Object.keys(await partidaLeer(a.id)).length ? botonSeguro("Borrar la partida", "¿Seguro? No se recupera", async () => { await partidaPoner(a.id, null); avisa("Partida borrada."); if (v === vuelta) pantalla(); }) : "",
-    crea("button.no", { onclick: intenta(async () => { await discoHacer("BORRAR", a.id, null); avisa("Borrado. En la Cola puedes deshacerlo."); ve("archivos"); }) }, "Borrar")), renombra, sitio);
+    crea("button.no", { onclick: intenta(async () => { await discoHacer("BORRAR", a.id, null); avisa("Borrado. En la cola puedes deshacerlo."); ve("archivos"); }) }, "Borrar")), renombra, sitio);
   if (abre) panel.append(crea("p.nota", {}, prog && prog.mensajes.length ? "Montado aquí con " + prog.mensajes.join(", ") + "." : "Viene de fuera, sin tarjetas M4 revisadas aquí. Se abre en una caja cerrada."));
   if (prog) { panel.append(...Object.entries(prog.archivos).map(([n, t]) => { const d = crea("details.hoja", {}, crea("summary", {}, crea("b", {}, n), crea("span", {}, pesoEn(new Blob([t]).size)))); d.addEventListener("toggle", () => { if (d.open && d.childElementCount === 1) d.append(crea("pre", { tabindex: "0" }, t.slice(0, 200000) + (t.length > 200000 ? "\n…" : ""))); }); return d; })); return; }
   if (a.clase === "m4w") { const er = m4wLeer(a.datos).errores; if (er.length) panel.append(crea("p", {}, "Esta página tiene líneas mal escritas:"), crea("ul.errores", {}, ...er.slice(0, 20).map(e => crea("li", {}, "Línea " + e.linea + ": " + e.aviso)))); }

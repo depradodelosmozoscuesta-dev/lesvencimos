@@ -1,5 +1,6 @@
 "use strict";
 /* Las pantallas del escritorio. La direccion (#/navegar/...) dice que pantalla se ve, y por eso el boton Atras funciona. */
+const VERSION_ESCRITORIO = "0.2.2";
 const $ = id => document.getElementById(id);
 const FALLOS = {
   SIN_RED: "No hay internet ahora mismo.", CERRADA: "Esa web no deja traer esto desde aquí.", LLENO: "El servidor está ocupado. Prueba dentro de un minuto.",
@@ -7,9 +8,9 @@ const FALLOS = {
   ZIP_REPETIDO: "Ese ZIP trae dos archivos con el mismo nombre en carpetas distintas, y aquí todavía no se puede.",
   OTRO_TIPO: "Eso no es una página de texto.", PUERTA: "La puerta para leer webs normales no está abierta todavía.", DIRECCION_MALA: "La dirección no vale. Tiene que ser de una web con https.",
   NO_CONTESTA: "Esa web no contesta.", DA_VUELTAS: "Esa web manda de un sitio a otro y no acaba.", RSS_ROTO: "Ese periódico no se entiende.", FOTO: "Esa foto no se puede abrir.",
-  NO_ESTA: "Ese archivo ya no está.", NO_SE_PUEDE: "Esa tarjeta ya no se puede cambiar.",
+  NO_ESTA: "Ese archivo ya no está.", NO_SE_PUEDE: "Esa acción ya no se puede cambiar.",
   PROGRAMA_ROTO: "Ese programa está dañado.", COPIA_VACIA: "Todavía no hay nada que copiar.", COPIA_ROTA: "Esa copia está dañada o no es del escritorio.", ZIP_ROTO: "Ese ZIP está dañado o tiene contraseña.",
-  NO_CABE_PASAR: "Por el Buzón caben 10 MB ya comprimidos. Usa la copia en archivo.", CODIGO_NADA: "Con ese código no hay nada. Revísalo, o puede que ya se haya recogido.", NO_SACA: "El aparato no ha dejado guardarlo.", NO_TEXTO: "Ese tipo de archivo todavía no se abre aquí." };
+  NO_CABE_PASAR: "Por el Buzón caben 10 MB ya comprimidos. Usa la copia en archivo.", CODIGO_NADA: "Con ese código no hay nada. Revísalo, o puede que ya se haya recogido.", NO_COPIA: "El aparato no ha dejado copiarlo. Prueba a sacarlo.", NO_SACA: "El aparato no ha dejado guardarlo.", NO_TEXTO: "Ese tipo de archivo todavía no se abre aquí." };
 const falloEn = e => e && e.name === "QuotaExceededError" ? "No queda sitio en el aparato para guardarlo." :
   FALLOS[e && (e.clave || e.message)] || (/^ESTADO_/.test(e && e.clave || "") ? "Esa web contesta con un error (" + e.clave.slice(7) + "). Puede que no deje leerla desde fuera." : "No ha salido bien. Vuelve a intentarlo.");
 const pesoEn = n => n < 1000 ? n + " B" : n < 1e6 ? (n / 1e3).toLocaleString("es-ES", { maximumFractionDigits: 1 }) + " kB" : (n / 1e6).toLocaleString("es-ES", { maximumFractionDigits: 2 }) + " MB";
