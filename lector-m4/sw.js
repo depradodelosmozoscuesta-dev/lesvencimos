@@ -4,7 +4,7 @@
  * Codigo propio de dominio publico (CC0).
  */
 'use strict';
-var CAJA = 'lector-m4-0.2';
+var CAJA = 'lector-m4-0.3.1';
 var ARCHIVOS = ['./', 'estilo.css', 'nucleo.js', 'hojas.js', 'mando.js', 'app.js', 'ejemplos/261221-19-C-JuegoBree.m4', 'ejemplos/261221-20-C-JuegoBree.m4', 'manifest.webmanifest', 'icono-180.png', 'icono-512.png'];
 self.addEventListener('install', function (ev) {
     ev.waitUntil(caches.open(CAJA).then(function (c) {

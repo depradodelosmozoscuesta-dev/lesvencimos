@@ -1,6 +1,6 @@
 /*
- * Lector M4 para iPhone - nucleo.js: el nucleo del estandar M4 (ensamblador v2.1) en JavaScript.
- * Es la misma logica que NucleoM4.java y ensamblador_m4_v2_1.py: mismos errores, mismos avisos,
+ * Lector M4 para iPhone - nucleo.js: el nucleo del estandar M4 (ensamblador v2.2) en JavaScript.
+ * Es la misma logica que NucleoM4.java y ensamblador_m4_v2_2.py: mismos errores, mismos avisos,
  * mismo orden y mismos archivos montados byte a byte. No toca la pantalla ni la red.
  * Funciona en el navegador (window.M4) y en Node (module.exports), para poder probarlo.
  * Codigo propio de dominio publico (CC0).
@@ -16,8 +16,49 @@ if (typeof module !== 'undefined' && module.exports) module.exports = M4; else r
 'use strict';
 M4.BLOQUES = ['=== ENCABEZADO ===', '=== EXPLICACION ===', '=== CODIGO ===', '=== FIN_MENSAJE ==='];
 M4.CAMPOS = ['ID', 'RESPONDE_A', 'PROYECTO', 'CLAVE_PROGRAMA', 'DE', 'PARA', 'FECHA', 'HORA', 'ORIGEN', 'ESTADO', 'ASUNTO'];
-M4.REMITENTES = ['CLAUDE', 'GEMINI', 'GROK_BOT', 'JORGE'];
+// Los cuatro nombres de siempre, con su prefijo fijo; desde el estandar 3.3 vale cualquier otro.
 M4.PREFIJOS_ID = { JORGE: 'JOR', GROK_BOT: 'GRK', CLAUDE: 'CLA', GEMINI: 'GEM' };
+var FIJOS = ['JOR', 'GRK', 'CLA', 'GEM'];
+function fijo(n) { return Object.prototype.hasOwnProperty.call(M4.PREFIJOS_ID, n) ? M4.PREFIJOS_ID[n] : null; }
+
+/** Prefijo de ID que se propone: ANDRES da AND y CLARA da CLAR (CLA es de CLAUDE). null si no hay. */
+M4.prefijoDe = function (n) {
+    var l = n.replace(/[^A-Z]/g, '');
+    return fijo(n) || [l.substring(0, 3), l.substring(0, 4)].find(function (p) { return p.length >= 2 && FIJOS.indexOf(p) < 0; }) || null;
+};
+/**
+ * Prefijo para un mensaje nuevo mirando los que ya hay: si ese nombre ya firmo, el de su ultimo ID; si no,
+ * el mas corto que no use otro (MARIA da MARI si MARTA usa MAR). Si no queda ninguno, el de prefijoDe.
+ */
+M4.prefijoLibre = function (nombre, mensajes) {
+    var base = M4.prefijoDe(nombre), mio = null, ultimo = null, ajenos = {};
+    if (base === null || fijo(nombre)) return base;
+    mensajes.forEach(function (x) {
+        var m = M4.RE_ID.exec(x.campo('ID')), n;
+        if (!m || m[1] === undefined) return;
+        n = M4.entero(m[2]);
+        if (x.campo('DE') !== nombre) ajenos[m[1]] = true;
+        else if (M4.prefijoVale(nombre, m[1]) && (ultimo === null || n > ultimo)) { mio = m[1]; ultimo = n; }
+    });
+    if (mio) return mio;
+    var l = nombre.replace(/[^A-Z]/g, '');
+    for (var i = base.length; i <= Math.min(8, l.length); i++) {
+        var p = l.substring(0, i);
+        if (!ajenos[p] && FIJOS.indexOf(p) < 0) return p;
+    }
+    return base;
+};
+/** Un nombre para firmar: MAYUSCULAS sin tildes, cifras y _, de 2 a 20. */
+M4.esRemitente = function (n) {
+    return !!fijo(n) || (/^[A-Z][A-Z0-9_]{1,19}$/.test(n) && n !== 'TODOS' && n !== 'NINGUNO' && M4.prefijoDe(n) !== null);
+};
+/** Los cuatro de siempre usan su prefijo; los demas, las primeras letras de su nombre (de 2 a 8). */
+M4.prefijoVale = function (n, p) {
+    return fijo(n) ? p === fijo(n) : FIJOS.indexOf(p) < 0 && n.replace(/[^A-Z]/g, '').indexOf(p) === 0;
+};
+M4.esOrigen = function (o) {
+    return o === 'INICIATIVA_PROPIA' || (o.indexOf('ENCARGO_') === 0 && M4.esRemitente(o.substring(8)));
+};
 
 // Los mismos espacios que str.isspace() de Python; \d de Python admite cifras de cualquier alfabeto.
 var S = '[\\t\\n\\x0B\\f\\r\\x1C-\\x1F \\x85\\p{Zs}\\u2028\\u2029]', D = '\\p{Nd}';
@@ -150,22 +191,22 @@ function encabezado(lineas, cab, err) {
     });
     var v = function (c) { return cab.get(c) || ''; };
     M4.CAMPOS.forEach(function (c) { if (!v(c)) err.push('falta el campo ' + c); });
-    var id = v('ID'), de = v('DE'), m = M4.RE_ID.exec(id), pref = M4.REMITENTES.indexOf(de) >= 0 ? M4.PREFIJOS_ID[de] : null;
+    var id = v('ID'), de = v('DE'), m = M4.RE_ID.exec(id), firma = M4.esRemitente(de);
     if (id && !m) err.push('ID no valido (usa M-0001 o M-GEM-0001): ' + id);
-    else if (id && pref && m[1] !== undefined && m[1] !== pref) {
-        err.push('el prefijo de ' + id + ' no corresponde a DE: ' + de + ' (debe ser M-' + pref + '-...)');
+    else if (id && firma && m[1] !== undefined && !M4.prefijoVale(de, m[1])) {
+        err.push('el prefijo de ' + id + ' no corresponde a DE: ' + de + ' (debe ser M-' + M4.prefijoDe(de) + '-...)');
     }
     var r = v('RESPONDE_A');
     if (r && r !== 'NINGUNO' && !M4.RE_ID.test(r)) err.push('RESPONDE_A no valido: ' + r);
-    if (de && !pref) err.push('DE no valido: ' + de);
+    if (de && !firma) err.push('DE no valido: ' + de);
     if (v('PARA') && v('PARA') !== 'TODOS') {
         v('PARA').split(',').map(M4.strip).forEach(function (p) {
-            if (M4.REMITENTES.indexOf(p) < 0) err.push('PARA no valido: ' + p);
+            if (!M4.esRemitente(p)) err.push('PARA no valido: ' + p);
         });
     }
     if (v('FECHA') && !M4.RE_FECHA.test(v('FECHA'))) err.push('FECHA no valida: ' + v('FECHA'));
     if (v('HORA') && !M4.RE_HORA.test(v('HORA'))) err.push('HORA no valida: ' + v('HORA'));
-    if (v('ORIGEN') && ['ENCARGO_JORGE', 'INICIATIVA_PROPIA'].indexOf(v('ORIGEN')) < 0) err.push('ORIGEN no valido: ' + v('ORIGEN'));
+    if (v('ORIGEN') && !M4.esOrigen(v('ORIGEN'))) err.push('ORIGEN no valido: ' + v('ORIGEN'));
     if (v('ESTADO') && ['PROPUESTA', 'APROBADO'].indexOf(v('ESTADO')) < 0) err.push('ESTADO no valido: ' + v('ESTADO'));
 }
 

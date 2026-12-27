@@ -5,7 +5,7 @@
  * Codigo propio de dominio publico (CC0).
  */
 'use strict';
-var VERSION = '0.2', POR_HOJA = 120;
+var VERSION = '0.3.1', POR_HOJA = 120;
 var A = { archivos: [], proyecto: '', paso: 0, carga: null, clave: '', propuestas: true, hasta: '', res: null };
 var $ = function (id) { return document.getElementById(id); };
 
