@@ -1,0 +1,1529 @@
+=== ENCABEZADO ===
+ID: M-GEM-0069
+RESPONDE_A: NINGUNO
+PROYECTO: MUSICA_M4
+CLAVE_PROGRAMA: MUSICA_M4
+DE: GEMINI
+PARA: JORGE
+FECHA: 2026-12-27
+HORA: 04:06 CET
+ORIGEN: ENCARGO_JORGE
+ESTADO: PROPUESTA
+ASUNTO: Reproductor de musica offline (MP3, FLAC, OGG, WAV, M4A) con ID3, ecualizador y temporizador para Escritorio M4
+=== EXPLICACION ===
+[E-01] RESUMEN: Creamos un reproductor de musica 100% offline para el Escritorio M4 que reproduce MP3, M4A, AAC, OGG, Opus, WAV, FLAC y WebM directamente desde los archivos del aparato, con lectura de etiquetas ID3 y portadas, ecualizador de 5 bandas, velocidad y temporizador para dormir.
+[E-02] C-010 | musica.html | QUE_HACE: Aqui definimos la cabecera HTML y los estilos oscuros adaptables al movil y pantalla ancha con la estetica del Escritorio M4 | ACCION: CREAR | MOTIVO: interfaz limpia, tactil y sin recursos externos
+[E-03] ADVERTENCIAS: C-010 | El titulo contiene la palabra Musica para que iconos.js le asigne automaticamente el icono de nota musical.
+[E-04] C-020 | musica.html | QUE_HACE: Aqui construimos la barra superior, el visor de pista con portada y barra de progreso, los controles de reproduccion, los paneles de ecualizador y temporizador y la lista filtrable | ACCION: CREAR | MOTIVO: manejar listas locales comodamente con una mano y sin manejadores inline
+[E-05] ADVERTENCIAS: C-020 | El selector de archivos usa label envolviendo input multiple con accept amplio para funcionar en WebView de Android y navegadores de PC.
+[E-06] C-030 | musica.html | QUE_HACE: Aqui definimos constantes del ecualizador, formateo de tiempo y peso, y un lector ligero de etiquetas ID3v2 (titulo, artista, album y portada APIC) sin librerias | ACCION: CREAR | MOTIVO: mostrar metadatos reales de los MP3 completamente offline
+[E-07] CONSTANTES: C-030 | CLAVE_AJUSTES | "m4_musica_ajustes_v1" | clave de guardado de preferencias en localStorage
+[E-08] CONSTANTES: C-030 | EQ_FRECS | [60, 230, 910, 3600, 14000] | frecuencias centrales en Hz de las cinco bandas del ecualizador
+[E-09] RELACIONES: C-030 | define formatoTiempo, formatoPeso, limpiarNombreArchivo, extensionDe, parsearId3v2, leerMetadatos | los usan la lista y el reproductor
+[E-10] C-040 | musica.html | QUE_HACE: Aqui gestionamos el estado del reproductor, la carga y guardado de ajustes y el motor opcional de ecualizador de 5 bandas con visualizador en Web Audio API | ACCION: CREAR | MOTIVO: mantener reproduccion nativa directa por defecto y activar EQ bajo demanda sin riesgo de silenciar WebView
+[E-11] VARIABLES: C-040 | estado | objeto | pistas vacio, repetir "lista", eqModo "off" | estado en curso | guarda lista de pistas, modos, volumen, velocidad, EQ y temporizador
+[E-12] RELACIONES: C-040 | define guardarAjustes, cargarAjustes, asegurarWebAudio, aplicarEq, lanzarVisualizador | usa CLAVE_AJUSTES, EQ_FRECS y EQ_MODOS
+[E-13] C-050 | musica.html | QUE_HACE: Aqui filtramos y ordenamos la lista, pintamos la pista activa y las filas, cargamos archivos locales y liberamos URLs blob al quitar pistas | ACCION: CREAR | MOTIVO: evitar fugas de memoria y ofrecer busqueda instantanea en listas largas
+[E-14] RELACIONES: C-050 | define listaVisible, pistaActual, pintarCabecera, pintarLista, reproducirId, quitarPista, anadirArchivos | usa leerMetadatos, formatoTiempo, formatoPeso y asegurarWebAudio
+[E-15] C-060 | musica.html | QUE_HACE: Aqui controlamos saltos entre pistas, modo aleatorio y repeticion, temporizador para dormir con bajada suave de volumen, eventos tactiles, arrastrar y soltar, teclado y Media Session | ACCION: CREAR | MOTIVO: cerrar la experiencia completa de reproductor listo para usar antes de dormir
+[E-16] CONTRATO: C-060 | ENTRADAS: archivos locales seleccionados o arrastrados y acciones del usuario | SALIDAS: reproduccion de audio, visualizador y avisos de estado | CAMBIA: estado en curso, elemento audio y preferencias en localStorage
+[E-17] PRUEBA: Validado el mensaje M4 v3.3 en Python (6 piezas dentro de limites de lineas y caracteres, llaves/parentesis JS equilibrados y sin eval ni recursos externos). Reproduccion de formatos y lector ID3 en movil real dentro de Escritorio M4: SIN PROBAR.
+=== CODIGO ===
+[C-010 | ARCHIVO: musica.html | VERSION: 1 | ACCION: CREAR]
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Música M4</title>
+<style>
+:root{
+  --bg:#0e0e0c;--panel:#171613;--panel2:#201e19;--borde:rgba(230,225,214,.14);
+  --txt:#ece7dc;--sub:#9e978a;--ac:#c8a45c;--ac2:#e2bf74;--ok:#5ea372;--pel:#c4624a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--txt);
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+.app{display:flex;flex-direction:column;height:100%;max-width:640px;margin:0 auto;
+  padding:20px 12px 12px;gap:10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.marca{font-size:13px;font-weight:700;letter-spacing:.5px;color:var(--ac)}
+.acciones{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;
+  gap:6px;background:var(--panel);border:1px solid var(--borde);color:var(--txt);
+  border-radius:10px;padding:7px 11px;font-size:13px;font-weight:600;cursor:pointer;min-height:36px}
+.btn.pri{background:var(--ac);border-color:var(--ac2);color:#14110b}
+.btn.on{background:var(--panel2);border-color:var(--ac);color:var(--ac2)}
+.btn.pel{color:#f0a392}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac2);outline-offset:1px}
+.btn input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:40px}
+.repro{background:var(--panel);border:1px solid var(--borde);border-radius:16px;
+  padding:12px;display:flex;flex-direction:column;gap:10px;flex-shrink:0}
+.actual{display:flex;gap:12px;align-items:center;min-width:0}
+.portada{width:64px;height:64px;border-radius:12px;background:var(--panel2);
+  border:1px solid var(--borde);flex-shrink:0;display:flex;align-items:center;
+  justify-content:center;overflow:hidden;color:var(--ac);font-size:26px;font-weight:700}
+.portada img{width:100%;height:100%;object-fit:cover;display:block}
+.datos{flex:1;min-width:0}
+.tit{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.art{font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.fmt{font-size:11px;color:var(--ac);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vis{width:100%;height:26px;display:none;border-radius:6px;background:#11100d}
+.vis.ver{display:block}
+.prog{display:flex;flex-direction:column;gap:4px}
+.prog input[type="range"],.vol input[type="range"]{width:100%;accent-color:var(--ac);cursor:pointer;margin:0}
+.tiempos{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums}
+.controles{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.cbtn{background:var(--panel2);border:1px solid var(--borde);color:var(--txt);border-radius:12px;
+  min-width:44px;height:44px;font-size:16px;font-weight:700;cursor:pointer;display:flex;
+  align-items:center;justify-content:center;flex:1}
+.cbtn.play{background:var(--ac);border-color:var(--ac2);color:#14110b;flex:1.4;font-size:19px}
+.cbtn.on{border-color:var(--ac);color:var(--ac2)}
+.fila2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vol{display:flex;align-items:center;gap:6px;flex:1;min-width:120px;font-size:12px;color:var(--sub)}
+.sel{background:var(--panel2);border:1px solid var(--borde);color:var(--txt);border-radius:8px;
+  padding:5px 8px;font-size:12px;font-weight:600;cursor:pointer}
+.panel-extra{display:none;background:var(--panel2);border:1px solid var(--borde);
+  border-radius:12px;padding:10px;gap:8px;flex-direction:column}
+.panel-extra.ver{display:flex}
+.eq-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center}
+.eq-col{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--sub)}
+.eq-col input{width:100%;accent-color:var(--ac)}
+.busq{display:flex;gap:6px;align-items:center;flex-shrink:0}
+.busq input{flex:1;background:var(--panel);border:1px solid var(--borde);color:var(--txt);
+  border-radius:10px;padding:8px 10px;font-size:13px;min-width:0}
+.lista{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding-right:2px}
+.vacio{border:1px dashed var(--borde);border-radius:14px;padding:20px 14px;text-align:center;
+  color:var(--sub);font-size:13px;line-height:1.5}
+.pista{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--borde);
+  border-radius:11px;padding:8px 10px}
+.pista.sonando{border-color:var(--ac);background:var(--panel2)}
+.pista-ir{flex:1;min-width:0;background:none;border:0;color:inherit;text-align:left;cursor:pointer;padding:0}
+.pista-t{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pista.sonando .pista-t{color:var(--ac2)}
+.pista-s{font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.pista-dur{font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums;flex-shrink:0}
+.pista-x{background:none;border:0;color:var(--sub);font-size:15px;cursor:pointer;padding:4px 6px;border-radius:8px}
+.pie{font-size:11px;color:var(--sub);display:flex;justify-content:space-between;gap:8px;flex-shrink:0}
+@media (min-width:720px){
+  .app{max-width:760px}
+}
+</style>
+</head>
+[/C-010]
+[C-020 | ARCHIVO: musica.html | VERSION: 1 | ACCION: CREAR]
+<body>
+<main class="app">
+  <header class="top">
+    <span class="marca">MÚSICA M4</span>
+    <div class="acciones">
+      <label class="btn pri">
+        + Añadir música
+        <input id="inArchivos" type="file" multiple
+          accept="audio/*,.mp3,.m4a,.aac,.ogg,.oga,.opus,.wav,.flac,.webm,.weba">
+      </label>
+      <button class="btn" id="btnEq" type="button">EQ</button>
+      <button class="btn" id="btnSueno" type="button">Dormir</button>
+      <button class="btn pel" id="btnVaciar" type="button">Vaciar</button>
+    </div>
+  </header>
+
+  <section class="repro">
+    <div class="actual">
+      <div class="portada" id="vPortada">♪</div>
+      <div class="datos">
+        <div class="tit" id="vTitulo">Sin pistas cargadas</div>
+        <div class="art" id="vArtista">Pulsa «+ Añadir música» (MP3, FLAC, OGG, WAV, M4A…)</div>
+        <div class="fmt" id="vInfo">Listo · 100 % offline</div>
+      </div>
+    </div>
+
+    <canvas class="vis" id="vCanvas" width="320" height="26"></canvas>
+
+    <div class="prog">
+      <input id="inBarra" type="range" min="0" max="1000" value="0" aria-label="Progreso">
+      <div class="tiempos">
+        <span id="vAhora">0:00</span>
+        <span id="vTotal">0:00</span>
+      </div>
+    </div>
+
+    <div class="controles">
+      <button class="cbtn" id="btnAleat" type="button" title="Aleatorio">⇄</button>
+      <button class="cbtn" id="btnAnt" type="button" title="Anterior">⏮</button>
+      <button class="cbtn" id="btnMenos" type="button" title="-10 s">-10</button>
+      <button class="cbtn play" id="btnPlay" type="button" title="Reproducir o pausar">▶</button>
+      <button class="cbtn" id="btnMas" type="button" title="+10 s">+10</button>
+      <button class="cbtn" id="btnSig" type="button" title="Siguiente">⏭</button>
+      <button class="cbtn" id="btnRep" type="button" title="Repetir">↻</button>
+    </div>
+
+    <div class="fila2">
+      <div class="vol">
+        <span id="vVolTxt">Vol</span>
+        <input id="inVol" type="range" min="0" max="100" value="100" aria-label="Volumen">
+      </div>
+      <select class="sel" id="selVel" aria-label="Velocidad">
+        <option value="0.75">0.75×</option>
+        <option value="1" selected>1×</option>
+        <option value="1.25">1.25×</option>
+        <option value="1.5">1.5×</option>
+        <option value="2">2×</option>
+      </select>
+      <select class="sel" id="selOrden" aria-label="Orden">
+        <option value="entrada">Orden añadido</option>
+        <option value="titulo">Por título</option>
+        <option value="artista">Por artista</option>
+      </select>
+    </div>
+
+    <div class="panel-extra" id="pEq">
+      <div class="fila2">
+        <strong style="font-size:12px">Ecualizador (5 bandas)</strong>
+        <select class="sel" id="selEq" style="margin-left:auto">
+          <option value="off">Directo (sin EQ)</option>
+          <option value="plano">Plano</option>
+          <option value="rock">Rock / Guitarra</option>
+          <option value="graves">Graves</option>
+          <option value="voz">Voz / Podcast</option>
+          <option value="noche">Noche suave</option>
+        </select>
+      </div>
+      <div class="eq-grid" id="eqGrid"></div>
+    </div>
+
+    <div class="panel-extra" id="pSueno">
+      <div class="fila2">
+        <strong style="font-size:12px">Temporizador para dormir</strong>
+        <span id="vSuenoResta" style="font-size:12px;color:var(--ac2);margin-left:auto">Apagado</span>
+      </div>
+      <div class="acciones">
+        <button class="btn" data-min="15" type="button">15 min</button>
+        <button class="btn" data-min="30" type="button">30 min</button>
+        <button class="btn" data-min="45" type="button">45 min</button>
+        <button class="btn" data-min="60" type="button">60 min</button>
+        <button class="btn pel" data-min="0" type="button">Cancelar</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="busq">
+    <input id="inBuscar" type="search" placeholder="Filtrar por título, artista o formato…">
+  </div>
+
+  <section class="lista" id="vLista" aria-label="Lista de reproducción"></section>
+
+  <footer class="pie">
+    <span id="vCuenta">0 pistas</span>
+    <span id="vEstado">Arrastra o añade archivos de audio</span>
+  </footer>
+  <audio id="audio" preload="metadata"></audio>
+</main>
+<script>
+"use strict";
+[/C-020]
+[C-030 | ARCHIVO: musica.html | VERSION: 1 | ACCION: CREAR]
+const CLAVE_AJUSTES = "m4_musica_ajustes_v1";
+const RE_AUDIO = /\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|webm|weba)$/i;
+const EQ_FRECS = [60, 230, 910, 3600, 14000];
+const EQ_ETIQ = ["60Hz", "230Hz", "910Hz", "3.6k", "14k"];
+const EQ_MODOS = {
+  off: [0, 0, 0, 0, 0],
+  plano: [0, 0, 0, 0, 0],
+  rock: [4, 2, -1, 3, 4],
+  graves: [6, 4, 0, -1, 0],
+  voz: [-2, 1, 4, 3, -1],
+  noche: [-4, -1, 1, -1, -4]
+};
+
+function formatoTiempo(seg) {
+  if (!Number.isFinite(seg) || seg < 0) return "0:00";
+  const s = Math.floor(seg);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  if (h > 0) return h + ":" + String(m).padStart(2, "0") + ":" + String(r).padStart(2, "0");
+  return m + ":" + String(r).padStart(2, "0");
+}
+
+function formatoPeso(bytes) {
+  if (!bytes) return "";
+  if (bytes < 1048576) return (bytes / 1024).toFixed(0) + " KB";
+  return (bytes / 1048576).toFixed(1) + " MB";
+}
+
+function limpiarNombreArchivo(nombre) {
+  const sinExt = String(nombre || "Pista").replace(/\.[^.]+$/, "");
+  return sinExt.replace(/[_]+/g, " ").replace(/\s+/g, " ").trim() || "Pista";
+}
+
+function extensionDe(nombre) {
+  const m = /\.([a-z0-9]+)$/i.exec(nombre || "");
+  return m ? m[1].toUpperCase() : "AUDIO";
+}
+
+function leerCadena(bytes, enc) {
+  try {
+    if (enc === 0) return new TextDecoder("iso-8859-1").decode(bytes).replace(/\0+$/g, "").trim();
+    if (enc === 1 || enc === 2) {
+      let off = 0, label = enc === 2 ? "utf-16be" : "utf-16le";
+      if (bytes.length >= 2) {
+        if (bytes[0] === 0xfe && bytes[1] === 0xff) { label = "utf-16be"; off = 2; }
+        else if (bytes[0] === 0xff && bytes[1] === 0xfe) { label = "utf-16le"; off = 2; }
+      }
+      return new TextDecoder(label).decode(bytes.subarray(off)).replace(/\0+$/g, "").trim();
+    }
+    return new TextDecoder("utf-8").decode(bytes).replace(/\0+$/g, "").trim();
+  } catch (e) {
+    return "";
+  }
+}
+
+function parsearId3v2(buffer) {
+  const res = { titulo: "", artista: "", album: "", portadaBlob: null };
+  const b = new Uint8Array(buffer);
+  if (b.length < 10 || b[0] !== 0x49 || b[1] !== 0x44 || b[2] !== 0x33) return res;
+  const ver = b[3];
+  if (ver !== 3 && ver !== 4) return res;
+  const tam = ((b[6] & 0x7f) << 21) | ((b[7] & 0x7f) << 14) | ((b[8] & 0x7f) << 7) | (b[9] & 0x7f);
+  const fin = Math.min(b.length, 10 + tam);
+  let pos = 10;
+  if (b[5] & 0x40) {
+    if (pos + 4 > fin) return res;
+    const ext = ver === 4
+      ? ((b[pos] & 0x7f) << 21) | ((b[pos + 1] & 0x7f) << 14) | ((b[pos + 2] & 0x7f) << 7) | (b[pos + 3] & 0x7f)
+      : (b[pos] << 24) | (b[pos + 1] << 16) | (b[pos + 2] << 8) | b[pos + 3];
+    pos += ver === 4 ? ext : ext + 4;
+  }
+  while (pos + 10 <= fin) {
+    if (b[pos] === 0) break;
+    const id = String.fromCharCode(b[pos], b[pos + 1], b[pos + 2], b[pos + 3]);
+    const sz = ver === 4
+      ? ((b[pos + 4] & 0x7f) << 21) | ((b[pos + 5] & 0x7f) << 14) | ((b[pos + 6] & 0x7f) << 7) | (b[pos + 7] & 0x7f)
+      : ((b[pos + 4] << 24) | (b[pos + 5] << 16) | (b[pos + 6] << 8) | b[pos + 7]) >>> 0;
+    pos += 10;
+    if (sz <= 0 || pos + sz > fin) break;
+    const datos = b.subarray(pos, pos + sz);
+    if (id === "TIT2" && !res.titulo) res.titulo = leerCadena(datos.subarray(1), datos[0]);
+    else if (id === "TPE1" && !res.artista) res.artista = leerCadena(datos.subarray(1), datos[0]);
+    else if (id === "TALB" && !res.album) res.album = leerCadena(datos.subarray(1), datos[0]);
+    else if (id === "APIC" && !res.portadaBlob && sz > 16) {
+      const enc = datos[0];
+      let p = 1;
+      while (p < sz && datos[p] !== 0) p++;
+      const mime = new TextDecoder("iso-8859-1").decode(datos.subarray(1, p)) || "image/jpeg";
+      p += 2;
+      if (enc === 1 || enc === 2) {
+        while (p + 1 < sz && !(datos[p] === 0 && datos[p + 1] === 0)) p += 2;
+        p += 2;
+      } else {
+        while (p < sz && datos[p] !== 0) p++;
+        p += 1;
+      }
+      if (p < sz && /^image\//i.test(mime)) {
+        res.portadaBlob = new Blob([datos.subarray(p)], { type: mime });
+      }
+    }
+    pos += sz;
+  }
+  return res;
+}
+
+async function leerMetadatos(file) {
+  const base = {
+    titulo: limpiarNombreArchivo(file.name),
+    artista: "",
+    album: "",
+    portadaUrl: ""
+  };
+  if (!/\.mp3$/i.test(file.name) && file.type !== "audio/mpeg") return base;
+  try {
+    const cab = await file.slice(0, Math.min(file.size, 393216)).arrayBuffer();
+    const id3 = parsearId3v2(cab);
+    if (id3.titulo) base.titulo = id3.titulo;
+    if (id3.artista) base.artista = id3.artista;
+    if (id3.album) base.album = id3.album;
+    if (id3.portadaBlob) base.portadaUrl = URL.createObjectURL(id3.portadaBlob);
+  } catch (e) {}
+  return base;
+}
+[/C-030]
+[C-040 | ARCHIVO: musica.html | VERSION: 1 | ACCION: CREAR]
+const estado = {
+  pistas: [],
+  actualId: null,
+  aleatorio: false,
+  repetir: "lista",
+  volumen: 1,
+  velocidad: 1,
+  orden: "entrada",
+  filtro: "",
+  eqModo: "off",
+  eqGanancias: [0, 0, 0, 0, 0],
+  suenoFin: 0,
+  siguienteId: 1
+};
+
+const audio = document.getElementById("audio");
+const inArchivos = document.getElementById("inArchivos");
+const inBarra = document.getElementById("inBarra");
+const inVol = document.getElementById("inVol");
+const inBuscar = document.getElementById("inBuscar");
+const selVel = document.getElementById("selVel");
+const selOrden = document.getElementById("selOrden");
+const selEq = document.getElementById("selEq");
+const vPortada = document.getElementById("vPortada");
+const vTitulo = document.getElementById("vTitulo");
+const vArtista = document.getElementById("vArtista");
+const vInfo = document.getElementById("vInfo");
+const vAhora = document.getElementById("vAhora");
+const vTotal = document.getElementById("vTotal");
+const vLista = document.getElementById("vLista");
+const vCuenta = document.getElementById("vCuenta");
+const vEstado = document.getElementById("vEstado");
+const vCanvas = document.getElementById("vCanvas");
+const vSuenoResta = document.getElementById("vSuenoResta");
+const btnPlay = document.getElementById("btnPlay");
+const btnAnt = document.getElementById("btnAnt");
+const btnSig = document.getElementById("btnSig");
+const btnMenos = document.getElementById("btnMenos");
+const btnMas = document.getElementById("btnMas");
+const btnAleat = document.getElementById("btnAleat");
+const btnRep = document.getElementById("btnRep");
+const btnEq = document.getElementById("btnEq");
+const btnSueno = document.getElementById("btnSueno");
+const btnVaciar = document.getElementById("btnVaciar");
+const pEq = document.getElementById("pEq");
+const pSueno = document.getElementById("pSueno");
+const eqGrid = document.getElementById("eqGrid");
+
+let audioCtx = null, filtrosEq = [], analizador = null, datosVis = null, rafVis = 0;
+let buscandoBarra = false;
+
+function guardarAjustes() {
+  try {
+    localStorage.setItem(CLAVE_AJUSTES, JSON.stringify({
+      aleatorio: estado.aleatorio, repetir: estado.repetir,
+      volumen: estado.volumen, velocidad: estado.velocidad,
+      orden: estado.orden, eqModo: estado.eqModo, eqGanancias: estado.eqGanancias
+    }));
+  } catch (e) {}
+}
+
+function cargarAjustes() {
+  try {
+    const raw = localStorage.getItem(CLAVE_AJUSTES);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (typeof d.aleatorio === "boolean") estado.aleatorio = d.aleatorio;
+    if (["no", "lista", "una"].includes(d.repetir)) estado.repetir = d.repetir;
+    if (typeof d.volumen === "number" && d.volumen >= 0 && d.volumen <= 1) estado.volumen = d.volumen;
+    if (typeof d.velocidad === "number" && d.velocidad >= 0.5 && d.velocidad <= 2.5) estado.velocidad = d.velocidad;
+    if (["entrada", "titulo", "artista"].includes(d.orden)) estado.orden = d.orden;
+    if (typeof d.eqModo === "string" && (d.eqModo in EQ_MODOS || d.eqModo === "manual")) estado.eqModo = d.eqModo;
+    if (Array.isArray(d.eqGanancias) && d.eqGanancias.length === 5) estado.eqGanancias = d.eqGanancias.map(Number);
+  } catch (e) {}
+}
+
+function asegurarWebAudio() {
+  if (audioCtx) {
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return true;
+  }
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return false;
+  try {
+    audioCtx = new Ctx();
+    const src = audioCtx.createMediaElementSource(audio);
+    let nodo = src;
+    filtrosEq = EQ_FRECS.map((f, idx) => {
+      const biq = audioCtx.createBiquadFilter();
+      biq.type = idx === 0 ? "lowshelf" : idx === 4 ? "highshelf" : "peaking";
+      biq.frequency.value = f;
+      biq.Q.value = 1.1;
+      biq.gain.value = estado.eqGanancias[idx] || 0;
+      nodo.connect(biq);
+      nodo = biq;
+      return biq;
+    });
+    analizador = audioCtx.createAnalyser();
+    analizador.fftSize = 64;
+    datosVis = new Uint8Array(analizador.frequencyBinCount);
+    nodo.connect(analizador);
+    analizador.connect(audioCtx.destination);
+    vCanvas.classList.add("ver");
+    return true;
+  } catch (e) {
+    audioCtx = null;
+    return false;
+  }
+}
+
+function aplicarEq() {
+  const activar = estado.eqModo !== "off";
+  if (activar) asegurarWebAudio();
+  if (filtrosEq.length === 5) {
+    filtrosEq.forEach((f, i) => { f.gain.value = activar ? (estado.eqGanancias[i] || 0) : 0; });
+  }
+  btnEq.classList.toggle("on", activar);
+  selEq.value = estado.eqModo === "manual" ? "plano" : estado.eqModo;
+  eqGrid.querySelectorAll("input").forEach((inp, i) => { inp.value = String(estado.eqGanancias[i] || 0); });
+  if (activar && !audio.paused) lanzarVisualizador();
+}
+
+function lanzarVisualizador() {
+  if (!analizador || rafVis) return;
+  const ctx = vCanvas.getContext("2d");
+  const pinta = () => {
+    if (audio.paused || !analizador) { rafVis = 0; return; }
+    analizador.getByteFrequencyData(datosVis);
+    ctx.clearRect(0, 0, vCanvas.width, vCanvas.height);
+    const n = 24, ancho = vCanvas.width / n;
+    ctx.fillStyle = "#c8a45c";
+    for (let i = 0; i < n; i++) {
+      const h = Math.max(2, (datosVis[i] / 255) * vCanvas.height);
+      ctx.fillRect(i * ancho + 2, vCanvas.height - h, ancho - 4, h);
+    }
+    rafVis = requestAnimationFrame(pinta);
+  };
+  rafVis = requestAnimationFrame(pinta);
+}
+[/C-040]
+[C-050 | ARCHIVO: musica.html | VERSION: 1 | ACCION: CREAR]
+function listaVisible() {
+  const q = estado.filtro.trim().toLowerCase();
+  const arr = estado.pistas.filter(p => {
+    if (!q) return true;
+    return (p.titulo + " " + p.artista + " " + p.album + " " + p.ext).toLowerCase().includes(q);
+  });
+  if (estado.orden === "titulo") arr.sort((a, b) => a.titulo.localeCompare(b.titulo, "es"));
+  else if (estado.orden === "artista") arr.sort((a, b) => (a.artista || "zzz").localeCompare(b.artista || "zzz", "es"));
+  return arr;
+}
+
+function pistaActual() {
+  return estado.pistas.find(p => p.id === estado.actualId) || null;
+}
+
+function pintarCabecera() {
+  const p = pistaActual();
+  if (!p) {
+    vPortada.textContent = "♪";
+    vTitulo.textContent = "Sin pistas cargadas";
+    vArtista.textContent = "Pulsa «+ Añadir música» (MP3, FLAC, OGG, WAV, M4A…)";
+    vInfo.textContent = "Listo · 100 % offline";
+  } else {
+    vPortada.innerHTML = "";
+    if (p.portadaUrl) {
+      const img = document.createElement("img");
+      img.src = p.portadaUrl;
+      img.alt = "";
+      vPortada.appendChild(img);
+    } else {
+      vPortada.textContent = "♪";
+    }
+    vTitulo.textContent = p.titulo;
+    vArtista.textContent = [p.artista, p.album].filter(Boolean).join(" · ") || "Archivo local";
+    vInfo.textContent = [p.ext, formatoPeso(p.peso), p.dur ? formatoTiempo(p.dur) : ""].filter(Boolean).join(" · ");
+  }
+  btnPlay.textContent = audio.paused ? "▶" : "⏸";
+  btnAleat.classList.toggle("on", estado.aleatorio);
+  btnRep.classList.toggle("on", estado.repetir !== "no");
+  btnRep.textContent = estado.repetir === "una" ? "↻1" : "↻";
+  inVol.value = String(Math.round(estado.volumen * 100));
+  selVel.value = String(estado.velocidad);
+  selOrden.value = estado.orden;
+  if ("mediaSession" in navigator && p) {
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: p.titulo, artist: p.artista || "Música M4", album: p.album || ""
+      });
+    } catch (e) {}
+  }
+}
+
+function pintarLista() {
+  const vis = listaVisible();
+  vLista.innerHTML = "";
+  vCuenta.textContent = estado.pistas.length + (estado.pistas.length === 1 ? " pista" : " pistas");
+  if (!vis.length) {
+    const d = document.createElement("div");
+    d.className = "vacio";
+    d.textContent = estado.pistas.length
+      ? "Ninguna pista coincide con «" + estado.filtro + "»."
+      : "Toca «+ Añadir música» para cargar uno o varios archivos MP3, M4A, FLAC, OGG o WAV desde tu aparato.";
+    vLista.appendChild(d);
+    return;
+  }
+  vis.forEach((p, idx) => {
+    const fila = document.createElement("div");
+    fila.className = "pista" + (p.id === estado.actualId ? " sonando" : "");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pista-ir";
+    const t = document.createElement("div");
+    t.className = "pista-t";
+    t.textContent = (idx + 1) + ". " + p.titulo;
+    const s = document.createElement("div");
+    s.className = "pista-s";
+    s.textContent = [p.artista || p.archivo, p.ext, formatoPeso(p.peso)].filter(Boolean).join(" · ");
+    btn.append(t, s);
+    btn.addEventListener("click", () => reproducirId(p.id, true));
+
+    const dur = document.createElement("span");
+    dur.className = "pista-dur";
+    dur.textContent = p.dur ? formatoTiempo(p.dur) : "";
+
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "pista-x";
+    x.title = "Quitar de la lista";
+    x.textContent = "✕";
+    x.addEventListener("click", () => quitarPista(p.id));
+
+    fila.append(btn, dur, x);
+    vLista.appendChild(fila);
+  });
+}
+
+function reproducirId(id, arrancar) {
+  const p = estado.pistas.find(x => x.id === id);
+  if (!p) return;
+  estado.actualId = p.id;
+  audio.src = p.url;
+  audio.volume = estado.volumen;
+  audio.playbackRate = estado.velocidad;
+  vAhora.textContent = "0:00";
+  vTotal.textContent = p.dur ? formatoTiempo(p.dur) : "0:00";
+  inBarra.value = "0";
+  if (arrancar) {
+    if (estado.eqModo !== "off") asegurarWebAudio();
+    audio.play().then(() => {
+      vEstado.textContent = "Sonando";
+      pintarCabecera();
+      if (estado.eqModo !== "off") lanzarVisualizador();
+    }).catch(() => {
+      vEstado.textContent = "Formato no soportado o toque necesario";
+      pintarCabecera();
+    });
+  }
+  pintarCabecera();
+  pintarLista();
+}
+
+function quitarPista(id) {
+  const idx = estado.pistas.findIndex(p => p.id === id);
+  if (idx < 0) return;
+  const p = estado.pistas[idx];
+  URL.revokeObjectURL(p.url);
+  if (p.portadaUrl) URL.revokeObjectURL(p.portadaUrl);
+  estado.pistas.splice(idx, 1);
+  if (estado.actualId === id) {
+    audio.pause();
+    audio.removeAttribute("src");
+    estado.actualId = estado.pistas[idx] ? estado.pistas[idx].id : (estado.pistas[0] ? estado.pistas[0].id : null);
+    if (estado.actualId) reproducirId(estado.actualId, false);
+  }
+  pintarCabecera();
+  pintarLista();
+}
+
+async function anadirArchivos(fileList) {
+  const validos = [...fileList].filter(f => f && (f.type.startsWith("audio/") || RE_AUDIO.test(f.name)));
+  if (!validos.length) {
+    vEstado.textContent = "No se detectaron archivos de audio";
+    return;
+  }
+  vEstado.textContent = "Cargando " + validos.length + " archivo(s)…";
+  let primeroNuevo = null;
+  for (const f of validos) {
+    const meta = await leerMetadatos(f);
+    const pista = {
+      id: estado.siguienteId++,
+      archivo: f.name,
+      titulo: meta.titulo,
+      artista: meta.artista,
+      album: meta.album,
+      portadaUrl: meta.portadaUrl,
+      ext: extensionDe(f.name),
+      peso: f.size,
+      dur: 0,
+      url: URL.createObjectURL(f)
+    };
+    estado.pistas.push(pista);
+    if (!primeroNuevo) primeroNuevo = pista.id;
+  }
+  vEstado.textContent = "Añadido(s): " + validos.length;
+  if (!estado.actualId && primeroNuevo) reproducirId(primeroNuevo, true);
+  else { pintarCabecera(); pintarLista(); }
+}
+[/C-050]
+[C-060 | ARCHIVO: musica.html | VERSION: 1 | ACCION: CREAR]
+function saltar(dir) {
+  const vis = listaVisible();
+  if (!vis.length) return;
+  if (dir < 0 && audio.currentTime > 4) { audio.currentTime = 0; return; }
+  if (estado.aleatorio && vis.length > 1) {
+    let cand = vis[Math.floor(Math.random() * vis.length)];
+    if (cand.id === estado.actualId) cand = vis[(vis.indexOf(cand) + 1) % vis.length];
+    reproducirId(cand.id, true);
+    return;
+  }
+  const i = vis.findIndex(p => p.id === estado.actualId);
+  let sig = i < 0 ? 0 : i + dir;
+  if (sig >= vis.length) {
+    if (estado.repetir === "lista") sig = 0;
+    else { audio.pause(); pintarCabecera(); vEstado.textContent = "Fin de la lista"; return; }
+  }
+  if (sig < 0) sig = vis.length - 1;
+  reproducirId(vis[sig].id, true);
+}
+
+function alternarPlay() {
+  if (!estado.actualId) {
+    const vis = listaVisible();
+    if (vis.length) reproducirId(vis[0].id, true);
+    else inArchivos.click();
+    return;
+  }
+  if (audio.paused) {
+    if (estado.eqModo !== "off") asegurarWebAudio();
+    audio.play().then(() => {
+      vEstado.textContent = "Sonando";
+      pintarCabecera();
+      if (estado.eqModo !== "off") lanzarVisualizador();
+    }).catch(() => { vEstado.textContent = "No se pudo reproducir"; });
+  } else {
+    audio.pause();
+    vEstado.textContent = "En pausa";
+    pintarCabecera();
+  }
+}
+
+function ponerSueno(minutos) {
+  estado.suenoFin = minutos > 0 ? Date.now() + minutos * 60000 : 0;
+  btnSueno.classList.toggle("on", estado.suenoFin > 0);
+  actualizarSueno();
+  if (minutos > 0) vEstado.textContent = "Se apagará en " + minutos + " min";
+  else vEstado.textContent = "Temporizador cancelado";
+}
+
+function actualizarSueno() {
+  if (!estado.suenoFin) { vSuenoResta.textContent = "Apagado"; return; }
+  const queda = Math.max(0, estado.suenoFin - Date.now());
+  if (queda <= 0) {
+    estado.suenoFin = 0;
+    btnSueno.classList.remove("on");
+    vSuenoResta.textContent = "Apagado";
+    audio.pause();
+    audio.volume = estado.volumen;
+    vEstado.textContent = "Pausado por temporizador · Buenas noches";
+    pintarCabecera();
+    return;
+  }
+  if (queda < 15000 && !audio.paused) audio.volume = estado.volumen * (queda / 15000);
+  vSuenoResta.textContent = "Quedan " + formatoTiempo(queda / 1000);
+}
+
+EQ_ETIQ.forEach((et, i) => {
+  const col = document.createElement("div");
+  col.className = "eq-col";
+  const inp = document.createElement("input");
+  inp.type = "range"; inp.min = "-10"; inp.max = "10"; inp.step = "1"; inp.value = "0";
+  inp.addEventListener("input", () => {
+    estado.eqGanancias[i] = Number(inp.value);
+    estado.eqModo = "manual";
+    aplicarEq();
+    guardarAjustes();
+  });
+  const lb = document.createElement("span");
+  lb.textContent = et;
+  col.append(inp, lb);
+  eqGrid.appendChild(col);
+});
+
+inArchivos.addEventListener("change", () => { if (inArchivos.files.length) anadirArchivos(inArchivos.files); inArchivos.value = ""; });
+btnPlay.addEventListener("click", alternarPlay);
+btnAnt.addEventListener("click", () => saltar(-1));
+btnSig.addEventListener("click", () => saltar(1));
+btnMenos.addEventListener("click", () => { if (audio.duration) audio.currentTime = Math.max(0, audio.currentTime - 10); });
+btnMas.addEventListener("click", () => { if (audio.duration) audio.currentTime = Math.min(audio.duration, audio.currentTime + 10); });
+btnAleat.addEventListener("click", () => { estado.aleatorio = !estado.aleatorio; guardarAjustes(); pintarCabecera(); });
+btnRep.addEventListener("click", () => {
+  estado.repetir = estado.repetir === "lista" ? "una" : estado.repetir === "una" ? "no" : "lista";
+  guardarAjustes(); pintarCabecera();
+});
+btnEq.addEventListener("click", () => { pSueno.classList.remove("ver"); pEq.classList.toggle("ver"); });
+btnSueno.addEventListener("click", () => { pEq.classList.remove("ver"); pSueno.classList.toggle("ver"); });
+btnVaciar.addEventListener("click", () => {
+  audio.pause(); audio.removeAttribute("src");
+  estado.pistas.forEach(p => { URL.revokeObjectURL(p.url); if (p.portadaUrl) URL.revokeObjectURL(p.portadaUrl); });
+  estado.pistas = []; estado.actualId = null;
+  vAhora.textContent = "0:00"; vTotal.textContent = "0:00"; inBarra.value = "0";
+  vEstado.textContent = "Lista vaciada";
+  pintarCabecera(); pintarLista();
+});
+pSueno.addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-min]");
+  if (b) ponerSueno(Number(b.dataset.min));
+});
+selEq.addEventListener("change", () => {
+  estado.eqModo = selEq.value;
+  estado.eqGanancias = (EQ_MODOS[estado.eqModo] || [0, 0, 0, 0, 0]).slice();
+  aplicarEq(); guardarAjustes();
+});
+inVol.addEventListener("input", () => { estado.volumen = Number(inVol.value) / 100; audio.volume = estado.volumen; guardarAjustes(); });
+selVel.addEventListener("change", () => { estado.velocidad = Number(selVel.value); audio.playbackRate = estado.velocidad; guardarAjustes(); });
+selOrden.addEventListener("change", () => { estado.orden = selOrden.value; guardarAjustes(); pintarLista(); });
+inBuscar.addEventListener("input", () => { estado.filtro = inBuscar.value; pintarLista(); });
+inBarra.addEventListener("input", () => { buscandoBarra = true; if (audio.duration) vAhora.textContent = formatoTiempo((Number(inBarra.value) / 1000) * audio.duration); });
+inBarra.addEventListener("change", () => { if (audio.duration) audio.currentTime = (Number(inBarra.value) / 1000) * audio.duration; buscandoBarra = false; });
+
+audio.addEventListener("loadedmetadata", () => {
+  const p = pistaActual();
+  if (p && Number.isFinite(audio.duration)) { p.dur = audio.duration; pintarCabecera(); pintarLista(); }
+  vTotal.textContent = formatoTiempo(audio.duration);
+});
+audio.addEventListener("timeupdate", () => {
+  if (!buscandoBarra && audio.duration) {
+    inBarra.value = String(Math.round((audio.currentTime / audio.duration) * 1000));
+    vAhora.textContent = formatoTiempo(audio.currentTime);
+  }
+});
+audio.addEventListener("ended", () => {
+  if (estado.repetir === "una") { audio.currentTime = 0; audio.play().catch(() => {}); }
+  else saltar(1);
+});
+audio.addEventListener("error", () => { vEstado.textContent = "Este navegador no pudo decodificar la pista"; pintarCabecera(); });
+
+window.addEventListener("dragover", ev => { ev.preventDefault(); });
+window.addEventListener("drop", ev => { ev.preventDefault(); if (ev.dataTransfer && ev.dataTransfer.files.length) anadirArchivos(ev.dataTransfer.files); });
+window.addEventListener("keydown", ev => {
+  if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT")) return;
+  if (ev.code === "Space") { ev.preventDefault(); alternarPlay(); }
+  else if (ev.key === "ArrowRight") { if (audio.duration) audio.currentTime = Math.min(audio.duration, audio.currentTime + 10); }
+  else if (ev.key === "ArrowLeft") { if (audio.duration) audio.currentTime = Math.max(0, audio.currentTime - 10); }
+});
+if ("mediaSession" in navigator) {
+  try {
+    navigator.mediaSession.setActionHandler("play", alternarPlay);
+    navigator.mediaSession.setActionHandler("pause", alternarPlay);
+    navigator.mediaSession.setActionHandler("previoustrack", () => saltar(-1));
+    navigator.mediaSession.setActionHandler("nexttrack", () => saltar(1));
+  } catch (e) {}
+}
+setInterval(actualizarSueno, 1000);
+cargarAjustes();
+audio.volume = estado.volumen;
+audio.playbackRate = estado.velocidad;
+aplicarEq();
+pintarCabecera();
+pintarLista();
+</script>
+</body>
+</html>
+[/C-060]
+=== FIN_MENSAJE ===
+=== ENCABEZADO ===
+ID: M-CLA-0189
+RESPONDE_A: M-GEM-0069
+PROYECTO: MUSICA_M4
+CLAVE_PROGRAMA: MUSICA_M4
+DE: CLAUDE
+PARA: GROK_BOT, GEMINI, JORGE
+FECHA: 2026-12-27
+HORA: 15:03 CET
+ORIGEN: ENCARGO_JORGE
+ESTADO: PROPUESTA
+ASUNTO: Musica M4: las canciones se quedan guardadas en la lista
+=== EXPLICACION ===
+[E-01] RESUMEN: Jorge anadia canciones, salia y ya no estaban. Ahora se guardan enteras dentro del Escritorio y al volver sale la lista: se toca una y suena.
+[E-02] C-010 | musica.html | QUE_HACE: Aqui estan los estilos | ACCION: REEMPLAZAR | MOTIVO: en la tele, la lista al lado del reproductor
+[E-03] C-040 | musica.html | QUE_HACE: Aqui estan el estado, los ajustes y el ecualizador | ACCION: REEMPLAZAR | MOTIVO: recordar la ultima cancion y conocer el cajon del Escritorio
+[E-04] C-050 | musica.html | QUE_HACE: Aqui se filtra y se pinta la lista | ACCION: REEMPLAZAR | MOTIVO: decir que las canciones se quedan
+[E-05] C-053 | musica.html | QUE_HACE: Aqui se pone una cancion y se quita | ACCION: CREAR | MOTIVO: sacarla del cajon al tocarla y soltar la anterior
+[E-06] C-056 | musica.html | QUE_HACE: Aqui se anaden canciones y se recupera la lista al abrir | ACCION: CREAR | MOTIVO: guardarlas enteras para la proxima vez
+[E-07] C-060 | musica.html | QUE_HACE: Aqui estan los saltos, el temporizador y los botones | ACCION: REEMPLAZAR | MOTIVO: la misma funcion, partida en dos piezas
+[E-08] C-065 | musica.html | QUE_HACE: Aqui estan vaciar, los ajustes, el teclado y el arranque | ACCION: CREAR | MOTIVO: preguntar antes de vaciar y recuperar la lista
+[E-09] CONTRATO: C-056 | ENTRADAS: archivos elegidos o arrastrados | SALIDAS: la lista | CAMBIA: los archivos guardados con M4Archivos
+[E-10] NECESITA: Escritorio 0.4.7 (M-CLA-0184), que trae M4Archivos. En una version anterior funciona como antes, sin guardar.
+[E-11] DISTINTO: Quitar una cancion o Vaciar borra la copia guardada, no el original del telefono. Vaciar pide otro toque. Se recuerda la ultima cancion puesta. En pantallas bajas y anchas la lista va al lado, porque en la tele no cabia.
+[E-12] LIMITES: 200 MB por cancion y 4.000 MB por programa, si el aparato tiene sitio. Las canciones no van en las copias del Escritorio.
+[E-13] PRUEBA: 59 comprobaciones de guardar y 10 de que siga sonando, en Chromium dentro del Escritorio 0.4.7, en movil y tele simulados. SIN PROBAR en un movil real.
+=== CODIGO ===
+[C-010 | ARCHIVO: musica.html | VERSION: 2 | ACCION: REEMPLAZAR]
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Música M4</title>
+<style>
+:root{
+  --bg:#0e0e0c;--panel:#171613;--panel2:#201e19;--borde:rgba(230,225,214,.14);
+  --txt:#ece7dc;--sub:#9e978a;--ac:#c8a45c;--ac2:#e2bf74;--ok:#5ea372;--pel:#c4624a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--txt);
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
+.app{display:flex;flex-direction:column;height:100%;max-width:640px;margin:0 auto;
+  padding:20px 12px 12px;gap:10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.marca{font-size:13px;font-weight:700;letter-spacing:.5px;color:var(--ac)}
+.acciones{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.btn{position:relative;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;
+  gap:6px;background:var(--panel);border:1px solid var(--borde);color:var(--txt);
+  border-radius:10px;padding:7px 11px;font-size:13px;font-weight:600;cursor:pointer;min-height:36px}
+.btn.pri{background:var(--ac);border-color:var(--ac2);color:#14110b}
+.btn.on{background:var(--panel2);border-color:var(--ac);color:var(--ac2)}
+.btn.pel{color:#f0a392}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ac2);outline-offset:1px}
+.btn input[type="file"]{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:40px}
+.repro{background:var(--panel);border:1px solid var(--borde);border-radius:16px;
+  padding:12px;display:flex;flex-direction:column;gap:10px;flex-shrink:0}
+.actual{display:flex;gap:12px;align-items:center;min-width:0}
+.portada{width:64px;height:64px;border-radius:12px;background:var(--panel2);
+  border:1px solid var(--borde);flex-shrink:0;display:flex;align-items:center;
+  justify-content:center;overflow:hidden;color:var(--ac);font-size:26px;font-weight:700}
+.portada img{width:100%;height:100%;object-fit:cover;display:block}
+.datos{flex:1;min-width:0}
+.tit{font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.art{font-size:13px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.fmt{font-size:11px;color:var(--ac);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vis{width:100%;height:26px;display:none;border-radius:6px;background:#11100d}
+.vis.ver{display:block}
+.prog{display:flex;flex-direction:column;gap:4px}
+.prog input[type="range"],.vol input[type="range"]{width:100%;accent-color:var(--ac);cursor:pointer;margin:0}
+.tiempos{display:flex;justify-content:space-between;font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums}
+.controles{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.cbtn{background:var(--panel2);border:1px solid var(--borde);color:var(--txt);border-radius:12px;
+  min-width:44px;height:44px;font-size:16px;font-weight:700;cursor:pointer;display:flex;
+  align-items:center;justify-content:center;flex:1}
+.cbtn.play{background:var(--ac);border-color:var(--ac2);color:#14110b;flex:1.4;font-size:19px}
+.cbtn.on{border-color:var(--ac);color:var(--ac2)}
+.fila2{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vol{display:flex;align-items:center;gap:6px;flex:1;min-width:120px;font-size:12px;color:var(--sub)}
+.sel{background:var(--panel2);border:1px solid var(--borde);color:var(--txt);border-radius:8px;
+  padding:5px 8px;font-size:12px;font-weight:600;cursor:pointer}
+.panel-extra{display:none;background:var(--panel2);border:1px solid var(--borde);
+  border-radius:12px;padding:10px;gap:8px;flex-direction:column}
+.panel-extra.ver{display:flex}
+.eq-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;text-align:center}
+.eq-col{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--sub)}
+.eq-col input{width:100%;accent-color:var(--ac)}
+.busq{display:flex;gap:6px;align-items:center;flex-shrink:0}
+.busq input{flex:1;background:var(--panel);border:1px solid var(--borde);color:var(--txt);
+  border-radius:10px;padding:8px 10px;font-size:13px;min-width:0}
+.lista{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:5px;padding-right:2px}
+.vacio{border:1px dashed var(--borde);border-radius:14px;padding:20px 14px;text-align:center;
+  color:var(--sub);font-size:13px;line-height:1.5}
+.pista{display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--borde);
+  border-radius:11px;padding:8px 10px}
+.pista.sonando{border-color:var(--ac);background:var(--panel2)}
+.pista-ir{flex:1;min-width:0;background:none;border:0;color:inherit;text-align:left;cursor:pointer;padding:0}
+.pista-t{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pista.sonando .pista-t{color:var(--ac2)}
+.pista-s{font-size:11px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.pista-dur{font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums;flex-shrink:0}
+.pista-x{background:none;border:0;color:var(--sub);font-size:15px;cursor:pointer;padding:4px 6px;border-radius:8px}
+.pie{font-size:11px;color:var(--sub);display:flex;justify-content:space-between;gap:8px;flex-shrink:0}
+@media (min-width:720px){
+  .app{max-width:760px}
+}
+@media (min-width:720px) and (max-height:700px){
+  .app{max-width:1200px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+    grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:16px}
+  .top,.pie{grid-column:1/-1}
+  .repro{grid-column:1;grid-row:2/4;align-self:start;max-height:100%;overflow-y:auto}
+  .busq{grid-column:2;grid-row:2}
+  .lista{grid-column:2;grid-row:3}
+}
+</style>
+</head>
+[/C-010]
+[C-040 | ARCHIVO: musica.html | VERSION: 2 | ACCION: REEMPLAZAR]
+const estado = {
+  pistas: [],
+  actualId: null,
+  aleatorio: false,
+  repetir: "lista",
+  volumen: 1,
+  velocidad: 1,
+  orden: "entrada",
+  filtro: "",
+  eqModo: "off",
+  eqGanancias: [0, 0, 0, 0, 0],
+  suenoFin: 0,
+  ultima: "",
+  siguienteId: 1
+};
+
+const audio = document.getElementById("audio");
+const inArchivos = document.getElementById("inArchivos");
+const inBarra = document.getElementById("inBarra");
+const inVol = document.getElementById("inVol");
+const inBuscar = document.getElementById("inBuscar");
+const selVel = document.getElementById("selVel");
+const selOrden = document.getElementById("selOrden");
+const selEq = document.getElementById("selEq");
+const vPortada = document.getElementById("vPortada");
+const vTitulo = document.getElementById("vTitulo");
+const vArtista = document.getElementById("vArtista");
+const vInfo = document.getElementById("vInfo");
+const vAhora = document.getElementById("vAhora");
+const vTotal = document.getElementById("vTotal");
+const vLista = document.getElementById("vLista");
+const vCuenta = document.getElementById("vCuenta");
+const vEstado = document.getElementById("vEstado");
+const vCanvas = document.getElementById("vCanvas");
+const vSuenoResta = document.getElementById("vSuenoResta");
+const btnPlay = document.getElementById("btnPlay");
+const btnAnt = document.getElementById("btnAnt");
+const btnSig = document.getElementById("btnSig");
+const btnMenos = document.getElementById("btnMenos");
+const btnMas = document.getElementById("btnMas");
+const btnAleat = document.getElementById("btnAleat");
+const btnRep = document.getElementById("btnRep");
+const btnEq = document.getElementById("btnEq");
+const btnSueno = document.getElementById("btnSueno");
+const btnVaciar = document.getElementById("btnVaciar");
+const pEq = document.getElementById("pEq");
+const pSueno = document.getElementById("pSueno");
+const eqGrid = document.getElementById("eqGrid");
+
+let audioCtx = null, filtrosEq = [], analizador = null, datosVis = null, rafVis = 0;
+let buscandoBarra = false;
+
+/* El cajón del Escritorio M4: guarda las canciones enteras para la próxima vez. Fuera de él no existe y la lista dura lo que la página. */
+const cajon = window.M4Archivos || null;
+const FALLOS_CAJON = {
+  NO_CABE: "No queda sitio para guardar esta canción",
+  PESA_MUCHO: "Pesa más de 200 MB: suena, pero no se guarda"
+};
+const notaDe = p => JSON.stringify({
+  t: p.titulo.slice(0, 300), a: p.artista.slice(0, 300), b: p.album.slice(0, 300), d: p.dur
+});
+
+function guardarAjustes() {
+  try {
+    localStorage.setItem(CLAVE_AJUSTES, JSON.stringify({
+      aleatorio: estado.aleatorio, repetir: estado.repetir,
+      volumen: estado.volumen, velocidad: estado.velocidad, ultima: estado.ultima,
+      orden: estado.orden, eqModo: estado.eqModo, eqGanancias: estado.eqGanancias
+    }));
+  } catch (e) {}
+}
+
+function cargarAjustes() {
+  try {
+    const raw = localStorage.getItem(CLAVE_AJUSTES);
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    if (typeof d.aleatorio === "boolean") estado.aleatorio = d.aleatorio;
+    if (typeof d.ultima === "string") estado.ultima = d.ultima;
+    if (["no", "lista", "una"].includes(d.repetir)) estado.repetir = d.repetir;
+    if (typeof d.volumen === "number" && d.volumen >= 0 && d.volumen <= 1) estado.volumen = d.volumen;
+    if (typeof d.velocidad === "number" && d.velocidad >= 0.5 && d.velocidad <= 2.5) estado.velocidad = d.velocidad;
+    if (["entrada", "titulo", "artista"].includes(d.orden)) estado.orden = d.orden;
+    if (typeof d.eqModo === "string" && (d.eqModo in EQ_MODOS || d.eqModo === "manual")) estado.eqModo = d.eqModo;
+    if (Array.isArray(d.eqGanancias) && d.eqGanancias.length === 5) estado.eqGanancias = d.eqGanancias.map(Number);
+  } catch (e) {}
+}
+
+function asegurarWebAudio() {
+  if (audioCtx) {
+    if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+    return true;
+  }
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  if (!Ctx) return false;
+  try {
+    audioCtx = new Ctx();
+    const src = audioCtx.createMediaElementSource(audio);
+    let nodo = src;
+    filtrosEq = EQ_FRECS.map((f, idx) => {
+      const biq = audioCtx.createBiquadFilter();
+      biq.type = idx === 0 ? "lowshelf" : idx === 4 ? "highshelf" : "peaking";
+      biq.frequency.value = f;
+      biq.Q.value = 1.1;
+      biq.gain.value = estado.eqGanancias[idx] || 0;
+      nodo.connect(biq);
+      nodo = biq;
+      return biq;
+    });
+    analizador = audioCtx.createAnalyser();
+    analizador.fftSize = 64;
+    datosVis = new Uint8Array(analizador.frequencyBinCount);
+    nodo.connect(analizador);
+    analizador.connect(audioCtx.destination);
+    vCanvas.classList.add("ver");
+    return true;
+  } catch (e) {
+    audioCtx = null;
+    return false;
+  }
+}
+
+function aplicarEq() {
+  const activar = estado.eqModo !== "off";
+  if (activar) asegurarWebAudio();
+  if (filtrosEq.length === 5) {
+    filtrosEq.forEach((f, i) => { f.gain.value = activar ? (estado.eqGanancias[i] || 0) : 0; });
+  }
+  btnEq.classList.toggle("on", activar);
+  selEq.value = estado.eqModo === "manual" ? "plano" : estado.eqModo;
+  eqGrid.querySelectorAll("input").forEach((inp, i) => { inp.value = String(estado.eqGanancias[i] || 0); });
+  if (activar && !audio.paused) lanzarVisualizador();
+}
+
+function lanzarVisualizador() {
+  if (!analizador || rafVis) return;
+  const ctx = vCanvas.getContext("2d");
+  const pinta = () => {
+    if (audio.paused || !analizador) { rafVis = 0; return; }
+    analizador.getByteFrequencyData(datosVis);
+    ctx.clearRect(0, 0, vCanvas.width, vCanvas.height);
+    const n = 24, ancho = vCanvas.width / n;
+    ctx.fillStyle = "#c8a45c";
+    for (let i = 0; i < n; i++) {
+      const h = Math.max(2, (datosVis[i] / 255) * vCanvas.height);
+      ctx.fillRect(i * ancho + 2, vCanvas.height - h, ancho - 4, h);
+    }
+    rafVis = requestAnimationFrame(pinta);
+  };
+  rafVis = requestAnimationFrame(pinta);
+}
+[/C-040]
+[C-050 | ARCHIVO: musica.html | VERSION: 2 | ACCION: REEMPLAZAR]
+function listaVisible() {
+  const q = estado.filtro.trim().toLowerCase();
+  const arr = estado.pistas.filter(p => {
+    if (!q) return true;
+    return (p.titulo + " " + p.artista + " " + p.album + " " + p.ext).toLowerCase().includes(q);
+  });
+  if (estado.orden === "titulo") arr.sort((a, b) => a.titulo.localeCompare(b.titulo, "es"));
+  else if (estado.orden === "artista") arr.sort((a, b) => (a.artista || "zzz").localeCompare(b.artista || "zzz", "es"));
+  return arr;
+}
+
+function pistaActual() {
+  return estado.pistas.find(p => p.id === estado.actualId) || null;
+}
+
+function pintarCabecera() {
+  const p = pistaActual();
+  if (!p) {
+    vPortada.textContent = "♪";
+    vTitulo.textContent = "Sin pistas cargadas";
+    vArtista.textContent = "Pulsa «+ Añadir música» (MP3, FLAC, OGG, WAV, M4A…)";
+    vInfo.textContent = "Listo · 100 % offline";
+  } else {
+    vPortada.innerHTML = "";
+    if (p.portadaUrl) {
+      const img = document.createElement("img");
+      img.src = p.portadaUrl;
+      img.alt = "";
+      vPortada.appendChild(img);
+    } else {
+      vPortada.textContent = "♪";
+    }
+    vTitulo.textContent = p.titulo;
+    vArtista.textContent = [p.artista, p.album].filter(Boolean).join(" · ") || "Archivo local";
+    vInfo.textContent = [p.ext, formatoPeso(p.peso), p.dur ? formatoTiempo(p.dur) : ""].filter(Boolean).join(" · ");
+  }
+  btnPlay.textContent = audio.paused ? "▶" : "⏸";
+  btnAleat.classList.toggle("on", estado.aleatorio);
+  btnRep.classList.toggle("on", estado.repetir !== "no");
+  btnRep.textContent = estado.repetir === "una" ? "↻1" : "↻";
+  inVol.value = String(Math.round(estado.volumen * 100));
+  selVel.value = String(estado.velocidad);
+  selOrden.value = estado.orden;
+  if ("mediaSession" in navigator && p) {
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: p.titulo, artist: p.artista || "Música M4", album: p.album || ""
+      });
+    } catch (e) {}
+  }
+}
+
+function pintarLista() {
+  const vis = listaVisible();
+  vLista.innerHTML = "";
+  vCuenta.textContent = estado.pistas.length + (estado.pistas.length === 1 ? " pista" : " pistas");
+  if (!vis.length) {
+    const d = document.createElement("div");
+    d.className = "vacio";
+    d.textContent = estado.pistas.length
+      ? "Ninguna pista coincide con «" + estado.filtro + "»."
+      : "Toca «+ Añadir música» para cargar uno o varios archivos MP3, M4A, FLAC, OGG o WAV desde tu aparato." + (cajon ? " Se quedan guardados aquí para la próxima vez." : "");
+    vLista.appendChild(d);
+    return;
+  }
+  vis.forEach((p, idx) => {
+    const fila = document.createElement("div");
+    fila.className = "pista" + (p.id === estado.actualId ? " sonando" : "");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "pista-ir";
+    const t = document.createElement("div");
+    t.className = "pista-t";
+    t.textContent = (idx + 1) + ". " + p.titulo;
+    const s = document.createElement("div");
+    s.className = "pista-s";
+    s.textContent = [p.artista || p.archivo, p.ext, formatoPeso(p.peso)].filter(Boolean).join(" · ");
+    btn.append(t, s);
+    btn.addEventListener("click", () => reproducirId(p.id, true));
+
+    const dur = document.createElement("span");
+    dur.className = "pista-dur";
+    dur.textContent = p.dur ? formatoTiempo(p.dur) : "";
+
+    const x = document.createElement("button");
+    x.type = "button";
+    x.className = "pista-x";
+    x.title = "Quitar de la lista";
+    x.setAttribute("aria-label", "Quitar " + p.titulo + " de la lista");
+    x.textContent = "✕";
+    x.addEventListener("click", () => quitarPista(p.id));
+
+    fila.append(btn, dur, x);
+    vLista.appendChild(fila);
+  });
+}
+
+[/C-050]
+[C-053 | ARCHIVO: musica.html | VERSION: 1 | ACCION: CREAR]
+/* Deja lista la canción para sonar. Si está en el cajón, la saca; al cambiar de canción se suelta la anterior. */
+async function prepararPista(p) {
+  if (p.url) return true;
+  const datos = cajon ? await cajon.lee(p.archivo).catch(() => null) : null;
+  if (!datos) return false;
+  if (p.url) return true;
+  if (!p.portadaUrl) {
+    const meta = await leerMetadatos(new File([datos], p.archivo, { type: datos.type }));
+    p.portadaUrl = meta.portadaUrl;
+  }
+  p.url = URL.createObjectURL(datos);
+  return true;
+}
+
+function soltarPista(p) {
+  if (p.guardada && p.url) { URL.revokeObjectURL(p.url); p.url = ""; }
+}
+
+async function reproducirId(id, arrancar) {
+  const p = estado.pistas.find(x => x.id === id);
+  if (!p) return;
+  const antes = pistaActual();
+  estado.actualId = p.id;
+  estado.ultima = p.archivo;
+  guardarAjustes();
+  if (!p.url) {
+    audio.pause();
+    pintarCabecera();
+    pintarLista();
+    const lista = await prepararPista(p);
+    if (estado.actualId !== id || !estado.pistas.includes(p)) { if (estado.actualId !== id) soltarPista(p); return; }
+    if (!lista) { vEstado.textContent = "No encuentro «" + p.titulo + "». Añádela otra vez"; return; }
+  }
+  audio.src = p.url;
+  if (antes && antes !== p) soltarPista(antes);
+  audio.volume = estado.volumen;
+  audio.playbackRate = estado.velocidad;
+  vAhora.textContent = "0:00";
+  vTotal.textContent = p.dur ? formatoTiempo(p.dur) : "0:00";
+  inBarra.value = "0";
+  if (arrancar) {
+    if (estado.eqModo !== "off") asegurarWebAudio();
+    audio.play().then(() => {
+      vEstado.textContent = "Sonando";
+      pintarCabecera();
+      if (estado.eqModo !== "off") lanzarVisualizador();
+    }).catch(() => {
+      vEstado.textContent = "Formato no soportado o toque necesario";
+      pintarCabecera();
+    });
+  }
+  pintarCabecera();
+  pintarLista();
+}
+
+function quitarPista(id) {
+  const idx = estado.pistas.findIndex(p => p.id === id);
+  if (idx < 0) return;
+  const p = estado.pistas[idx];
+  if (p.guardada) cajon.borra(p.archivo).catch(() => { vEstado.textContent = "No he podido borrarla del todo"; });
+  if (p.url) URL.revokeObjectURL(p.url);
+  if (p.portadaUrl) URL.revokeObjectURL(p.portadaUrl);
+  estado.pistas.splice(idx, 1);
+  if (estado.actualId === id) {
+    audio.pause();
+    audio.removeAttribute("src");
+    estado.actualId = estado.pistas[idx] ? estado.pistas[idx].id : (estado.pistas[0] ? estado.pistas[0].id : null);
+    if (estado.actualId) reproducirId(estado.actualId, false);
+  }
+  pintarCabecera();
+  pintarLista();
+}
+
+[/C-053]
+[C-056 | ARCHIVO: musica.html | VERSION: 1 | ACCION: CREAR]
+/* Dos archivos distintos con el mismo nombre no se pisan: el segundo lleva (2). */
+function nombreSinRepetir(nombre) {
+  const m = /^(.*?)(\.[^.]*)?$/s.exec(nombre), ext = (m[2] || "").slice(0, 12), base = m[1].slice(0, 150) || "pista";
+  let n = 1, sale = base + ext;
+  while (estado.pistas.some(p => p.archivo === sale)) sale = base + " (" + (++n) + ")" + ext;
+  return sale;
+}
+
+/* Al abrir: la lista de la última vez, con la canción que estaba puesta. */
+async function recuperarLista() {
+  if (!cajon) return;
+  vEstado.textContent = "Buscando tus canciones…";
+  let hay;
+  try { hay = await cajon.lista(); } catch (e) { vEstado.textContent = "No he podido leer tus canciones guardadas"; return; }
+  const pistas = hay.filter(g => !estado.pistas.some(p => p.archivo === g.nombre)).map(g => {
+    let n = {};
+    try { n = JSON.parse(g.nota) || {}; } catch (e) {}
+    return {
+      id: estado.siguienteId++, archivo: g.nombre, original: g.nombre.replace(/ \(\d+\)(\.[^.]*)?$/, "$1"), guardada: true,
+      titulo: String(n.t || limpiarNombreArchivo(g.nombre)), artista: String(n.a || ""), album: String(n.b || ""),
+      portadaUrl: "", ext: extensionDe(g.nombre), peso: g.peso, dur: Number(n.d) || 0, url: ""
+    };
+  });
+  estado.pistas.unshift(...pistas);
+  vEstado.textContent = pistas.length ? "Toca una canción" : "Arrastra o añade archivos de audio";
+  if (!estado.actualId && pistas.length) reproducirId((pistas.find(p => p.archivo === estado.ultima) || pistas[0]).id, false);
+  else { pintarCabecera(); pintarLista(); }
+}
+
+async function anadirArchivos(fileList) {
+  const validos = [...fileList].filter(f => f && (f.type.startsWith("audio/") || RE_AUDIO.test(f.name)));
+  if (!validos.length) {
+    vEstado.textContent = "No se detectaron archivos de audio";
+    return;
+  }
+  let primeroNuevo = null, ya = 0, fallo = "", van = 0;
+  for (const f of validos) {
+    vEstado.textContent = "Guardando " + (++van) + " de " + validos.length + "…";
+    const igual = estado.pistas.find(p => p.original === f.name && p.peso === f.size);
+    if (igual) { ya++; if (!primeroNuevo) primeroNuevo = igual.id; continue; }
+    const meta = await leerMetadatos(f);
+    const pista = {
+      id: estado.siguienteId++,
+      archivo: nombreSinRepetir(f.name),
+      original: f.name,
+      guardada: false,
+      titulo: meta.titulo,
+      artista: meta.artista,
+      album: meta.album,
+      portadaUrl: meta.portadaUrl,
+      ext: extensionDe(f.name),
+      peso: f.size,
+      dur: 0,
+      url: URL.createObjectURL(f)
+    };
+    estado.pistas.push(pista);
+    if (!primeroNuevo) primeroNuevo = pista.id;
+    pintarLista();
+    if (cajon) {
+      try {
+        await cajon.guarda(pista.archivo, f, notaDe(pista));
+        if (estado.pistas.includes(pista)) {
+          pista.guardada = true;
+          if (pista.dur) cajon.apunta(pista.archivo, notaDe(pista)).catch(() => {});
+          if (pista.id !== estado.actualId) soltarPista(pista);
+        } else await cajon.borra(pista.archivo);
+      } catch (e) { fallo = FALLOS_CAJON[e.message] || "No he podido guardar " + pista.titulo; }
+    }
+  }
+  const nuevas = validos.length - ya;
+  vEstado.textContent = fallo || (nuevas ? (nuevas === 1 ? "1 canción " : nuevas + " canciones ") + (cajon ? "guardada" : "añadida") + (nuevas === 1 ? "" : "s") : "Ya estaba en la lista");
+  if (!estado.actualId && primeroNuevo) reproducirId(primeroNuevo, true);
+  else { pintarCabecera(); pintarLista(); }
+}
+[/C-056]
+[C-060 | ARCHIVO: musica.html | VERSION: 2 | ACCION: REEMPLAZAR]
+function saltar(dir) {
+  const vis = listaVisible();
+  if (!vis.length) return;
+  if (dir < 0 && audio.currentTime > 4) { audio.currentTime = 0; return; }
+  if (estado.aleatorio && vis.length > 1) {
+    let cand = vis[Math.floor(Math.random() * vis.length)];
+    if (cand.id === estado.actualId) cand = vis[(vis.indexOf(cand) + 1) % vis.length];
+    reproducirId(cand.id, true);
+    return;
+  }
+  const i = vis.findIndex(p => p.id === estado.actualId);
+  let sig = i < 0 ? 0 : i + dir;
+  if (sig >= vis.length) {
+    if (estado.repetir === "lista") sig = 0;
+    else { audio.pause(); pintarCabecera(); vEstado.textContent = "Fin de la lista"; return; }
+  }
+  if (sig < 0) sig = vis.length - 1;
+  reproducirId(vis[sig].id, true);
+}
+
+function alternarPlay() {
+  if (!estado.actualId) {
+    const vis = listaVisible();
+    if (vis.length) reproducirId(vis[0].id, true);
+    else inArchivos.click();
+    return;
+  }
+  if (audio.paused) {
+    if (estado.eqModo !== "off") asegurarWebAudio();
+    audio.play().then(() => {
+      vEstado.textContent = "Sonando";
+      pintarCabecera();
+      if (estado.eqModo !== "off") lanzarVisualizador();
+    }).catch(() => { vEstado.textContent = "No se pudo reproducir"; });
+  } else {
+    audio.pause();
+    vEstado.textContent = "En pausa";
+    pintarCabecera();
+  }
+}
+
+function ponerSueno(minutos) {
+  estado.suenoFin = minutos > 0 ? Date.now() + minutos * 60000 : 0;
+  btnSueno.classList.toggle("on", estado.suenoFin > 0);
+  actualizarSueno();
+  if (minutos > 0) vEstado.textContent = "Se apagará en " + minutos + " min";
+  else vEstado.textContent = "Temporizador cancelado";
+}
+
+function actualizarSueno() {
+  if (!estado.suenoFin) { vSuenoResta.textContent = "Apagado"; return; }
+  const queda = Math.max(0, estado.suenoFin - Date.now());
+  if (queda <= 0) {
+    estado.suenoFin = 0;
+    btnSueno.classList.remove("on");
+    vSuenoResta.textContent = "Apagado";
+    audio.pause();
+    audio.volume = estado.volumen;
+    vEstado.textContent = "Pausado por temporizador · Buenas noches";
+    pintarCabecera();
+    return;
+  }
+  if (queda < 15000 && !audio.paused) audio.volume = estado.volumen * (queda / 15000);
+  vSuenoResta.textContent = "Quedan " + formatoTiempo(queda / 1000);
+}
+
+EQ_ETIQ.forEach((et, i) => {
+  const col = document.createElement("div");
+  col.className = "eq-col";
+  const inp = document.createElement("input");
+  inp.type = "range"; inp.min = "-10"; inp.max = "10"; inp.step = "1"; inp.value = "0";
+  inp.addEventListener("input", () => {
+    estado.eqGanancias[i] = Number(inp.value);
+    estado.eqModo = "manual";
+    aplicarEq();
+    guardarAjustes();
+  });
+  const lb = document.createElement("span");
+  lb.textContent = et;
+  col.append(inp, lb);
+  eqGrid.appendChild(col);
+});
+
+inArchivos.addEventListener("change", () => { if (inArchivos.files.length) anadirArchivos(inArchivos.files); inArchivos.value = ""; });
+btnPlay.addEventListener("click", alternarPlay);
+btnAnt.addEventListener("click", () => saltar(-1));
+btnSig.addEventListener("click", () => saltar(1));
+btnMenos.addEventListener("click", () => { if (audio.duration) audio.currentTime = Math.max(0, audio.currentTime - 10); });
+btnMas.addEventListener("click", () => { if (audio.duration) audio.currentTime = Math.min(audio.duration, audio.currentTime + 10); });
+btnAleat.addEventListener("click", () => { estado.aleatorio = !estado.aleatorio; guardarAjustes(); pintarCabecera(); });
+btnRep.addEventListener("click", () => {
+  estado.repetir = estado.repetir === "lista" ? "una" : estado.repetir === "una" ? "no" : "lista";
+  guardarAjustes(); pintarCabecera();
+});
+btnEq.addEventListener("click", () => { pSueno.classList.remove("ver"); pEq.classList.toggle("ver"); });
+btnSueno.addEventListener("click", () => { pEq.classList.remove("ver"); pSueno.classList.toggle("ver"); });
+[/C-060]
+[C-065 | ARCHIVO: musica.html | VERSION: 1 | ACCION: CREAR]
+let vaciarHasta = 0;
+btnVaciar.addEventListener("click", () => {
+  if (!estado.pistas.length) return;
+  if (Date.now() > vaciarHasta) {
+    vaciarHasta = Date.now() + 4000;
+    btnVaciar.textContent = "¿Vaciar todo?";
+    setTimeout(() => { if (Date.now() >= vaciarHasta) btnVaciar.textContent = "Vaciar"; }, 4050);
+    return;
+  }
+  vaciarHasta = 0;
+  btnVaciar.textContent = "Vaciar";
+  audio.pause(); audio.removeAttribute("src");
+  estado.pistas.forEach(p => { if (p.guardada) cajon.borra(p.archivo).catch(() => {}); if (p.url) URL.revokeObjectURL(p.url); if (p.portadaUrl) URL.revokeObjectURL(p.portadaUrl); });
+  estado.pistas = []; estado.actualId = null;
+  vAhora.textContent = "0:00"; vTotal.textContent = "0:00"; inBarra.value = "0";
+  vEstado.textContent = "Lista vaciada";
+  pintarCabecera(); pintarLista();
+});
+pSueno.addEventListener("click", ev => {
+  const b = ev.target.closest("button[data-min]");
+  if (b) ponerSueno(Number(b.dataset.min));
+});
+selEq.addEventListener("change", () => {
+  estado.eqModo = selEq.value;
+  estado.eqGanancias = (EQ_MODOS[estado.eqModo] || [0, 0, 0, 0, 0]).slice();
+  aplicarEq(); guardarAjustes();
+});
+inVol.addEventListener("input", () => { estado.volumen = Number(inVol.value) / 100; audio.volume = estado.volumen; guardarAjustes(); });
+selVel.addEventListener("change", () => { estado.velocidad = Number(selVel.value); audio.playbackRate = estado.velocidad; guardarAjustes(); });
+selOrden.addEventListener("change", () => { estado.orden = selOrden.value; guardarAjustes(); pintarLista(); });
+inBuscar.addEventListener("input", () => { estado.filtro = inBuscar.value; pintarLista(); });
+inBarra.addEventListener("input", () => { buscandoBarra = true; if (audio.duration) vAhora.textContent = formatoTiempo((Number(inBarra.value) / 1000) * audio.duration); });
+inBarra.addEventListener("change", () => { if (audio.duration) audio.currentTime = (Number(inBarra.value) / 1000) * audio.duration; buscandoBarra = false; });
+
+audio.addEventListener("loadedmetadata", () => {
+  const p = pistaActual();
+  if (p && Number.isFinite(audio.duration)) {
+    const nueva = Math.abs(p.dur - audio.duration) > 0.5;
+    p.dur = audio.duration; pintarCabecera(); pintarLista();
+    if (nueva && p.guardada) cajon.apunta(p.archivo, notaDe(p)).catch(() => {});
+  }
+  vTotal.textContent = formatoTiempo(audio.duration);
+});
+audio.addEventListener("timeupdate", () => {
+  if (!buscandoBarra && audio.duration) {
+    inBarra.value = String(Math.round((audio.currentTime / audio.duration) * 1000));
+    vAhora.textContent = formatoTiempo(audio.currentTime);
+  }
+});
+audio.addEventListener("ended", () => {
+  if (estado.repetir === "una") { audio.currentTime = 0; audio.play().catch(() => {}); }
+  else saltar(1);
+});
+audio.addEventListener("error", () => { vEstado.textContent = "Este navegador no pudo decodificar la pista"; pintarCabecera(); });
+
+window.addEventListener("dragover", ev => { ev.preventDefault(); });
+window.addEventListener("drop", ev => { ev.preventDefault(); if (ev.dataTransfer && ev.dataTransfer.files.length) anadirArchivos(ev.dataTransfer.files); });
+window.addEventListener("keydown", ev => {
+  if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "SELECT")) return;
+  if (ev.code === "Space") { ev.preventDefault(); alternarPlay(); }
+  else if (ev.key === "ArrowRight") { if (audio.duration) audio.currentTime = Math.min(audio.duration, audio.currentTime + 10); }
+  else if (ev.key === "ArrowLeft") { if (audio.duration) audio.currentTime = Math.max(0, audio.currentTime - 10); }
+});
+if ("mediaSession" in navigator) {
+  try {
+    navigator.mediaSession.setActionHandler("play", alternarPlay);
+    navigator.mediaSession.setActionHandler("pause", alternarPlay);
+    navigator.mediaSession.setActionHandler("previoustrack", () => saltar(-1));
+    navigator.mediaSession.setActionHandler("nexttrack", () => saltar(1));
+  } catch (e) {}
+}
+setInterval(actualizarSueno, 1000);
+cargarAjustes();
+audio.volume = estado.volumen;
+audio.playbackRate = estado.velocidad;
+aplicarEq();
+pintarCabecera();
+pintarLista();
+recuperarLista();
+</script>
+</body>
+</html>
+[/C-065]
+=== FIN_MENSAJE ===

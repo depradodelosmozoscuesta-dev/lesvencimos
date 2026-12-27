@@ -1,0 +1,453 @@
+=== ENCABEZADO ===
+ID: M-CLA-0173
+RESPONDE_A: M-GEM-0066
+PROYECTO: BILLAR_M4
+CLAVE_PROGRAMA: BILLAR_M4
+DE: CLAUDE
+PARA: JORGE, GEMINI
+FECHA: 2026-12-27
+HORA: 12:29 CET
+ORIGEN: ENCARGO_JORGE
+ESTADO: PROPUESTA
+ASUNTO: El billar como pagina, para jugar dentro del Escritorio M4
+=== EXPLICACION ===
+[E-01] RESUMEN: El billar de Gemini (M-GEM-0066) pasado de Java a pagina, para que funcione dentro del Escritorio M4 sin Termux ni instalar nada fuera. Jorge lo ha pedido a las 12:25. Es el mismo programa y la misma clave: la parte de Android no se toca y se puede seguir compilando.
+[E-02] C-010 | billar.html | QUE_HACE: Aqui esta la pagina: el lienzo de la mesa y un texto para lectores de pantalla | ACCION: CREAR | MOTIVO: que el juego se abra dentro del Escritorio
+[E-03] C-010 | icono.svg | QUE_HACE: Aqui esta el dibujo del juego, la bola ocho y el taco | ACCION: CREAR | MOTIVO: que el Escritorio ensene su icono
+[E-04] C-010 | billar.js | QUE_HACE: Aqui estan los numeros del juego, el tamano de la mesa, el triangulo de bolas y la blanca despues de una falta | ACCION: CREAR | MOTIVO: los mismos valores que MainActivity.java
+[E-05] C-020 | billar.js | QUE_HACE: Aqui se mueven las bolas, rebotan, chocan y caen | ACCION: CREAR | MOTIVO: la misma fisica que MainActivity.java
+[E-06] C-030 | billar.js | QUE_HACE: Aqui se dibujan la mesa, las bolas y el marcador | ACCION: CREAR | MOTIVO: el mismo aspecto, y sin gastar bateria cuando nada se mueve
+[E-07] C-040 | billar.js | QUE_HACE: Aqui se apunta y se tira, con el dedo, el raton o las flechas del mando | ACCION: CREAR | MOTIVO: jugar en movil y en tele
+[E-08] CONTRATO: C-010 (billar.js) | ENTRADAS: gestos, raton o teclas | SALIDAS: la mesa pintada | CAMBIA: nada fuera del juego, no guarda datos
+[E-09] DIFERENCIAS: Si la pantalla cambia de tamano, la partida sigue; en Java empezaba de nuevo. Se puede jugar con flechas e Intro, para la tele. La tecla N o el boton Nueva empiezan otra.
+[E-10] PRUEBA: 60 comprobaciones en Chromium dentro del Escritorio 0.4.4, en cuatro tamanos de pantalla, sin fallos: tirar, chocar, falta, ganar, Nueva, flechas y cambio de tamano. SIN PROBAR en un movil ni en una tele reales.
+=== CODIGO ===
+[C-010 | ARCHIVO: billar.html | VERSION: 1 | ACCION: CREAR]
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Billar M4</title>
+<link rel="icon" href="icono.svg">
+<style>
+html, body { margin: 0; height: 100%; background: #0f141c; overflow: hidden; }
+canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; touch-action: none; outline: none; -webkit-user-select: none; user-select: none; }
+#dice { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+</style>
+</head>
+<body>
+<canvas id="mesa" tabindex="0" role="img" aria-label="Mesa de billar. Con flechas: izquierda y derecha apuntan, arriba y abajo cambian la fuerza, Intro tira y N empieza otra partida."></canvas>
+<p id="dice" aria-live="polite"></p>
+<script src="billar.js"></script>
+</body>
+</html>
+[/C-010]
+[C-010 | ARCHIVO: icono.svg | VERSION: 1 | ACCION: CREAR]
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+<rect width="96" height="96" rx="22" fill="#146c3c"/>
+<path d="M14 82 52 44" stroke="#daae76" stroke-width="7" stroke-linecap="round"/>
+<circle cx="60" cy="36" r="21" fill="#1c2026"/>
+<circle cx="60" cy="36" r="10.5" fill="#fff"/>
+<path d="M60 36a3.3 3.3 0 1 0-.1 0a4 4 0 1 0 .2 0z" fill="none" stroke="#1c2026" stroke-width="2"/>
+<circle cx="51" cy="25" r="4" fill="#fff" opacity=".5"/>
+</svg>
+[/C-010]
+[C-010 | ARCHIVO: billar.js | VERSION: 1 | ACCION: CREAR]
+"use strict";
+/* Billar M4 como pagina: el mismo juego que MainActivity.java (M-GEM-0066), para que funcione dentro del Escritorio.
+ * Los numeros de la mesa y de la fisica son los del original. Todo se mide en puntos de la pantalla, como en Android. */
+const FRICCION = 0.986, RESTITUCION_BOLA = 0.94, RESTITUCION_BANDA = 0.84, VEL_MIN = 0.08, VEL_MAX = 34, SUBPASOS = 4, ARRASTRE_MIN = 14;
+const lienzo = document.getElementById("mesa"), c = lienzo.getContext("2d");
+const bolas = [[0, "#ffffff"], [1, "#f5c623"], [2, "#2a72e0"], [3, "#dc3a34"], [4, "#8e44c4"], [5, "#ec8024"], [8, "#1c2026"]]
+  .map(([numero, color]) => ({ numero, color, x: 0, y: 0, vx: 0, vy: 0, activa: true }));
+let u = 1, ancho = 0, alto = 0, izq = 0, der = 0, arr = 0, aba = 0, radio = 1, radioHoyo = 1, mesaAncho = 0, mesaAlto = 0, hoyos = [], nueva = { x: 0, y: 0, w: 0, h: 0 };
+let lista = false, apuntando = false, faltaBlanca = false, ganada = false, tiros = 0, metidas = 0, aviso = "", ultimo = 0, pedido = 0;
+let toque = { x: 0, y: 0 }, arrastre = { x: 0, y: 0 }, mando = null;       // mando: { angulo, fuerza } cuando se apunta con flechas
+
+function di(t) { aviso = t; document.getElementById("dice").textContent = t; }
+
+/* Coloca la mesa segun la pantalla. Si cambia el tamano a media partida, las bolas siguen en su sitio de la mesa. */
+function mide() {
+  const p = window.devicePixelRatio || 1, w = Math.round(lienzo.clientWidth * p), h = Math.round(lienzo.clientHeight * p);
+  if (!w || !h || (lista && w === ancho && h === alto)) return;
+  const antes = lista ? { izq, arr, mesaAncho } : null;
+  ancho = lienzo.width = w; alto = lienzo.height = h;
+  u = Math.min(1, w / 720);
+  const hud = Math.max(120 * u, h * 0.11), margenX = Math.max(36 * u, w * 0.06), margenAbajo = Math.max(36 * u, h * 0.04), dispW = w - margenX * 2, dispH = Math.max(60, h - hud - margenAbajo);
+  if (dispH > dispW * 1.85) { mesaAncho = dispW; mesaAlto = dispW * 1.85; } else { mesaAlto = dispH; mesaAncho = dispH / 1.85; }
+  izq = (w - mesaAncho) / 2; der = izq + mesaAncho; arr = hud + (dispH - mesaAlto) / 2; aba = arr + mesaAlto;
+  radio = mesaAncho * 0.044; radioHoyo = radio * 1.55;
+  const medio = (arr + aba) / 2;
+  hoyos = [[izq, arr], [der, arr], [izq - 2, medio], [der + 2, medio], [izq, aba], [der, aba]];
+  const bw = Math.min(220, w * 0.28), bh = Math.min(72, hud * 0.56);
+  nueva = { x: w - margenX - bw, y: hud * 0.24, w: bw, h: bh };
+  if (antes) {
+    const k = mesaAncho / antes.mesaAncho;
+    for (const b of bolas) { b.x = izq + (b.x - antes.izq) * k; b.y = arr + (b.y - antes.arr) * k; b.vx *= k; b.vy *= k; }
+    apuntando = false;
+  } else { lista = true; reinicia(); }
+  pinta();
+}
+
+function pon(b, x, y) { b.x = x; b.y = y; b.vx = b.vy = 0; b.activa = true; }
+function reinicia() {
+  const cx = (izq + der) / 2; let i = 1;
+  pon(bolas[0], cx, arr + mesaAlto * 0.76);
+  for (let fila = 0; fila < 3; fila++) for (let col = 0; col <= fila; col++)
+    pon(bolas[i++], cx - fila * radio * 1.04 + col * radio * 2.08, arr + mesaAlto * 0.30 - fila * radio * 1.82);
+  tiros = metidas = 0; apuntando = faltaBlanca = ganada = false; mando = null;
+  di("Arrastra hacia atrás para tirar"); pinta();
+}
+/* Vuelve a poner la blanca en un sitio libre despues de una falta. */
+function reponBlanca() {
+  const cx = (izq + der) / 2; let cy = arr + mesaAlto * 0.76;
+  for (let n = 0; n < 12; n++) {
+    if (!bolas.some((b, i) => i && b.activa && Math.hypot(b.x - cx, b.y - cy) < radio * 2.3)) break;
+    cy += radio * 1.5; if (cy > aba - radio * 1.5) cy = arr + mesaAlto * 0.60;
+  }
+  pon(bolas[0], cx, cy); faltaBlanca = false; if (!ganada) di("Bola blanca repuesta");
+}
+const seMueve = () => bolas.some(b => b.activa && Math.hypot(b.vx, b.vy) > VEL_MIN);
+const puedeTirar = () => !ganada && bolas[0].activa && !seMueve();
+
+[/C-010]
+[C-020 | ARCHIVO: billar.js | VERSION: 1 | ACCION: CREAR]
+/* Un fotograma de fisica: cuatro pasos cortos, para que una bola rapida no atraviese a otra. Dice si algo sigue moviendose. */
+function mueve(dt) {
+  if (!seMueve()) { if (faltaBlanca) reponBlanca(); return false; }
+  const paso = dt / SUBPASOS;
+  for (let s = 0; s < SUBPASOS; s++) {
+    for (const b of bolas) {
+      if (!b.activa) continue;
+      b.x += b.vx * paso; b.y += b.vy * paso;
+      if (cae(b)) continue;
+      if (b.x - radio < izq) { b.x = izq + radio; b.vx = Math.abs(b.vx) * RESTITUCION_BANDA; }
+      else if (b.x + radio > der) { b.x = der - radio; b.vx = -Math.abs(b.vx) * RESTITUCION_BANDA; }
+      if (b.y - radio < arr) { b.y = arr + radio; b.vy = Math.abs(b.vy) * RESTITUCION_BANDA; }
+      else if (b.y + radio > aba) { b.y = aba - radio; b.vy = -Math.abs(b.vy) * RESTITUCION_BANDA; }
+    }
+    choques();
+  }
+  const roz = Math.pow(FRICCION, dt); let sigue = false;
+  for (const b of bolas) {
+    if (!b.activa) continue;
+    b.vx *= roz; b.vy *= roz;
+    if (Math.hypot(b.vx, b.vy) < VEL_MIN) b.vx = b.vy = 0; else sigue = true;
+  }
+  if (!sigue && faltaBlanca) reponBlanca();
+  return sigue;
+}
+function cae(b) {
+  if (!hoyos.some(([x, y]) => Math.hypot(b.x - x, b.y - y) <= radioHoyo * 0.92)) return false;
+  b.activa = false; b.vx = b.vy = 0;
+  if (b === bolas[0]) { faltaBlanca = true; if (!ganada) di("Falta: cayó la blanca"); }
+  else if (++metidas >= 6) { ganada = true; di("Ganaste en " + tiros + (tiros === 1 ? " tiro" : " tiros")); }
+  else di("Bola " + b.numero + " dentro");
+  return true;
+}
+function choques() {
+  for (let i = 0; i < bolas.length; i++) for (let j = i + 1; j < bolas.length; j++) {
+    const a = bolas[i], b = bolas[j]; if (!a.activa || !b.activa) continue;
+    const d = Math.hypot(b.x - a.x, b.y - a.y); if (d >= radio * 2 || d < 0.01) continue;
+    const nx = (b.x - a.x) / d, ny = (b.y - a.y) / d, solape = (radio * 2 - d) / 2;
+    a.x -= nx * solape; a.y -= ny * solape; b.x += nx * solape; b.y += ny * solape;
+    const vel = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+    if (vel < 0) { const imp = -(1 + RESTITUCION_BOLA) * vel / 2; a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny; }
+  }
+}
+
+[/C-020]
+[C-030 | ARCHIVO: billar.js | VERSION: 1 | ACCION: CREAR]
+/* Se pinta solo cuando hace falta: si nada se mueve, el juego no gasta bateria. */
+function pinta() { if (!pedido) pedido = requestAnimationFrame(cuadro); }
+function cuadro(ahora) {
+  pedido = 0; if (!lista) return;
+  const dt = Math.min(2.2, Math.max(0.25, ultimo ? (ahora - ultimo) / 16.6666667 : 1)), sigue = mueve(dt);
+  ultimo = sigue ? ahora : 0;
+  dibuja(sigue); if (sigue) pinta();
+}
+function redondo(x, y, w, h, r, color) { c.fillStyle = color; c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.fill(); }
+function punto(x, y, r, color) { c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
+function raya(x1, y1, x2, y2, grueso, color) { c.strokeStyle = color; c.lineWidth = grueso; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
+function letra(t, x, y, cuerpo, color, donde, cabe) { c.font = "600 " + cuerpo + "px system-ui, sans-serif"; c.textAlign = donde; c.fillStyle = color; c.fillText(t, x, y, cabe); }
+function dibuja(enMovimiento) {
+  c.fillStyle = "#0f141c"; c.fillRect(0, 0, ancho, alto);
+  const marco = radio * 1.45, saque = arr + mesaAlto * 0.76;
+  redondo(izq - marco, arr - marco, mesaAncho + marco * 2, mesaAlto + marco * 2, marco * 0.8, "#62361a");
+  c.fillStyle = "#146c3c"; c.fillRect(izq, arr, mesaAncho, mesaAlto);
+  raya(izq, saque, der, saque, 2.5, "rgba(255,255,255,.37)"); punto((izq + der) / 2, arr + mesaAlto * 0.30, radio * 0.22, "rgba(255,255,255,.37)");
+  for (const [x, y] of hoyos) punto(x, y, radioHoyo, "#0e1216");
+  if (!enMovimiento && bolas[0].activa && !ganada) taco();
+  for (const b of bolas) {
+    if (!b.activa) continue;
+    punto(b.x, b.y, radio, b.color); punto(b.x - radio * 0.28, b.y - radio * 0.28, radio * 0.30, "rgba(255,255,255,.47)");
+    if (b.numero) letra(String(b.numero), b.x, b.y + radio * 0.34, radio * 0.95, b.numero === 1 ? "#14181e" : "#ffffff", "center");
+  }
+  const base = nueva.y + nueva.h * 0.48, x = Math.min(izq, Math.max(36 * u, ancho * 0.06)), cabe = nueva.x - x - 12 * u;
+  letra("Tiros: " + tiros + "   Bolas: " + metidas + "/6", x, base, Math.max(30 * u, radio * 1.15), "#eef2f7", "left", cabe);
+  letra(aviso, x, base + Math.max(34 * u, radio * 1.2), Math.max(24 * u, radio * 0.85), ganada ? "#4ade80" : "#9ca8b8", "left", cabe);
+  redondo(nueva.x, nueva.y, nueva.w, nueva.h, Math.min(16, nueva.h / 2), "#25364e");
+  letra("Nueva", nueva.x + nueva.w / 2, nueva.y + nueva.h / 2 + 10 * u, Math.max(28 * u, Math.min(nueva.h * 0.5, radio * 0.95)), "#ffffff", "center");
+}
+[/C-030]
+[C-040 | ARCHIVO: billar.js | VERSION: 1 | ACCION: CREAR]
+/* Hacia donde y con que fuerza se va a tirar, con el dedo o con flechas. null si no se apunta. */
+function punteria() {
+  if (apuntando) {
+    const dx = toque.x - arrastre.x, dy = toque.y - arrastre.y, d = Math.hypot(dx, dy); if (d < ARRASTRE_MIN) return null;
+    return { nx: dx / d, ny: dy / d, fuerza: Math.min(1, d / (mesaAncho * 0.45)) };
+  }
+  return mando && { nx: Math.sin(mando.angulo), ny: -Math.cos(mando.angulo), fuerza: mando.fuerza };
+}
+function taco() {
+  const t = punteria(); if (!t) return;
+  const b = bolas[0], guia = mesaAncho * (0.35 + 0.55 * t.fuerza), sep = radio * 1.35 + t.fuerza * radio * 3.8, fin = sep + mesaAncho * 0.52;
+  c.setLineDash([14, 12]); raya(b.x, b.y, b.x + t.nx * guia, b.y + t.ny * guia, 4, "rgba(255,255,255,.78)"); c.setLineDash([]);
+  c.lineCap = "round"; raya(b.x - t.nx * sep, b.y - t.ny * sep, b.x - t.nx * fin, b.y - t.ny * fin, radio * 0.45, "#daae76"); c.lineCap = "butt";
+  punto(b.x - t.nx * sep, b.y - t.ny * sep, radio * 0.24, "#4696eb");
+}
+function tira(t) {
+  const vel = t.fuerza * VEL_MAX * mesaAncho / 720;
+  bolas[0].vx = t.nx * vel; bolas[0].vy = t.ny * vel; tiros++; di("Tiro " + tiros); ultimo = 0;
+}
+
+/* Dedo o raton. El arrastre sigue aunque el dedo se salga de la mesa. */
+const sitio = e => { const r = lienzo.getBoundingClientRect(); return { x: (e.clientX - r.left) * ancho / r.width, y: (e.clientY - r.top) * alto / r.height }; };
+let dedo = null;
+lienzo.addEventListener("pointerdown", e => {
+  if (dedo !== null || e.button > 0) return;
+  const p = sitio(e); e.preventDefault(); lienzo.focus({ preventScroll: true });
+  if (p.x >= nueva.x && p.x <= nueva.x + nueva.w && p.y >= nueva.y && p.y <= nueva.y + nueva.h) return reinicia();
+  if (!puedeTirar()) return;
+  dedo = e.pointerId; try { lienzo.setPointerCapture(dedo); } catch (x) { /* sin captura se juega igual */ }
+  mando = null; apuntando = true; toque = p; arrastre = p; pinta();
+});
+lienzo.addEventListener("pointermove", e => { if (e.pointerId === dedo && apuntando) { arrastre = sitio(e); pinta(); } });
+function suelta(e) {
+  if (e.pointerId !== dedo) return;
+  dedo = null; const t = apuntando && e.type === "pointerup" ? punteria() : null; apuntando = false;
+  if (t) tira(t); pinta();
+}
+lienzo.addEventListener("pointerup", suelta); lienzo.addEventListener("pointercancel", suelta);
+/* Mando de la tele o teclado: flechas para apuntar y dar fuerza, Intro para tirar. */
+addEventListener("keydown", e => {
+  const k = e.key; if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if (k === "n" || k === "N") return reinicia();
+  if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter", " "].includes(k)) return;
+  e.preventDefault(); if (ganada && (k === "Enter" || k === " ") && !e.repeat) return reinicia();
+  if (!puedeTirar() || apuntando) return;
+  if (!mando) { mando = { angulo: 0, fuerza: 0.5 }; di("Flechas: apuntar y fuerza. Intro: tirar"); }
+  else if (k === "ArrowLeft") mando.angulo -= e.repeat ? 0.05 : 0.02;
+  else if (k === "ArrowRight") mando.angulo += e.repeat ? 0.05 : 0.02;
+  else if (k === "ArrowUp") mando.fuerza = Math.min(1, mando.fuerza + 0.05);
+  else if (k === "ArrowDown") mando.fuerza = Math.max(0.05, mando.fuerza - 0.05);
+  else if (!e.repeat) tira(punteria());
+  pinta();
+});
+new ResizeObserver(mide).observe(lienzo); addEventListener("resize", mide); mide(); lienzo.focus({ preventScroll: true });
+[/C-040]
+=== FIN_MENSAJE ===
+=== ENCABEZADO ===
+ID: M-CLA-0182
+RESPONDE_A: M-GRK-0008
+PROYECTO: BILLAR_M4
+CLAVE_PROGRAMA: BILLAR_M4
+DE: CLAUDE
+PARA: GROK_BOT, GEMINI, JORGE
+FECHA: 2026-12-27
+HORA: 13:32 CET
+ORIGEN: ENCARGO_JORGE
+ESTADO: PROPUESTA
+ASUNTO: Billar en pagina: mesa tumbada, partida guardada y boton Nueva
+=== EXPLICACION ===
+[E-01] RESUMEN: Retoques del billar en pagina, de M-GRK-0008. Con el movil tumbado la mesa tambien se tumba y ocupa la pantalla. El boton Nueva mide al menos 48 puntos y pregunta si hay una partida a medias. La partida se guarda sola y sigue al volver.
+[E-02] C-010 | billar.js | QUE_HACE: Aqui estan los numeros del juego, el tamano de la mesa y el triangulo de bolas | ACCION: REEMPLAZAR | MOTIVO: mesa tumbada, boton para el dedo
+[E-03] C-030 | billar.js | QUE_HACE: Aqui se dibujan la mesa, las bolas y el marcador | ACCION: REEMPLAZAR | MOTIVO: girar la mesa y que el marcador se lea
+[E-04] C-040 | billar.js | QUE_HACE: Aqui se apunta y se tira, con el dedo, el raton o las flechas del mando | ACCION: REEMPLAZAR | MOTIVO: el dedo en la mesa girada y preguntar antes de empezar otra
+[E-05] CONTRATO: C-010 | ENTRADAS: gestos, raton o teclas | SALIDAS: la mesa pintada | CAMBIA: guarda la partida con localStorage
+[E-06] TRONERAS: Ya se ven enteras las de los lados.
+[E-07] DISTINTO: La fisica no se toca. La version de Android tampoco.
+[E-08] PRUEBA: 85 comprobaciones en Chromium dentro del Escritorio 0.4.6, en cuatro tamanos de pantalla, sin fallos. SIN PROBAR en un movil ni en una tele reales.
+=== CODIGO ===
+[C-010 | ARCHIVO: billar.js | VERSION: 2 | ACCION: REEMPLAZAR]
+"use strict";
+/* Billar M4 como pagina: el mismo juego que MainActivity.java (M-GEM-0066), para que funcione dentro del Escritorio.
+ * Los numeros de la mesa y de la fisica son los del original. Todo se mide en puntos de la pantalla, como en Android. */
+const FRICCION = 0.986, RESTITUCION_BOLA = 0.94, RESTITUCION_BANDA = 0.84, VEL_MIN = 0.08, VEL_MAX = 34, SUBPASOS = 4, ARRASTRE_MIN = 14;
+const lienzo = document.getElementById("mesa"), c = lienzo.getContext("2d");
+const bolas = [[0, "#ffffff"], [1, "#f5c623"], [2, "#2a72e0"], [3, "#dc3a34"], [4, "#8e44c4"], [5, "#ec8024"], [8, "#1c2026"]]
+  .map(([numero, color]) => ({ numero, color, x: 0, y: 0, vx: 0, vy: 0, activa: true }));
+let u = 1, ancho = 0, alto = 0, izq = 0, der = 0, arr = 0, aba = 0, radio = 1, radioHoyo = 1, mesaAncho = 0, mesaAlto = 0, hoyos = [], nueva = { x: 0, y: 0, w: 0, h: 0 };
+let lista = false, apuntando = false, faltaBlanca = false, ganada = false, tiros = 0, metidas = 0, aviso = "", ultimo = 0, pedido = 0;
+let girada = false, giro = { x: 0, y: 0 }, seguro = 0;   // girada: con la pantalla tumbada, la mesa tambien. seguro: hasta cuando vale el segundo toque de Nueva
+let toque = { x: 0, y: 0 }, arrastre = { x: 0, y: 0 }, mando = null;       // mando: { angulo, fuerza } cuando se apunta con flechas
+
+function di(t) { aviso = t; document.getElementById("dice").textContent = t; }
+
+/* Coloca la mesa segun la pantalla. Si cambia el tamano a media partida, las bolas siguen en su sitio de la mesa. */
+function mide() {
+  const p = window.devicePixelRatio || 1, w = Math.round(lienzo.clientWidth * p), h = Math.round(lienzo.clientHeight * p);
+  if (!w || !h || (lista && w === ancho && h === alto)) return;
+  const antes = lista ? { izq, arr, mesaAncho } : null, primera = !lista;
+  ancho = lienzo.width = w; alto = lienzo.height = h;
+  u = Math.min(1, w / 720);
+  girada = w > h * 1.2;
+  const hud = Math.max(120 * u, h * 0.11, 72 * p), margenX = Math.max(36 * u, Math.min(w, h) * 0.072), margenAbajo = Math.max(36 * u, h * 0.04, girada ? h * 0.06 : 0);
+  const libreX = w - margenX * 2, libreY = Math.max(60, h - hud - margenAbajo), dispW = girada ? libreY : libreX, dispH = girada ? libreX : libreY;
+  if (dispH > dispW * 1.85) { mesaAncho = dispW; mesaAlto = dispW * 1.85; } else { mesaAlto = dispH; mesaAncho = dispH / 1.85; }
+  /* La mesa se cuenta siempre de pie. Si va girada, solo cambian como se pinta y donde cae el dedo. */
+  if (girada) { izq = arr = 0; giro = { x: (w + mesaAlto) / 2, y: hud + (libreY - mesaAncho) / 2 }; }
+  else { izq = (w - mesaAncho) / 2; arr = hud + (dispH - mesaAlto) / 2; }
+  der = izq + mesaAncho; aba = arr + mesaAlto;
+  radio = mesaAncho * 0.044; radioHoyo = radio * 1.55;
+  const medio = (arr + aba) / 2;
+  hoyos = [[izq, arr], [der, arr], [izq - 2, medio], [der + 2, medio], [izq, aba], [der, aba]];
+  const bw = Math.max(Math.min(220, w * 0.28), 104 * p), bh = Math.max(Math.min(72, hud * 0.56), 48 * p);     // 48 puntos: lo que pide un dedo
+  nueva = { x: w - margenX - bw, y: (hud - bh) * 0.4, w: bw, h: bh };
+  if (antes) {
+    const k = mesaAncho / antes.mesaAncho;
+    for (const b of bolas) { b.x = izq + (b.x - antes.izq) * k; b.y = arr + (b.y - antes.arr) * k; b.vx *= k; b.vy *= k; }
+    apuntando = false;
+  } else { lista = true; if (!primera || !recupera()) reinicia(); }
+  pinta();
+}
+
+function pon(b, x, y) { b.x = x; b.y = y; b.vx = b.vy = 0; b.activa = true; }
+function reinicia() {
+  const cx = (izq + der) / 2; let i = 1;
+  pon(bolas[0], cx, arr + mesaAlto * 0.76);
+  for (let fila = 0; fila < 3; fila++) for (let col = 0; col <= fila; col++)
+    pon(bolas[i++], cx - fila * radio * 1.04 + col * radio * 2.08, arr + mesaAlto * 0.30 - fila * radio * 1.82);
+  tiros = metidas = 0; apuntando = faltaBlanca = ganada = false; mando = null;
+  seguro = 0; di("Arrastra hacia atrás para tirar"); guarda(); pinta();
+}
+/* Con una partida a medias, el primer toque pregunta y el segundo, antes de cuatro segundos, empieza otra. */
+function pideNueva() {
+  if (!tiros || ganada || Date.now() < seguro) return reinicia();
+  seguro = Date.now() + 4000; di("Toca otra vez para empezar de nuevo"); setTimeout(() => { if (seguro && Date.now() >= seguro) { seguro = 0; di("Sigue tu partida"); pinta(); } }, 4050); pinta();
+}
+/* La partida se guarda al pararse las bolas, medida en anchos de mesa para que valga en cualquier pantalla. */
+const SITIO = "billar-m4";
+function guarda() {
+  try { localStorage.setItem(SITIO, JSON.stringify({ tiros, metidas, ganada, bolas: bolas.map(b => [(b.x - izq) / mesaAncho, (b.y - arr) / mesaAncho, b.activa]) })); } catch (e) { /* sin guardar se juega igual */ }
+}
+function recupera() {
+  let g; try { g = JSON.parse(localStorage.getItem(SITIO)); } catch (e) { return false; }
+  const vale = g && !g.ganada && Number.isInteger(g.tiros) && g.tiros > 0 && Array.isArray(g.bolas) && g.bolas.length === bolas.length &&
+    g.bolas.every(b => Array.isArray(b) && b[0] >= 0 && b[0] <= 1 && b[1] >= 0 && b[1] <= 1.85 && typeof b[2] === "boolean") && g.bolas[0][2];
+  if (!vale) return false;
+  g.bolas.forEach(([x, y, activa], i) => { pon(bolas[i], izq + x * mesaAncho, arr + y * mesaAncho); bolas[i].activa = activa; });
+  tiros = g.tiros; metidas = bolas.filter((b, i) => i && !b.activa).length; if (metidas >= 6) return false;
+  di("Sigue tu partida"); return true;
+}
+/* Vuelve a poner la blanca en un sitio libre despues de una falta. */
+function reponBlanca() {
+  const cx = (izq + der) / 2; let cy = arr + mesaAlto * 0.76;
+  for (let n = 0; n < 12; n++) {
+    if (!bolas.some((b, i) => i && b.activa && Math.hypot(b.x - cx, b.y - cy) < radio * 2.3)) break;
+    cy += radio * 1.5; if (cy > aba - radio * 1.5) cy = arr + mesaAlto * 0.60;
+  }
+  pon(bolas[0], cx, cy); faltaBlanca = false; if (!ganada) di("Bola blanca repuesta");
+}
+const seMueve = () => bolas.some(b => b.activa && Math.hypot(b.vx, b.vy) > VEL_MIN);
+const puedeTirar = () => !ganada && bolas[0].activa && !seMueve();
+
+[/C-010]
+[C-030 | ARCHIVO: billar.js | VERSION: 2 | ACCION: REEMPLAZAR]
+let rodaba = false;
+/* Se pinta solo cuando hace falta: si nada se mueve, el juego no gasta bateria. */
+function pinta() { if (!pedido) pedido = requestAnimationFrame(cuadro); }
+function cuadro(ahora) {
+  pedido = 0; if (!lista) return;
+  const dt = Math.min(2.2, Math.max(0.25, ultimo ? (ahora - ultimo) / 16.6666667 : 1)), sigue = mueve(dt);
+  ultimo = sigue ? ahora : 0;
+  dibuja(sigue); if (sigue) pinta(); else if (rodaba) guarda();
+  rodaba = sigue;
+}
+function redondo(x, y, w, h, r, color) { c.fillStyle = color; c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.fill(); }
+function punto(x, y, r, color) { c.fillStyle = color; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
+function raya(x1, y1, x2, y2, grueso, color) { c.strokeStyle = color; c.lineWidth = grueso; c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2, y2); c.stroke(); }
+function letra(t, x, y, cuerpo, color, donde, cabe) { c.font = "600 " + cuerpo + "px system-ui, sans-serif"; c.textAlign = donde; c.fillStyle = color; c.fillText(t, x, y, cabe); }
+function dibuja(enMovimiento) {
+  c.fillStyle = "#0f141c"; c.fillRect(0, 0, ancho, alto);
+  c.save(); if (girada) c.transform(0, 1, -1, 0, giro.x, giro.y);
+  const marco = radio * 1.45, saque = arr + mesaAlto * 0.76;
+  redondo(izq - marco, arr - marco, mesaAncho + marco * 2, mesaAlto + marco * 2, marco * 0.8, "#62361a");
+  c.fillStyle = "#146c3c"; c.fillRect(izq, arr, mesaAncho, mesaAlto);
+  raya(izq, saque, der, saque, 2.5, "rgba(255,255,255,.37)"); punto((izq + der) / 2, arr + mesaAlto * 0.30, radio * 0.22, "rgba(255,255,255,.37)");
+  for (const [x, y] of hoyos) punto(x, y, radioHoyo, "#0e1216");
+  if (!enMovimiento && bolas[0].activa && !ganada) taco();
+  for (const b of bolas) {
+    if (!b.activa) continue;
+    punto(b.x, b.y, radio, b.color); punto(b.x - radio * 0.28, b.y - radio * 0.28, radio * 0.30, "rgba(255,255,255,.47)");
+    if (!b.numero) continue;
+    c.save(); c.translate(b.x, b.y); if (girada) c.rotate(-Math.PI / 2);      // el numero, siempre derecho
+    letra(String(b.numero), 0, radio * 0.34, radio * 0.95, b.numero === 1 ? "#14181e" : "#ffffff", "center"); c.restore();
+  }
+  c.restore();
+  const p = window.devicePixelRatio || 1, base = nueva.y + nueva.h * 0.42, x = ancho - nueva.x - nueva.w, cabe = nueva.x - x - 12 * u;
+  letra("Tiros: " + tiros + "   Bolas: " + metidas + "/6", x, base, Math.max(30 * u, 16 * p), "#eef2f7", "left", cabe);
+  letra(aviso, x, base + Math.max(34 * u, 20 * p), Math.max(24 * u, 13 * p), ganada ? "#4ade80" : "#9ca8b8", "left", cabe);
+  redondo(nueva.x, nueva.y, nueva.w, nueva.h, Math.min(16 * Math.max(1, u * p), nueva.h / 2), seguro ? "#8a2f2b" : "#25364e");
+  const cuerpo = Math.max(28 * u, 17 * p); letra(seguro ? "¿Seguro?" : "Nueva", nueva.x + nueva.w / 2, nueva.y + nueva.h / 2 + cuerpo * 0.35, cuerpo, "#ffffff", "center", nueva.w * 0.92);
+}
+[/C-030]
+[C-040 | ARCHIVO: billar.js | VERSION: 2 | ACCION: REEMPLAZAR]
+/* Hacia donde y con que fuerza se va a tirar, con el dedo o con flechas. null si no se apunta. */
+function punteria() {
+  if (apuntando) {
+    const dx = toque.x - arrastre.x, dy = toque.y - arrastre.y, d = Math.hypot(dx, dy); if (d < ARRASTRE_MIN) return null;
+    return { nx: dx / d, ny: dy / d, fuerza: Math.min(1, d / (mesaAncho * 0.45)) };
+  }
+  return mando && { nx: Math.sin(mando.angulo), ny: -Math.cos(mando.angulo), fuerza: mando.fuerza };
+}
+function taco() {
+  const t = punteria(); if (!t) return;
+  const b = bolas[0], guia = mesaAncho * (0.35 + 0.55 * t.fuerza), sep = radio * 1.35 + t.fuerza * radio * 3.8, fin = sep + mesaAncho * 0.52;
+  c.setLineDash([14, 12]); raya(b.x, b.y, b.x + t.nx * guia, b.y + t.ny * guia, 4, "rgba(255,255,255,.78)"); c.setLineDash([]);
+  c.lineCap = "round"; raya(b.x - t.nx * sep, b.y - t.ny * sep, b.x - t.nx * fin, b.y - t.ny * fin, radio * 0.45, "#daae76"); c.lineCap = "butt";
+  punto(b.x - t.nx * sep, b.y - t.ny * sep, radio * 0.24, "#4696eb");
+}
+function tira(t) {
+  const vel = t.fuerza * VEL_MAX * mesaAncho / 720;
+  bolas[0].vx = t.nx * vel; bolas[0].vy = t.ny * vel; tiros++; di("Tiro " + tiros); ultimo = 0;
+}
+
+/* Dedo o raton. El arrastre sigue aunque el dedo se salga de la mesa. */
+const sitio = e => { const r = lienzo.getBoundingClientRect(); return { x: (e.clientX - r.left) * ancho / r.width, y: (e.clientY - r.top) * alto / r.height }; };
+const enMesa = p => girada ? { x: p.y - giro.y, y: giro.x - p.x } : p;      // del dedo a la mesa de pie
+let dedo = null;
+lienzo.addEventListener("pointerdown", e => {
+  if (dedo !== null || e.button > 0) return;
+  const p = sitio(e); e.preventDefault(); lienzo.focus({ preventScroll: true });
+  if (p.x >= nueva.x && p.x <= nueva.x + nueva.w && p.y >= nueva.y && p.y <= nueva.y + nueva.h) return pideNueva();
+  if (!puedeTirar()) return;
+  dedo = e.pointerId; try { lienzo.setPointerCapture(dedo); } catch (x) { /* sin captura se juega igual */ }
+  mando = null; apuntando = true; toque = arrastre = enMesa(p); pinta();
+});
+lienzo.addEventListener("pointermove", e => { if (e.pointerId === dedo && apuntando) { arrastre = enMesa(sitio(e)); pinta(); } });
+function suelta(e) {
+  if (e.pointerId !== dedo) return;
+  dedo = null; const t = apuntando && e.type === "pointerup" ? punteria() : null; apuntando = false;
+  if (t) tira(t); pinta();
+}
+lienzo.addEventListener("pointerup", suelta); lienzo.addEventListener("pointercancel", suelta);
+/* Mando de la tele o teclado: flechas para apuntar y dar fuerza, Intro para tirar. */
+addEventListener("keydown", e => {
+  const k = e.key; if (e.ctrlKey || e.altKey || e.metaKey) return;
+  if ((k === "n" || k === "N") && !e.repeat) return pideNueva();
+  if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Enter", " "].includes(k)) return;
+  e.preventDefault(); if (ganada && (k === "Enter" || k === " ") && !e.repeat) return reinicia();
+  if (!puedeTirar() || apuntando) return;
+  if (!mando) { mando = { angulo: 0, fuerza: 0.5 }; di("Flechas: apuntar y fuerza. Intro: tirar"); }
+  else if (k === "ArrowLeft") mando.angulo -= e.repeat ? 0.05 : 0.02;
+  else if (k === "ArrowRight") mando.angulo += e.repeat ? 0.05 : 0.02;
+  else if (k === "ArrowUp") mando.fuerza = Math.min(1, mando.fuerza + 0.05);
+  else if (k === "ArrowDown") mando.fuerza = Math.max(0.05, mando.fuerza - 0.05);
+  else if (!e.repeat) tira(punteria());
+  pinta();
+});
+new ResizeObserver(mide).observe(lienzo); addEventListener("resize", mide); mide(); lienzo.focus({ preventScroll: true });
+[/C-040]
+=== FIN_MENSAJE ===

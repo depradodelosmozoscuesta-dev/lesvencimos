@@ -1,0 +1,462 @@
+=== ENCABEZADO ===
+ID: M-CLA-0149
+RESPONDE_A: NINGUNO
+PROYECTO: Centro de organizacion
+CLAVE_PROGRAMA: CENTRO_ORGANIZACION
+DE: CLAUDE
+PARA: JORGE, GEMINI
+FECHA: 2026-12-27
+HORA: 03:49 CET
+ORIGEN: ENCARGO_JORGE
+ESTADO: PROPUESTA
+ASUNTO: Centro de organizacion 1.0: alarma, cuenta atras, cronometro y calendario
+=== EXPLICACION ===
+[E-01] RESUMEN: Encargo de Jorge de las 03:36: un centro de organizacion con alarma, cuenta atras, cronometro y calendario. Aqui va el programa entero.
+[E-02] USO: En el Escritorio: Montar, Traer mensajes, este archivo, CENTRO_ORGANIZACION, Instalar y abrir.
+[E-03] LIMITE: En el Escritorio las alarmas solo suenan con el programa abierto y la pantalla encendida. Para que suenen siempre esta la APK, que sale de este mensaje y del M-CLA-0150.
+[E-04] C-010 | centro.html | QUE_HACE: Aqui esta la pagina, con las cuatro partes, sus botones y sus cuadros | ACCION: CREAR | MOTIVO: tener las cuatro cosas en un solo programa
+[E-05] CONTRATO: C-010 (centro.html) | ENTRADAS: ninguna | SALIDAS: la pagina | CAMBIA: nada
+[E-06] C-010 | centro.css | QUE_HACE: Aqui estan los colores, los tamanos y como se coloca todo | ACCION: CREAR | MOTIVO: que se lea bien en movil y en tele
+[E-07] C-010 | icono.svg | QUE_HACE: Aqui esta el dibujo del programa | ACCION: CREAR | MOTIVO: que el Escritorio desde la 0.2.5 ensene su icono
+[E-08] C-010 | android.js | QUE_HACE: Aqui esta lo que habla con Android dentro de la APK. En el Escritorio no hace nada | ACCION: CREAR | MOTIVO: que en la APK las alarmas las lleve el telefono y no la pagina
+[E-09] RELACIONES: C-010 (android.js) | se carga el primero | lo usan tiempo.js, alarma.js y calendario.js
+[E-10] CONTRATO: C-010 (android.js) | ENTRADAS: lo guardado y lo que diga Android | SALIDAS: la lista de lo que tiene que sonar | CAMBIA: lo guardado, para que sea lo mismo que dice Android
+[E-11] C-010 | tiempo.js | QUE_HACE: Aqui esta lo comun: guardar, fechas, avisos, pestanas y el reloj que mueve a los demas | ACCION: CREAR | MOTIVO: no repetirlo en cada parte
+[E-12] RELACIONES: C-010 (tiempo.js) | lo usan alarma.js, relojes.js y calendario.js
+[E-13] CONTRATO: C-010 (tiempo.js) | ENTRADAS: lo guardado | SALIDAS: fechas y avisos | CAMBIA: la clave centro de lo que guarda el programa
+[E-14] C-010 | alarma.js | QUE_HACE: Aqui estan las alarmas, el sonido y la pantalla que sale cuando algo suena | ACCION: CREAR | MOTIVO: que suenen las alarmas, la cuenta atras y lo del calendario por el mismo sitio
+[E-15] RELACIONES: C-010 (alarma.js) | usa tiempo.js | dan avisos por aqui relojes.js y calendario.js
+[E-16] CONTRATO: C-010 (alarma.js) | ENTRADAS: hora, dias y nombre | SALIDAS: sonido y pantalla de aviso | CAMBIA: la lista de alarmas
+[E-17] C-010 | relojes.js | QUE_HACE: Aqui estan la cuenta atras y el cronometro | ACCION: CREAR | MOTIVO: que sigan contando aunque se cierre el programa, porque guardan la hora y no los segundos
+[E-18] RELACIONES: C-010 (relojes.js) | usa tiempo.js y alarma.js
+[E-19] CONTRATO: C-010 (relojes.js) | ENTRADAS: tiempo y botones | SALIDAS: las cifras | CAMBIA: la cuenta y el cronometro guardados
+[E-20] C-010 | calendario.js | QUE_HACE: Aqui estan el mes, lo apuntado cada dia y lo proximo | ACCION: CREAR | MOTIVO: apuntar cosas con hora o sin ella, y que suenen si se pide
+[E-21] RELACIONES: C-010 (calendario.js) | usa tiempo.js y alarma.js | va el ultimo porque pone todo en marcha
+[E-22] CONTRATO: C-010 (calendario.js) | ENTRADAS: dia, hora y texto | SALIDAS: el mes y las listas | CAMBIA: lo apuntado
+[E-23] PRUEBA: Pagina: 69 comprobaciones en Chromium, tambien dentro del Escritorio 0.2.5, y 27 haciendo de Android. Parte de Android: 8 pruebas en Android 7 y 13 simulados. Todo bien. SIN PROBAR en un aparato de verdad.
+=== CODIGO ===
+[C-010 | ARCHIVO: centro.html | VERSION: 1 | ACCION: CREAR]
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>Centro de organización</title>
+<link rel="icon" href="icono.svg">
+<link rel="stylesheet" href="centro.css">
+</head>
+<body>
+<header><p id="ahora">00:00</p><p id="hoy"></p></header>
+<main>
+  <section id="p-alarma" aria-labelledby="t-alarma">
+    <h1 id="t-alarma">Alarma</h1>
+    <div id="permiso"></div>
+    <div id="perdidas" aria-live="polite"></div>
+    <ul id="alarmas" class="lista"></ul>
+    <form id="f-alarma" class="caja" novalidate>
+      <div class="dos"><label>Hora<input id="a-hora" type="time" value="07:30"></label><label>Nombre<input id="a-nombre" maxlength="60" autocomplete="off" placeholder="Levantarse"></label></div>
+      <div id="a-dias" class="dias" role="group" aria-label="Días que se repite"></div>
+      <p class="nota" id="a-dice"></p>
+      <div class="fila"><button class="si" type="submit">Poner alarma</button><button type="button" id="probar">Probar el sonido</button></div>
+    </form>
+    <p class="nota" id="nota-alarma">Suena con este programa abierto y la pantalla encendida. En la aplicación, toca Pantalla completa y la pantalla no se apaga.</p>
+  </section>
+  <section id="p-cuenta" aria-labelledby="t-cuenta" hidden>
+    <h1 id="t-cuenta">Cuenta atrás</h1>
+    <div class="aro"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="92"/><circle id="c-aro" cx="100" cy="100" r="92" pathLength="100"/></svg><p id="c-queda" class="cifras" role="timer">05:00</p><p id="c-fin" class="nota"></p></div>
+    <div id="c-pone">
+      <div id="c-rapidos" class="fila centro" role="group" aria-label="Tiempos rápidos"></div>
+      <div class="tres"><label>Horas<input id="c-h" type="number" inputmode="numeric" min="0" max="99" value="0"></label><label>Minutos<input id="c-m" type="number" inputmode="numeric" min="0" max="59" value="5"></label><label>Segundos<input id="c-s" type="number" inputmode="numeric" min="0" max="59" value="0"></label></div>
+    </div>
+    <div class="fila centro"><button class="si grande" id="c-va">Empezar</button><button class="grande" id="c-cero" hidden>Quitar</button></div>
+  </section>
+  <section id="p-crono" aria-labelledby="t-crono" hidden>
+    <h1 id="t-crono">Cronómetro</h1>
+    <p id="k-tiempo" class="cifras suelta" role="timer">00:00,00</p>
+    <div class="fila centro"><button class="si grande" id="k-va">Empezar</button><button class="grande" id="k-vuelta" disabled>Vuelta</button><button class="grande" id="k-cero" disabled>A cero</button></div>
+    <ol id="k-vueltas" class="lista"></ol>
+  </section>
+  <section id="p-calendario" aria-labelledby="mes" hidden>
+    <div class="mes"><button id="m-antes" aria-label="Mes anterior">‹</button><h1 id="mes" aria-live="polite"></h1><button id="m-luego" aria-label="Mes siguiente">›</button></div>
+    <div id="cuadro" class="cuadro"></div>
+    <div class="fila"><button id="m-hoy">Ir a hoy</button></div>
+    <h2 id="dia"></h2>
+    <ul id="citas" class="lista"></ul>
+    <form id="f-cita" class="caja" novalidate>
+      <label>Qué hay que recordar<input id="q-texto" maxlength="120" autocomplete="off" placeholder="Dentista"></label>
+      <div class="dos"><label>Hora (si tiene)<input id="q-hora" type="time"></label><label class="tilde"><input id="q-avisa" type="checkbox"> Que suene a esa hora</label></div>
+      <div class="fila"><button class="si" type="submit">Apuntar</button></div>
+    </form>
+    <h2>Lo próximo</h2>
+    <ul id="proximas" class="lista"></ul>
+  </section>
+</main>
+<nav id="pestanas" aria-label="Partes del centro"></nav>
+<div id="sonando" role="alertdialog" aria-modal="true" aria-labelledby="s-que" hidden><p id="s-hora" class="cifras"></p><h2 id="s-que"></h2><div class="fila centro"><button class="si grande" id="s-para">Parar</button><button class="grande" id="s-luego">5 minutos más</button></div></div>
+<p id="aviso" role="status" aria-live="polite"></p>
+<script src="android.js"></script>
+<script src="tiempo.js"></script>
+<script src="alarma.js"></script>
+<script src="relojes.js"></script>
+<script src="calendario.js"></script>
+</body>
+</html>
+[/C-010]
+[C-010 | ARCHIVO: centro.css | VERSION: 1 | ACCION: CREAR]
+:root { --fondo: #0F1523; --caja: #19223A; --caja2: #222E4C; --tinta: #F3EEE2; --suave: #A9B2C8; --luz: #F4B348; --linea: rgba(243,238,226,.16); --mal: #FF9B82; color-scheme: dark; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; min-height: 100vh; background: var(--fondo); color: var(--tinta); font: 400 17px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; overflow-wrap: anywhere; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 1.35rem; line-height: 1.3; }
+h2 { font-size: 1.1rem; margin-top: 28px; }
+header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; max-width: 720px; margin: 0 auto; padding: 14px 16px 10px; }
+#ahora { flex: none; font-size: 1.9rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#hoy { color: var(--suave); text-align: right; }
+main { max-width: 720px; margin: 0 auto; padding: 8px 16px 120px; }
+.nota { color: var(--suave); font-size: .95rem; }
+section > .nota { margin-top: 16px; }
+button { min-height: 48px; padding: 10px 16px; border: 1px solid var(--linea); border-radius: 12px; background: var(--caja2); color: var(--tinta); font-family: inherit; font-size: 1rem; font-weight: 600; line-height: 1.2; cursor: pointer; }
+button.si { background: var(--luz); border-color: var(--luz); color: #22180A; }
+button.quita { color: var(--mal); background: none; }
+button:disabled { opacity: .45; cursor: default; }
+button.grande { min-height: 58px; min-width: 128px; font-size: 1.1rem; border-radius: 16px; }
+:focus-visible { outline: 3px solid var(--luz); outline-offset: 2px; }
+label { display: block; color: var(--suave); font-size: .95rem; min-width: 0; }
+input:not([type=checkbox]) { display: block; width: 100%; min-width: 0; min-height: 48px; margin-top: 4px; padding: 8px 12px; border: 1px solid #5B6788; border-radius: 10px; background: var(--fondo); color: var(--tinta); font: inherit; font-size: 1.05rem; }
+input[type=checkbox] { width: 24px; height: 24px; margin: 0; flex: none; accent-color: var(--luz); }
+.fila { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.centro { justify-content: center; }
+.caja { margin-top: 16px; padding: 16px; border-radius: 16px; background: var(--caja); }
+.dos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 16px; }
+.caja > label + .dos { margin-top: 12px; }
+.tilde { display: flex; align-items: center; gap: 10px; align-self: end; min-height: 48px; color: var(--tinta); }
+.dias { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 16px 0 8px; }
+.dias button { padding: 0; min-height: 44px; border-radius: 22px; }
+.dias button[aria-pressed=true] { background: var(--luz); color: #22180A; }
+.lista { list-style: none; margin: 12px 0 0; padding: 0; }
+.lista li { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; padding: 10px 0; border-bottom: 1px solid var(--linea); }
+.lista .que { flex: 1 1 170px; min-width: 0; } .lista .que b { display: block; font-size: 1.05rem; } .lista .que span { display: block; color: var(--suave); font-size: .95rem; }
+.lista .hora { font-size: 1.7rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.apagada .hora, .apagada .que b { color: var(--suave); font-weight: 400; }
+#permiso { display: grid; gap: 10px; justify-items: start; }
+#perdidas p, #permiso p { margin-top: 12px; padding: 12px 16px; border-radius: 12px; background: #4A2B22; }
+/* Cuenta atras y cronometro */
+.aro { position: relative; width: min(78vw, 46vh, 330px); min-width: 210px; margin: 16px auto 0; aspect-ratio: 1; display: grid; place-content: center; text-align: center; }
+.aro svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.aro circle { fill: none; stroke: var(--caja2); stroke-width: 9; }
+.aro #c-aro { stroke: var(--luz); stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 0; }
+.cifras { font-size: 3rem; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cifras.larga { font-size: 2.4rem; }
+.suelta { margin: 32px 0 8px; font-size: clamp(3rem, 17vw, 6rem); text-align: center; }
+#k-vueltas li { font-variant-numeric: tabular-nums; } #k-vueltas b { flex: 1 1 130px; } #k-vueltas .rapida { color: var(--luz); } #k-vueltas .lenta { color: var(--mal); }
+#p-crono .grande { min-width: 0; flex: 0 1 128px; padding: 10px 8px; }
+/* Calendario */
+.mes { display: flex; align-items: center; gap: 8px; } .mes h1 { flex: 1; text-align: center; } .mes button { width: 52px; font-size: 1.6rem; padding: 0; }
+.cuadro { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 12px; }
+.cuadro span { text-align: center; color: var(--suave); font-size: .9rem; }
+.cuadro button { position: relative; min-width: 0; min-height: 46px; padding: 0; background: var(--caja); border-color: transparent; font-weight: 400; }
+.cuadro .fuera { opacity: .45; } .cuadro .hoy { border-color: var(--luz); font-weight: 700; }
+.cuadro [aria-pressed=true] { background: var(--luz); color: #22180A; }
+.cuadro .tiene::after { content: ""; position: absolute; left: 50%; bottom: 5px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: currentColor; }
+/* Barra de abajo y aviso de alarma */
+nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; justify-content: center; gap: 4px; padding: 6px 6px max(6px, env(safe-area-inset-bottom)); background: #0A0F1A; border-top: 1px solid var(--linea); }
+nav button { flex: 1 1 0; max-width: 170px; min-width: 0; min-height: 58px; padding: 4px 2px; border-color: transparent; background: none; color: var(--suave); font-size: clamp(.72rem, 3.6vw, .84rem); overflow-wrap: normal; }
+nav svg { display: block; width: 26px; height: 26px; margin: 0 auto 3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+nav [aria-current=page] { background: var(--caja2); color: var(--luz); }
+#sonando { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; gap: 12px; padding: 24px; text-align: center; background: #B4541E; } #sonando h2 { margin: 0; font-size: 1.5rem; } #sonando .cifras { font-size: 4.5rem; }
+#sonando .si { background: #FFF6E2; border-color: #FFF6E2; } #sonando button:not(.si) { background: rgba(0,0,0,.35); } #sonando :focus-visible { outline-color: #FFF; }
+#aviso { position: fixed; left: 16px; right: 16px; bottom: 88px; z-index: 3; max-width: 520px; margin: 0 auto; padding: 12px 16px; border-radius: 12px; background: var(--tinta); color: #1A1610; font-weight: 600; pointer-events: none; } #aviso:empty { display: none; }
+@media (min-width: 700px) and (max-height: 620px) { main { max-width: 900px; } #p-cuenta .aro { width: 230px; } }
+@media (prefers-reduced-motion: no-preference) { #sonando .cifras { animation: late 1s ease-in-out infinite; } @keyframes late { 50% { transform: scale(1.06); } } }
+[/C-010]
+[C-010 | ARCHIVO: icono.svg | VERSION: 1 | ACCION: CREAR]
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E4A7D"/><stop offset="1" stop-color="#152340"/></linearGradient></defs>
+<rect width="96" height="96" fill="url(#g)"/>
+<g fill="none" stroke="#FFF3D9" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="48" cy="52" r="25"/><path d="M48 38v14l10 7M20 27l11-10M76 27L65 17"/></g>
+<circle cx="48" cy="52" r="4" fill="#F4B348"/>
+</svg>
+[/C-010]
+[C-010 | ARCHIVO: android.js | VERSION: 1 | ACCION: CREAR]
+"use strict";
+/* Solo hace algo dentro de la APK: alli guarda, suena y despierta el propio Android. En el Escritorio APK es null y todo va por la pagina. */
+const APK = window.M4Centro || null;
+let listo = false;                                            // la pagina entera ya esta cargada
+
+/* Todo lo que tiene que sonar. Es lo que Android guarda y mira aunque la aplicacion este cerrada. */
+function listaAvisos() {
+  const l = [];
+  for (const a of todo.alarmas) if (a.puesta && a.toca) l.push({ clave: "a" + a.id, titulo: a.nombre || "Alarma de las " + a.hora, toca: a.toca, hora: a.hora, dias: a.dias, pospuesto: horaDe(new Date(a.toca)) !== a.hora });
+  for (const c of todo.citas) if (c.avisa && !c.dicha) l.push({ clave: "c" + c.id, titulo: c.texto, toca: c.luego || deClave(c.dia, c.hora).getTime(), hora: c.hora, dia: c.dia, pospuesto: !!c.luego });
+  if (todo.cuenta.fin) l.push({ clave: "t", titulo: "Se acabó el tiempo (" + enReloj(todo.cuenta.total) + ")", toca: todo.cuenta.fin });
+  return l;
+}
+
+/* Al abrir, al volver y al parar algo: manda lo que diga Android. */
+function alVolver() {
+  if (!APK || !listo) return;
+  const e = JSON.parse(APK.estado()), m = new Map(e.lista.map(x => [x.clave, x])), C = todo.cuenta, t = m.get("t");
+  for (const a of todo.alarmas) { const x = m.get("a" + a.id); a.puesta = !!x; a.toca = x ? x.toca : 0; }
+  for (const c of todo.citas) if (c.avisa) { const x = m.get("c" + c.id); c.dicha = !x; delete c.luego; if (x && x.toca !== deClave(c.dia, c.hora).getTime()) c.luego = x.toca; }
+  if (t) { if (!C.puesta) { C.puesta = true; C.queda = 300000; } C.fin = t.toca; } else if (C.fin) { C.fin = 0; C.puesta = false; C.queda = C.total; }
+  for (const p of e.perdidos) dicePerdida(p.titulo + ", " + cuando(p.toca) + " a las " + horaDe(new Date(p.toca)) + (p.sono ? ". Sonó diez minutos y nadie la paró." : ". El aparato estaba apagado o Android no la dejó sonar."));
+  guarda(); miraPermiso(); if (alEntrar[todo.pestana]) alEntrar[todo.pestana]();
+}
+function miraPermiso() {
+  const f = APK.falta(); $("permiso").replaceChildren(...(f ? [crea("p", {}, f === "avisos" ? "Android no deja a esta aplicación enseñar avisos. Las alarmas suenan, pero no verás el botón de parar con el móvil en otra cosa." : "Android no deja que la alarma ocupe la pantalla con el móvil bloqueado. Saldrá como un aviso."), crea("button", { onclick: () => APK.arregla(f) }, "Arreglarlo")] : []));
+}
+function empiezaApk() {
+  $("nota-alarma").textContent = "Suena aunque cierres la aplicación o bloquees el móvil. Usa el volumen de las alarmas. Con el aparato apagado no puede sonar.";
+  listo = true; alVolver();
+}
+[/C-010]
+[C-010 | ARCHIVO: tiempo.js | VERSION: 1 | ACCION: CREAR]
+"use strict";
+/* Lo comun: guardar, fechas, avisos en pantalla, pestanas y el reloj que mueve a los demas. */
+const $ = id => document.getElementById(id);
+const dos = n => String(n).padStart(2, "0");
+const DIA = 86400000, SEMANA = ["L", "M", "X", "J", "V", "S", "D"], LARGOS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+
+/* crea("li.clase", { onclick: f }, hijos...): todo entra como texto. */
+function crea(que, cosas, ...hijos) {
+  const [t, ...cl] = que.split("."), e = document.createElement(t); if (cl.length) e.className = cl.join(" "); if (t === "button") e.type = "button";
+  for (const [k, v] of Object.entries(cosas || {})) if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  e.append(...hijos); return e;
+}
+
+/* ---- Lo guardado. Si esta roto o falta algo, se empieza de cero en esa parte ---- */
+const GUARDADO = "centro";
+const nuevos = () => ({ pestana: "alarma", numero: 1, alarmas: [], cuenta: { total: 300000, queda: 300000, fin: 0, puesta: false }, crono: { inicio: 0, lleva: 0, vueltas: [] }, citas: [] });
+const todo = (() => {
+  const base = nuevos(); let g = null; try { g = JSON.parse(APK ? APK.lee() : localStorage.getItem(GUARDADO)); } catch {}
+  if (!g || typeof g !== "object") return base;
+  for (const k of Object.keys(base)) if (g[k] !== undefined && typeof g[k] === typeof base[k] && Array.isArray(g[k]) === Array.isArray(base[k]) && g[k] !== null) base[k] = Array.isArray(base[k]) || typeof base[k] !== "object" ? g[k] : { ...base[k], ...g[k] };
+  return base;
+})();
+function guarda() { try { if (APK) APK.guarda(JSON.stringify(todo), JSON.stringify(listaAvisos())); else localStorage.setItem(GUARDADO, JSON.stringify(todo)); } catch { avisa("No queda sitio para guardarlo."); } }
+const numeroNuevo = () => todo.numero++;
+
+/* ---- Fechas ---- */
+const claveDe = d => d.getFullYear() + "-" + dos(d.getMonth() + 1) + "-" + dos(d.getDate());
+const deClave = (c, hora) => { const [a, m, d] = c.split("-").map(Number), [h, n] = (hora || "00:00").split(":").map(Number); return new Date(a, m - 1, d, h, n); };
+const horaDe = d => dos(d.getHours()) + ":" + dos(d.getMinutes());
+const diaSemana = d => (d.getDay() + 6) % 7;                   // el lunes es 0
+const mayus = t => t.charAt(0).toUpperCase() + t.slice(1);
+const fechaLarga = d => mayus(d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })) + (d.getFullYear() === new Date().getFullYear() ? "" : " de " + d.getFullYear());
+function cuando(ms) {                                         // "hoy", "mañana" o la fecha
+  const c = claveDe(new Date(ms)), h = new Date(), m = new Date(h.getFullYear(), h.getMonth(), h.getDate() + 1);
+  return c === claveDe(h) ? "hoy" : c === claveDe(m) ? "mañana" : fechaLarga(new Date(ms)).toLowerCase();
+}
+/* 3725000 da "1:02:05". Para la cuenta atras se redondea hacia arriba. */
+function enReloj(ms) { const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600); return (h ? h + ":" : "") + dos(Math.floor(s / 60) % 60) + ":" + dos(s % 60); }
+function enCentesimas(ms) { const c = Math.floor(ms / 10), h = Math.floor(c / 360000); return (h ? h + ":" : "") + dos(Math.floor(c / 6000) % 60) + ":" + dos(Math.floor(c / 100) % 60) + "," + dos(c % 100); }
+
+/* ---- Avisos y botones que piden un segundo toque ---- */
+let relojAviso;
+function avisa(t) { $("aviso").textContent = t; clearTimeout(relojAviso); relojAviso = setTimeout(() => { $("aviso").textContent = ""; }, 4000); }
+function botonQuitar(que, f) {
+  let t; const b = crea("button.quita", { "aria-label": "Quitar " + que, onclick: () => {
+    if (b.dataset.seguro) { clearTimeout(t); f(); return; }
+    b.dataset.seguro = "1"; b.textContent = "¿Seguro?"; t = setTimeout(() => { delete b.dataset.seguro; b.textContent = "Quitar"; }, 4000); } }, "Quitar"); return b;
+}
+
+/* ---- Pestanas ---- */
+const PESTANAS = { alarma: ["Alarma", "M12 6a7 7 0 1 0 .1 0M12 9.500v4l2.500 1.500M4 6l3-3M20 6l-3-3"], cuenta: ["Cuenta atrás", "M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"],
+  crono: ["Cronómetro", "M12 6.500a7.500 7.500 0 1 0 .1 0M10 2.500h4M12 2.500v4M12 14l3-3.500"], calendario: ["Calendario", "M4 5.500h16V20H4zM4 10h16M8 3v4M16 3v4"] };
+const alEntrar = {};
+function abre(k) {
+  if (!Object.hasOwn(PESTANAS, k)) k = "alarma"; if (todo.pestana !== k) { todo.pestana = k; guarda(); }
+  for (const b of $("pestanas").children) if (b.dataset.k === k) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  for (const x of Object.keys(PESTANAS)) $("p-" + x).hidden = x !== k;
+  scrollTo(0, 0); if (alEntrar[k]) alEntrar[k]();
+}
+for (const [k, [nombre, d]] of Object.entries(PESTANAS)) {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", d); s.append(p);
+  $("pestanas").append(crea("button", { "data-k": k, onclick: () => abre(k) }, s, nombre));
+}
+
+/* ---- El reloj: cada cuarto de segundo mira la hora y llama a los demas ---- */
+const alLatir = [];
+let minuto = "";
+function late() {
+  const d = new Date(), h = horaDe(d); if (h !== minuto) { minuto = h; $("ahora").textContent = h; $("hoy").textContent = fechaLarga(d); }
+  for (const f of alLatir) f(d.getTime());
+}
+[/C-010]
+[C-010 | ARCHIVO: alarma.js | VERSION: 1 | ACCION: CREAR]
+"use strict";
+/* Las alarmas, el sonido y la pantalla que sale cuando algo suena. */
+let audio = null, pitando = null, sonando = null;
+const enCola = [], TARDE = 60000;                             // si se pasa mas de un minuto, no suena: se dice que se ha perdido
+
+/* Los navegadores no dejan sonar hasta el primer toque: se prepara en cuanto lo haya. */
+function preparaAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === "suspended") audio.resume().catch(() => {}); } catch {} return audio; }
+for (const e of ["pointerdown", "keydown"]) addEventListener(e, preparaAudio, { passive: true });
+function pitido() {                                           // tres notas cortas
+  const a = preparaAudio(); if (!a) return;
+  [880, 1175, 1568].forEach((f, i) => { const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + i * .17; o.type = "triangle"; o.frequency.value = f;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.5, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .16); o.connect(g).connect(a.destination); o.start(t); o.stop(t + .18); });
+}
+/* que: { titulo, luego }. luego es lo que hace "5 minutos mas"; sin el, ese boton no sale. */
+function suena(que) {
+  if (APK) return;                                            // en la APK suena Android
+  if (sonando) { enCola.push(que); return; }
+  sonando = que; $("s-hora").textContent = horaDe(new Date()); $("s-que").textContent = que.titulo; $("s-luego").hidden = !que.luego; $("sonando").hidden = false; $("s-para").focus();
+  pitido(); let n = 0; pitando = setInterval(() => { if (++n > 400) { clearInterval(pitando); return; } pitido(); try { if (navigator.vibrate) navigator.vibrate(300); } catch {} }, 1500); // diez minutos como mucho
+}
+function calla(luego) {
+  const q = sonando; if (!q) return; clearInterval(pitando); sonando = null; $("sonando").hidden = true;
+  if (luego && q.luego) q.luego(Date.now() + 300000);
+  const b = document.querySelector("nav [aria-current]"); if (b) b.focus({ preventScroll: true });
+  if (enCola.length) suena(enCola.shift());
+}
+$("s-para").addEventListener("click", () => calla(false)); $("s-luego").addEventListener("click", () => calla(true));
+$("sonando").addEventListener("keydown", e => {
+  if (e.key === "Escape") calla(false);
+  if (e.key === "Tab" && !$("s-luego").hidden) { e.preventDefault(); (document.activeElement === $("s-para") ? $("s-luego") : $("s-para")).focus(); } else if (e.key === "Tab") e.preventDefault(); });
+$("probar").addEventListener("click", () => { if (APK) APK.prueba(); else pitido(); avisa("¿Lo oyes? Si no, sube el volumen del aparato."); });
+
+/* ---- Cuando toca ---- */
+const elegidos = new Set();
+function proximaVez(hora, dias, desde) {
+  const [h, m] = hora.split(":").map(Number), d = new Date(desde);
+  for (let i = 0; i < 9; i++) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i, h, m); if (x.getTime() > desde && (!dias.length || dias.includes(diaSemana(x)))) return x.getTime(); }
+  return 0;
+}
+const diceDias = l => !l.length ? "Una vez" : l.length === 7 ? "Todos los días" : l.join() === "0,1,2,3,4" ? "De lunes a viernes" : l.join() === "5,6" ? "Sábados y domingos" : mayus(l.map(i => LARGOS[i]).join(", "));
+function faltan(ms) { const m = Math.max(1, Math.ceil(ms / 60000)), h = Math.floor(m / 60), d = Math.floor(h / 24); return d ? d + (d === 1 ? " día y " : " días y ") + h % 24 + " h" : h ? h + " h y " + m % 60 + " min" : m + " min"; }
+function pierde(titulo, ms) { if (!APK) dicePerdida(titulo + ", " + cuando(ms) + " a las " + horaDe(new Date(ms)) + ". El programa no estaba abierto."); }
+function dicePerdida(t) { const p = crea("p", {}, "Se ha pasado: " + t); $("perdidas").append(p); if ($("p-alarma").hidden) avisa(p.textContent); }
+
+function miraAlarmas(ahora) {
+  let cambio = false;
+  for (const a of todo.alarmas) if (a.puesta && a.toca && ahora >= a.toca) {
+    const titulo = a.nombre || "Alarma de las " + a.hora, tocaba = a.toca; cambio = true;
+    a.toca = a.dias.length ? proximaVez(a.hora, a.dias, ahora) : 0; if (!a.toca) a.puesta = false;
+    if (ahora - tocaba > TARDE) pierde(titulo, tocaba);
+    else suena({ titulo, luego: ms => { a.toca = ms; a.puesta = true; guarda(); pintaAlarmas(); avisa("Vuelve a sonar a las " + horaDe(new Date(ms)) + "."); } });
+  }
+  if (cambio) { guarda(); pintaAlarmas(); }
+}
+alLatir.push(miraAlarmas);
+
+/* ---- La lista y el formulario ---- */
+function pintaAlarmas() {
+  const l = [...todo.alarmas].sort((a, b) => a.hora < b.hora ? -1 : a.hora > b.hora ? 1 : a.id - b.id);
+  $("alarmas").replaceChildren(...(l.length ? l.map(a => { const otra = a.puesta && horaDe(new Date(a.toca)) !== a.hora ? " · suena otra vez a las " + horaDe(new Date(a.toca)) : a.puesta ? " · " + cuando(a.toca) : " · apagada";
+    return crea("li" + (a.puesta ? "" : ".apagada"), {}, crea("span.hora", {}, a.hora), crea("div.que", {}, crea("b", {}, a.nombre || "Alarma"), crea("span", {}, diceDias(a.dias) + otra)),
+      crea("button", { "aria-pressed": String(a.puesta), "aria-label": (a.puesta ? "Apagar " : "Encender ") + (a.nombre || a.hora), onclick: () => { a.puesta = !a.puesta; a.toca = a.puesta ? proximaVez(a.hora, a.dias, Date.now()) : 0; guarda(); pintaAlarmas(); if (a.puesta) avisa("Suena dentro de " + faltan(a.toca - Date.now()) + "."); } }, a.puesta ? "Apagar" : "Encender"),
+      botonQuitar(a.nombre || a.hora, () => { todo.alarmas = todo.alarmas.filter(x => x !== a); guarda(); pintaAlarmas(); })); }) : [crea("li.nota", {}, "Todavía no hay ninguna.")]));
+}
+const diceElegidos = () => { $("a-dice").textContent = elegidos.size ? diceDias([...elegidos].sort()) : "Sin días marcados suena una sola vez."; };
+SEMANA.forEach((letra, i) => { const b = crea("button", { "aria-pressed": "false", "aria-label": LARGOS[i], onclick: () => { if (!elegidos.delete(i)) elegidos.add(i); b.setAttribute("aria-pressed", String(elegidos.has(i))); diceElegidos(); } }, letra); $("a-dias").append(b); });
+$("f-alarma").addEventListener("submit", e => {
+  e.preventDefault(); const hora = $("a-hora").value; if (!/^\d\d:\d\d/.test(hora)) { avisa("Pon la hora."); $("a-hora").focus(); return; }
+  const a = { id: numeroNuevo(), hora: hora.slice(0, 5), nombre: $("a-nombre").value.trim(), dias: [...elegidos].sort(), puesta: true, toca: 0 }; a.toca = proximaVez(a.hora, a.dias, Date.now());
+  todo.alarmas.push(a); guarda(); $("a-nombre").value = ""; elegidos.clear(); for (const b of $("a-dias").children) b.setAttribute("aria-pressed", "false"); diceElegidos(); pintaAlarmas(); avisa("Suena dentro de " + faltan(a.toca - Date.now()) + ".");
+});
+alEntrar.alarma = pintaAlarmas; diceElegidos();
+[/C-010]
+[C-010 | ARCHIVO: relojes.js | VERSION: 1 | ACCION: CREAR]
+"use strict";
+/* La cuenta atras y el cronometro. Guardan la hora en que acaban o empezaron: si se cierra el programa, siguen contando. */
+const C = todo.cuenta, K = todo.crono;
+
+/* ---- Cuenta atras: fin es la hora a la que acaba; 0 si esta parada ---- */
+function pintaCuenta(ahora) {
+  const queda = C.fin ? Math.max(0, C.fin - ahora) : C.queda, t = enReloj(queda);
+  if ($("c-queda").textContent !== t) { $("c-queda").textContent = t; $("c-queda").classList.toggle("larga", t.length > 5); }
+  $("c-aro").style.strokeDashoffset = C.total ? String(100 - 100 * queda / C.total) : "0"; $("c-aro").style.visibility = queda ? "" : "hidden";
+}
+function botonesCuenta() {
+  $("c-va").textContent = C.fin ? "Pausar" : C.puesta ? "Seguir" : "Empezar"; $("c-cero").hidden = !C.puesta; $("c-pone").hidden = C.puesta;
+  $("c-fin").textContent = C.fin ? "Acaba a las " + horaDe(new Date(C.fin)) : C.puesta ? "En pausa" : ""; pintaCuenta(Date.now());
+}
+function quitaCuenta() { C.fin = 0; C.puesta = false; C.queda = C.total; guarda(); botonesCuenta(); }
+const leeCampo = (id, tope) => Math.min(tope, Math.max(0, Math.floor(+$(id).value || 0)));
+function leeTiempo() { C.total = C.queda = (leeCampo("c-h", 99) * 3600 + leeCampo("c-m", 59) * 60 + leeCampo("c-s", 59)) * 1000; pintaCuenta(Date.now()); }
+function ponCampos(ms) { const s = Math.round(ms / 1000); $("c-h").value = Math.floor(s / 3600); $("c-m").value = Math.floor(s / 60) % 60; $("c-s").value = s % 60; }
+for (const id of ["c-h", "c-m", "c-s"]) { $(id).addEventListener("input", leeTiempo); $(id).addEventListener("change", () => { leeTiempo(); ponCampos(C.total); guarda(); }); $(id).addEventListener("focus", () => $(id).select()); }
+for (const m of [1, 3, 5, 10, 15, 30, 60]) $("c-rapidos").append(crea("button", { onclick: () => { ponCampos(m * 60000); leeTiempo(); guarda(); } }, m === 60 ? "1 h" : m + " min"));
+$("c-va").addEventListener("click", () => {
+  const ahora = Date.now();
+  if (C.fin) { C.queda = Math.max(1, C.fin - ahora); C.fin = 0; }
+  else { if (!C.puesta) leeTiempo(); if (!C.queda) { avisa("Pon cuánto tiempo quieres."); return; } C.puesta = true; C.fin = ahora + C.queda; }
+  guarda(); botonesCuenta(); });
+$("c-cero").addEventListener("click", quitaCuenta);
+alLatir.push(ahora => {
+  if (!C.fin) return;
+  if (ahora >= C.fin) { const fin = C.fin, dura = enReloj(C.total); quitaCuenta(); if (ahora - fin > TARDE) pierde("cuenta atrás de " + dura, fin);
+    else suena({ titulo: "Se acabó el tiempo (" + dura + ")", luego: ms => { if (C.puesta) { avisa("Ya hay otra cuenta en marcha."); return; } C.puesta = true; C.queda = 300000; C.fin = ms; guarda(); botonesCuenta(); } }); return; }
+  if (!$("p-cuenta").hidden) pintaCuenta(ahora); });
+alEntrar.cuenta = botonesCuenta; ponCampos(C.total);
+
+/* ---- Cronometro: lleva es lo contado antes de la ultima vez que se puso en marcha; vueltas, el tiempo total en cada una ---- */
+const cuentaCrono = () => K.lleva + (K.inicio ? Math.max(0, Date.now() - K.inicio) : 0);
+let cuadro = 0;
+function pintaCrono() { $("k-tiempo").textContent = enCentesimas(cuentaCrono()); }
+function animaCrono() { cancelAnimationFrame(cuadro); if (K.inicio && !$("p-crono").hidden) cuadro = requestAnimationFrame(animaCrono); pintaCrono(); }
+function botonesCrono() {
+  const lleva = K.inicio || K.lleva; $("k-va").textContent = K.inicio ? "Parar" : lleva ? "Seguir" : "Empezar"; $("k-vuelta").disabled = !K.inicio; $("k-cero").disabled = !lleva;
+  const d = K.vueltas.map((t, i) => t - (i ? K.vueltas[i - 1] : 0)), min = Math.min(...d), max = Math.max(...d);
+  $("k-vueltas").replaceChildren(...d.map((t, i) => crea("li" + (d.length > 2 && t === min ? ".rapida" : d.length > 2 && t === max ? ".lenta" : ""), {}, crea("b", {}, "Vuelta " + (i + 1) + (d.length > 2 && t === min ? " (la más rápida)" : d.length > 2 && t === max ? " (la más lenta)" : "")), crea("span", {}, "+" + enCentesimas(t)), crea("span.nota", {}, enCentesimas(K.vueltas[i])))).reverse());
+  animaCrono();
+}
+$("k-va").addEventListener("click", () => { if (K.inicio) { K.lleva = cuentaCrono(); K.inicio = 0; } else K.inicio = Date.now(); guarda(); botonesCrono(); });
+$("k-vuelta").addEventListener("click", () => { if (K.vueltas.length >= 500) { avisa("Caben 500 vueltas."); return; } K.vueltas.push(cuentaCrono()); guarda(); botonesCrono(); });
+$("k-cero").addEventListener("click", () => { K.inicio = K.lleva = 0; K.vueltas = []; guarda(); botonesCrono(); $("k-va").focus(); });
+alEntrar.crono = botonesCrono;
+[/C-010]
+[C-010 | ARCHIVO: calendario.js | VERSION: 1 | ACCION: CREAR]
+"use strict";
+/* El calendario y lo apuntado en cada dia. Una cita: { id, dia: "2026-12-27", hora: "" o "09:30", texto, avisa, dicha }. */
+let elegido = claveDe(new Date()), visto = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+const orden = (a, b) => (a.dia + (a.hora || "")) < (b.dia + (b.hora || "")) ? -1 : (a.dia + (a.hora || "")) > (b.dia + (b.hora || "")) ? 1 : a.id - b.id;
+
+function pintaMes(foco) {
+  const hoy = claveDe(new Date()), con = new Map(); for (const c of todo.citas) con.set(c.dia, (con.get(c.dia) || 0) + 1);
+  $("mes").textContent = mayus(visto.toLocaleDateString("es-ES", { month: "long" })) + " " + visto.getFullYear();
+  const a = visto.getFullYear(), m = visto.getMonth(), antes = diaSemana(visto), filas = Math.ceil((antes + new Date(a, m + 1, 0).getDate()) / 7);
+  $("cuadro").replaceChildren(...SEMANA.map((l, i) => crea("span", { "aria-label": LARGOS[i] }, l)), ...Array.from({ length: filas * 7 }, (_, i) => {
+    const d = new Date(a, m, 1 - antes + i), c = claveDe(d), n = con.get(c) || 0;
+    return crea("button" + (d.getMonth() !== m ? ".fuera" : "") + (c === hoy ? ".hoy" : "") + (n ? ".tiene" : ""), { "data-c": c, "aria-pressed": String(c === elegido), "aria-label": fechaLarga(d) + (c === hoy ? ", hoy" : "") + (n ? ", " + n + (n === 1 ? " cosa apuntada" : " cosas apuntadas") : ""), onclick: () => elige(c, true) }, String(d.getDate())); }));
+  if (foco) { const b = $("cuadro").querySelector('[data-c="' + elegido + '"]'); if (b) b.focus({ preventScroll: true }); }
+}
+function elige(c, foco) { elegido = c; const d = deClave(c); visto = new Date(d.getFullYear(), d.getMonth(), 1); pintaCalendario(foco); }
+const filaCita = (c, conDia) => crea("li", {}, c.hora ? crea("span.hora", {}, c.hora) : "", crea("div.que", {}, crea("b", {}, c.texto), crea("span", {}, [conDia ? mayus(cuando(deClave(c.dia))) : "", c.hora ? "" : "Todo el día", c.avisa ? c.dicha ? "ya ha sonado" : "suena a su hora" : ""].filter(Boolean).join(" · "))),
+  conDia ? crea("button", { "aria-label": "Ver el día de " + c.texto, onclick: () => { elige(c.dia, true); scrollTo(0, 0); } }, "Ver") : botonQuitar(c.texto, () => { todo.citas = todo.citas.filter(x => x !== c); guarda(); pintaCalendario(); avisa("Quitado."); }));
+function pintaCalendario(foco) {
+  pintaMes(foco); const hoy = claveDe(new Date()), ahora = horaDe(new Date()), suyas = todo.citas.filter(c => c.dia === elegido).sort(orden);
+  $("dia").textContent = fechaLarga(deClave(elegido)) + (elegido === hoy ? " (hoy)" : "");
+  $("citas").replaceChildren(...(suyas.length ? suyas.map(c => filaCita(c, false)) : [crea("li.nota", {}, "Nada apuntado.")]));
+  const luego = todo.citas.filter(c => c.dia > hoy || (c.dia === hoy && (!c.hora || c.hora >= ahora))).sort(orden).slice(0, 8);
+  $("proximas").replaceChildren(...(luego.length ? luego.map(c => filaCita(c, true)) : [crea("li.nota", {}, "No tienes nada por delante.")]));
+}
+const mueve = n => { visto = new Date(visto.getFullYear(), visto.getMonth() + n, 1); pintaMes(); };
+$("m-antes").addEventListener("click", () => mueve(-1)); $("m-luego").addEventListener("click", () => mueve(1)); $("m-hoy").addEventListener("click", () => elige(claveDe(new Date()), true));
+$("f-cita").addEventListener("submit", e => {
+  e.preventDefault(); const texto = $("q-texto").value.trim(), hora = $("q-hora").value.slice(0, 5), pide = $("q-avisa").checked;
+  if (!texto) { avisa("Escribe qué hay que recordar."); $("q-texto").focus(); return; } if (pide && !hora) { avisa("Para que suene hace falta la hora."); $("q-hora").focus(); return; }
+  if (pide && deClave(elegido, hora) <= new Date()) { avisa("Esa hora ya ha pasado."); $("q-hora").focus(); return; }
+  todo.citas.push({ id: numeroNuevo(), dia: elegido, hora, texto, avisa: pide, dicha: false }); guarda(); $("q-texto").value = $("q-hora").value = ""; $("q-avisa").checked = false; pintaCalendario(); avisa("Apuntado."); });
+alEntrar.calendario = pintaCalendario;
+
+/* Lo que tiene que sonar. "5 minutos mas" lo deja para luego sin cambiar su hora. */
+let diaPintado = claveDe(new Date());
+alLatir.push(ahora => {
+  let cambio = false;
+  for (const c of todo.citas) if (c.avisa && !c.dicha) { const toca = c.luego || deClave(c.dia, c.hora).getTime(); if (ahora < toca) continue;
+    c.dicha = true; delete c.luego; cambio = true; if (ahora - toca > TARDE) pierde(c.texto, toca); else suena({ titulo: c.texto, luego: ms => { c.dicha = false; c.luego = ms; guarda(); if (!$("p-calendario").hidden) pintaCalendario(); } }); }
+  if (cambio) guarda();
+  const hoy = claveDe(new Date(ahora)), otro = hoy !== diaPintado; if (otro) diaPintado = hoy; // a medianoche cambia "hoy"
+  if ((cambio || otro) && !$("p-calendario").hidden) pintaCalendario(); if (otro && !$("p-alarma").hidden) pintaAlarmas(); });
+
+/* ---- En marcha ---- */
+if (APK) empiezaApk();
+abre(todo.pestana); late(); setInterval(late, 250);
+[/C-010]
+=== FIN_MENSAJE ===
