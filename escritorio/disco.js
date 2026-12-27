@@ -6,11 +6,14 @@ const pedir = r => new Promise((si, no) => { r.onsuccess = () => si(r.result); r
 
 async function discoAbrir() {
   if (DISCO.bd) return DISCO.bd;
-  const r = indexedDB.open(DISCO.nombre, 1);
-  r.onupgradeneeded = () => {
-    r.result.createObjectStore("archivos", { keyPath: "id", autoIncrement: true });
-    r.result.createObjectStore("versiones", { keyPath: "v", autoIncrement: true });
-    r.result.createObjectStore("tarjetas", { keyPath: "n", autoIncrement: true });
+  const r = indexedDB.open(DISCO.nombre, 2);
+  r.onupgradeneeded = e => {
+    if (e.oldVersion < 1) {
+      r.result.createObjectStore("archivos", { keyPath: "id", autoIncrement: true });
+      r.result.createObjectStore("versiones", { keyPath: "v", autoIncrement: true });
+      r.result.createObjectStore("tarjetas", { keyPath: "n", autoIncrement: true });
+    }
+    r.result.createObjectStore("partidas", { keyPath: "id" });  // desde la 0.2: lo que guardan los programas
   };
   DISCO.bd = await pedir(r);
   DISCO.bd.onversionchange = () => { DISCO.bd.close(); DISCO.bd = null; };
@@ -65,7 +68,7 @@ const discoNombreLibre = (lista, nombre, id) => {
   for (let i = 2; ; i++) { const n = m[1] + " " + i + (m[2] || ""); if (!usado(n)) return n; }
 };
 
-/* accion: CREAR, CAMBIAR, BORRAR o DESCARGAR. que: { nombre, clase, datos }. clase: texto, m4w, imagen o video. */
+/* accion: CREAR, CAMBIAR, BORRAR o DESCARGAR. que: { nombre, clase, datos }. clase: texto, m4w, imagen, video o programa. */
 function discoHacer(accion, id, que) {
   const peso = que ? (typeof que.datos === "string" ? new TextEncoder().encode(que.datos).length : que.datos.size) : 0;
   return discoTodo("readwrite", async (a, v, t) => {

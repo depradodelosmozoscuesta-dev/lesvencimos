@@ -1,0 +1,87 @@
+"use strict";
+/* Montar mensajes M4 y copias de seguridad. */
+async function mensajesM4() {
+  const es = [];
+  for (const x of await discoLista()) if (x.clase === "texto" && /\.m4$/i.test(x.nombre)) es.push({ ruta: x.nombre, id: x.id, datos: M4.codificar((await discoLeer(x.id)).datos) });
+  return es;
+}
+/* Guarda mensajes nuevos. El que ya esta igual no se repite. */
+async function meterMensajes(textos) {
+  const hay = new Set((await mensajesM4()).map(e => M4.hashTexto(M4.decodificar(e.datos)))); let nuevos = 0, iguales = 0;
+  for (const { nombre, texto } of textos) {
+    const h = M4.hashTexto(texto); if (hay.has(h)) { iguales++; continue; }
+    const m = M4.leer({ ruta: nombre || "", datos: M4.codificar(texto) }).mensaje;
+    await discoHacer("CREAR", null, { nombre: nombre || (m ? nombreLimpio(M4.nombreCorto(m)) : "mensaje.m4"), clase: "texto", datos: texto }); hay.add(h); nuevos++;
+  }
+  return { nuevos, iguales };
+}
+const diceMetidos = r => (r.nuevos === 1 ? "1 mensaje guardado" : r.nuevos + " mensajes guardados") + (r.iguales ? ". " + r.iguales + " ya estaba" + (r.iguales > 1 ? "n" : "") : "") + ".";
+
+PANTALLAS.montar = async (panel, clave, modo, hasta) => {
+  const v = vuelta, es = await mensajesM4(), c = M4.cargar(es); if (v !== vuelta) return;
+  if (!clave) {
+    const pega = crea("textarea.corta", { placeholder: "Pega aquí la respuesta entera de Claude o de Gemini", "aria-label": "Mensaje M4 pegado" });
+    panel.append(crea("p.nota", {}, "Trae los mensajes .m4 de un programa. Se revisan, se ven sus hojas y se monta."),
+      crea("div.fila", {}, botonTraer("Traer mensajes"), crea("button", { onclick: () => { caja.hidden = !caja.hidden; if (!caja.hidden) pega.focus(); } }, "Pegar un mensaje")));
+    const caja = crea("div", { hidden: true }, pega, crea("div.fila", {}, crea("button.si", { onclick: intenta(async () => {
+      const t = M4.extraer(pega.value); if (!t.length) { avisa("Ahí no hay ningún mensaje M4 completo, de ENCABEZADO a FIN_MENSAJE."); return; }
+      avisa(diceMetidos(await meterMensajes(t.map(texto => ({ texto }))))); if (v === vuelta) pantalla(); }) }, "Guardar")));
+    panel.append(caja);
+    const g = new Map(); for (const m of c.buenos) { const k = m.campo("CLAVE_PROGRAMA"); if (!g.has(k)) g.set(k, []); g.get(k).push(m); }
+    if (g.size) panel.append(crea("h2.aparte", {}, "Programas"), crea("ul.lista", {}, ...[...g].sort((a, b) => M4.orden(a[0], b[0])).map(([k, ms]) => crea("li", {}, crea("button.que", { onclick: () => ve("montar", k) }, crea("b", {}, k), crea("span", {}, ms.length + (ms.length === 1 ? " mensaje, " : " mensajes, ") + ms.reduce((s, m) => s + m.piezas.length, 0) + " piezas"))))));
+    if (c.malos.length || c.colisiones.length) panel.append(crea("h2.aparte", {}, "Con errores"), crea("ul.errores", {}, ...c.malos.map(l => crea("li", {}, l.ruta + ": " + l.errores.slice(0, 3).join("; "))), ...c.colisiones.map(([id, r]) => crea("li", {}, "Dos mensajes distintos con el mismo número " + id + ": " + r.join(", ")))));
+    return;
+  }
+  $("titulo").textContent = clave;
+  const ms = c.buenos.filter(m => m.campo("CLAVE_PROGRAMA") === clave && m.piezas.length).sort(M4.crono), ap = ms.filter(m => m.campo("ESTADO") === "APROBADO");
+  if (!ms.length) { panel.append(crea("p", {}, "Estos mensajes no traen código: solo se leen."), listaMensajes(c.buenos.filter(m => m.campo("CLAVE_PROGRAMA") === clave), es)); return; }
+  modo = modo || (ap.length ? "oficial" : "pruebas");
+  const usados = modo === "oficial" ? ap : ms, tope = hasta ? ms.find(m => m.campo("ID") === hasta) : null;
+  const r = M4.construir(es, clave, "", modo !== "oficial", tope);
+  panel.append(crea("div.fila", {}, crea("button", { "aria-pressed": String(modo === "oficial"), disabled: !ap.length, onclick: () => ve("montar", clave, "oficial") }, "Solo lo aprobado"), crea("button", { "aria-pressed": String(modo !== "oficial"), onclick: () => ve("montar", clave, "pruebas") }, "También las propuestas")));
+  if (tope) panel.append(crea("p.nota", {}, "Montado hasta " + hasta + ". Lo posterior se deja aparte."));
+  const avisos = r.lineas.filter(l => /^(ERROR|AVISO)/.test(l)); if (avisos.length) panel.append(crea("ul.errores", {}, ...avisos.map(l => crea("li", {}, l))));
+  if (r.codigo) return;
+  const archivos = Object.fromEntries(r.archivos.map(a => [a.nombre, M4.decodificar(a.datos)])), entrada = progEntrada(Object.keys(archivos)), usadosAqui = [...new Set(r.paginas.map(p => p.mensaje.campo("ID")))];
+  const guarda = crea("button" + (entrada ? "" : ".si"), { onclick: intenta(async () => {
+    let n = 0; for (const [nombre, datos] of Object.entries(archivos)) { const ya = await discoPorNombre(nombre); if (ya && ya.datos === datos) continue; await discoHacer(ya && typeof ya.datos === "string" && ya.clase !== "programa" ? "CAMBIAR" : "CREAR", ya && typeof ya.datos === "string" && ya.clase !== "programa" ? ya.id : null, { nombre, clase: /\.m4w$/i.test(nombre) ? "m4w" : "texto", datos }); n++; }
+    avisa(n ? (n === 1 ? "1 archivo guardado" : n + " archivos guardados") + ". Están en Archivos." : "Ya estaban guardados e iguales."); }) }, "Guardar los archivos");
+  panel.append(crea("div.fila", {}, entrada ? crea("button.si", { onclick: intenta(async () => {
+    const p = { programa: 1, clave, entrada, mensajes: usadosAqui, archivos }, x = await progInstalar(p, progTitulo(p)); avisa(x.igual ? "Ya estaba instalado, igual." : "Instalado. En la Cola puedes deshacerlo."); if (v === vuelta) ve("programa", x.id); }) }, "Instalar y abrir") : "", guarda,
+    crea("button", { onclick: intenta(async () => { const t = await sacar(clave + ".zip", new Blob([M4.zip(r.archivos)], { type: "application/zip" })); if (t) avisa(t); }) }, "Sacar en ZIP")));
+  if (!entrada) panel.append(crea("p.nota", {}, "No trae ninguna página .html, así que aquí no se puede abrir. Los programas en C, Java o Python se montan, y luego se compilan o se ejecutan fuera."));
+  const hojas = M4.hojas(r.paginas, 1e9);
+  for (const a of r.archivos) panel.append(crea("h2.aparte", {}, a.nombre), crea("p.nota", {}, a.datos.length.toLocaleString("es-ES", { useGrouping: "always" }) + " bytes"), ...hojas.filter(h => h.archivo === a.nombre).map(hojaDe));
+  panel.append(crea("h2.aparte", {}, "Mensajes"), listaMensajes(usados, es, m => ve("montar", clave, modo, m.campo("ID"))));
+};
+/* Una hoja: la explicacion a la vista y el codigo al tocar. */
+function hojaDe(h) {
+  const d = crea("details.hoja", {}, crea("summary", {}, crea("b", {}, "C-" + M4.c03(h.pieza.num) + (h.queHace ? " · " + h.queHace : "")), crea("span", {}, h.detalle)));
+  d.addEventListener("toggle", () => { if (d.open && d.childElementCount === 1) d.append(...[...h.notas, ...h.ficha].map(t => crea("p", {}, t)), crea("pre", { tabindex: "0" }, h.codigo)); });
+  return d;
+}
+const listaMensajes = (ms, es, hasta) => crea("ul.lista", {}, ...[...ms].sort(M4.crono).reverse().map((m, i) => { const e = es.find(x => x.ruta === m.ruta); return crea("li", {}, crea("button.que", { onclick: () => ve("ver", e.id) }, crea("b", {}, m.campo("ID") + " · " + m.campo("ASUNTO")), crea("span", {}, m.campo("DE") + " · " + m.campo("FECHA") + " " + m.campo("HORA") + " · " + m.campo("ESTADO"))), hasta && i ? crea("button", { onclick: () => hasta(m) }, "Montar hasta aquí") : ""); }));
+
+/* ---- Copias ---- */
+const codigoBonito = c => c.replace(/(.{4})(?=.)/g, "$1 ");
+async function pasarFuera(ids, sitio) {
+  sitio.replaceChildren(crea("p.nota", {}, "Cifrando y dejándolo en el Buzón…"));
+  try { const c = await copiaHacer(ids, ids ? "dentro" : "fuera"), codigo = await pasaDejar(c.texto);
+    sitio.replaceChildren(crea("p", {}, "En el otro aparato, abre el escritorio, toca Copias y escribe este código:"), crea("p.codigo", {}, codigoBonito(codigo)), crea("p.nota", {}, "Vale una vez y dura 7 días. Quien tenga el código puede recogerlo." + (c.fuera ? " Las fotos y los vídeos no van." : "")));
+  } catch (e) { sitio.replaceChildren(); throw e; }
+}
+PANTALLAS.copias = async panel => {
+  const v = vuelta, l = await discoLista(); if (v !== vuelta) return;
+  const medios = l.filter(esMedio), sitio = crea("div", { "aria-live": "polite" }), dia = new Date().toLocaleDateString("sv"), entra = crea("input", { type: "text", autocapitalize: "characters", autocomplete: "off", spellcheck: false, placeholder: "Código de 12 letras y números", "aria-label": "Código" });
+  const recoge = intenta(async () => {
+    const c = codigoLimpio(entra.value); if (c.length !== 12 || [...c].some(x => !LETRAS.includes(x))) { avisa("El código tiene 12 letras y números, sin 0, 1, I ni O."); return; }
+    const r = await pasaCoger(c), q = await copiaMeter(r.texto); r.borra().catch(() => {}); entra.value = ""; avisa(diceCopia(q)); if (q.nuevos && v === vuelta) ve("archivos"); });
+  entra.addEventListener("keydown", e => { if (e.key === "Enter" && entra.value) recoge(); });
+  panel.append(crea("p", {}, "Todo lo tuyo está solo en este aparato. Si lo pierdes o borras sus datos, se va. Haz una copia de vez en cuando."),
+    crea("div.fila", {}, crea("button.si", { disabled: l.length === medios.length, onclick: intenta(async () => { const c = await copiaHacer(null, "fuera"), t = await sacar("copia-escritorio-" + dia + ".m4", new Blob([c.texto], { type: "text/plain" })); if (t) avisa(t); }) }, "Copia ligera (M4)"),
+      crea("button", { disabled: !l.length, onclick: intenta(async () => { const c = await copiaHacer(null, "aparte"), t = await sacar("copia-escritorio-" + dia + ".zip", await zipHacer([{ nombre: "copia.m4", datos: new Blob([c.texto]) }, ...c.aparte])); if (t) avisa(t); }) }, "Copia completa (ZIP)"), botonTraer("Recuperar una copia")),
+    crea("p.nota", {}, "La ligera lleva textos, páginas, mensajes, programas y partidas. La completa, también tus fotos y vídeos" + (medios.length ? " (" + medios.length + ", " + pesoEn(medios.reduce((s, x) => s + x.peso, 0)) + ")" : "") + ". Recuperar no pisa nada: lo que falta entra con su tarjeta."),
+    crea("h2.aparte", {}, "Pasar a otro aparato"), crea("div.fila", {}, crea("button", { disabled: l.length === medios.length, onclick: intenta(() => pasarFuera(null, sitio)) }, "Dejar una copia ligera en el Buzón")), sitio,
+    crea("div.buscar", {}, entra, crea("button.si", { onclick: recoge }, "Recoger")));
+};
+const diceCopia = q => (q.nuevos ? q.nuevos === 1 ? "Ha entrado 1 archivo." : "Han entrado " + q.nuevos + " archivos." : "No había nada nuevo.") + (q.iguales ? " " + q.iguales + " ya estaba" + (q.iguales > 1 ? "n" : "") + " igual." : "");

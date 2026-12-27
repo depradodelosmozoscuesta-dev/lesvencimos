@@ -1,7 +1,8 @@
 "use strict";
 /* Navegar, periodico, imagenes, videos y cola. */
+const PERIODICO_TXT = "periodicos.txt";                     // los tuyos: una linea por periodico, "Nombre | direccion"
 function abrirDireccion(d, fuera) {
-  if (fuera && m4wDireccion(d) === "web") { window.open(d, "_blank", "noopener"); return; }
+  if (m4wDireccion(d) === "web" && (fuera || /\.(apk|zip|pdf)$/i.test(new URL(d).pathname))) { window.open(d, "_blank", "noopener"); return; }
   ve("navegar", d);
 }
 
@@ -17,7 +18,7 @@ PANTALLAS.navegar = async (panel, dir, modo) => {
     const clase = m4wDireccion(dir); let r, dice = "", texto;
     if (clase === "local") {
       const a = await discoPorNombre(dir);
-      if (a && typeof a.datos !== "string") { history.replaceState(null, "", "#/ver/" + a.id); if (v === vuelta) pantalla(); return; }
+      if (a && typeof a.datos !== "string") { history.replaceState(history.state, "", "#/ver/" + a.id); if (v === vuelta) pantalla(); return; }
       texto = a ? a.datos : await (await redBajar("paginas/" + encodeURIComponent(dir), { tope: 2000000 })).blob.text();
       r = { pagina: m4wLeer(texto).pagina };
     } else if (clase === "web") {
@@ -44,13 +45,25 @@ PANTALLAS.navegar = async (panel, dir, modo) => {
 };
 
 PANTALLAS.periodico = async (panel, cual) => {
-  const v = vuelta, i = Math.min(PERIODICOS.length - 1, +cual || 0), sitio = crea("div", {}, crea("p.nota", {}, "Leyendo El País…"));
-  panel.append(crea("div.fila", {}, ...PERIODICOS.map(([n], k) => crea("button", { "aria-pressed": String(k === i), onclick: () => ve("periodico", k) }, n))), sitio);
-  const { blob, mime, leidos } = await redBajar(PERIODICOS[i][1], { tope: 6000000 });
-  const p = rssAM4w(textoDeBytes(new Uint8Array(await blob.arrayBuffer()), mime), 30, PERIODICOS[i][1]); if (v !== vuelta) return;
-  p.titulo = "El País: " + PERIODICOS[i][0];
+  const v = vuelta, suyo = await discoPorNombre(PERIODICO_TXT), l = [...PERIODICOS.map(([n, u]) => [n, u, "El País: " + n]), ...(suyo && typeof suyo.datos === "string" ? suyo.datos : "").split("\n").map(x => x.split("|").map(y => y.trim())).filter(x => x[0] && m4wDireccion(x[1] || "") === "web")]; if (v !== vuelta) return;
+  const i = Math.min(l.length - 1, Math.max(0, +cual || 0)), sitio = crea("div", {}, crea("p.nota", {}, "Leyendo…"));
+  const nombre = crea("input", { placeholder: "Nombre", "aria-label": "Nombre del periódico", maxlength: "30" }), dir = crea("input", { placeholder: "Dirección de su RSS (https://…)", "aria-label": "Dirección RSS", inputmode: "url", autocapitalize: "none" });
+  const nuevo = crea("div.buscar", { hidden: true }, nombre, dir, crea("button.si", { onclick: intenta(async () => {
+    const n = nombre.value.replace(/[|\n]/g, " ").trim(), d = dir.value.trim(); if (!n || m4wDireccion(d) !== "web") { avisa(n ? FALLOS.DIRECCION_MALA : "Ponle un nombre."); return; }
+    await rssDe(d); const y = await discoPorNombre(PERIODICO_TXT);  // si no se deja leer, no se apunta
+    await discoHacer(y ? "CAMBIAR" : "CREAR", y ? y.id : null, { nombre: PERIODICO_TXT, clase: "texto", datos: (y ? y.datos.replace(/\n*$/, "\n") : "") + n + " | " + d + "\n" }); if (v === vuelta) ve("periodico", l.length); }) }, "Poner"));
+  panel.append(crea("div.fila", {}, ...l.map(([n], k) => crea("button", { "aria-pressed": String(k === i), onclick: () => ve("periodico", k) }, n)), crea("button", { onclick: () => { nuevo.hidden = !nuevo.hidden; if (!nuevo.hidden) nombre.focus(); } }, "Añadir otro"), suyo ? crea("button", { onclick: () => ve("ver", suyo.id) }, "Mi lista") : ""), nuevo, sitio);
+  const { p, leidos } = await rssDe(l[i][1]).catch(e => { if (v === vuelta) sitio.replaceChildren(); throw e; }); if (v !== vuelta) return;
+  p.titulo = l[i][2] || l[i][0];
   sitio.replaceChildren(crea("p.nota", {}, "Leídos " + pesoEn(leidos) + " de titulares. Las fotos se bajan solo si las tocas."), pintaPagina(p, abrirDireccion));
 };
+/* Un RSS: primero directo y, si la web no deja, por la puerta. */
+async function rssDe(u) {
+  let t, leidos;
+  try { const r = await redBajar(u, { tope: 6000000 }); t = textoDeBytes(new Uint8Array(await r.blob.arrayBuffer()), r.mime); leidos = r.leidos; }
+  catch (e) { if (e.clave !== "CERRADA") throw e; const w = await redWeb(u); t = w.texto; leidos = w.original; }
+  return { p: rssAM4w(t, 30, u), leidos };
+}
 const buscador = clase => async (panel, que) => {
   const v = vuelta, entra = crea("input", { type: "search", placeholder: clase === "video" ? "Vídeos de…" : "Fotos de…", "aria-label": "Qué buscar" }), sitio = crea("div");
   const ir = () => { const q = entra.value.trim(); if (q) { if (q === que) pantalla(); else ve(clase === "video" ? "videos" : "imagenes", q); } };
@@ -87,15 +100,18 @@ PANTALLAS.cola = async panel => {
 async function pantalla() {
   const v = ++vuelta, [k, ...resto] = location.hash.replace(/^#\/?/, "").split("/").map(s => { try { return decodeURIComponent(s); } catch { return ""; } });
   const cual = Object.hasOwn(PANTALLAS, k) ? k : "inicio", panel = crea("div");
+  marcha = null; if (document.body.classList.contains("completa")) progCompleta(false); document.body.classList.toggle("corre", false);
   for (const u of abiertas) URL.revokeObjectURL(u); abiertas.clear();
   $("titulo").textContent = cual === "inicio" ? "Escritorio M4" : (ICONOS[cual] || ["Archivo"])[0];
   $("volver").hidden = cual === "inicio"; $("panel").replaceChildren(panel); scrollTo(0, 0);
   try { await PANTALLAS[cual](panel, ...resto); } catch (e) { if (v === vuelta) panel.append(crea("p", {}, falloEn(e))); }
 }
-let pasos = 0;
-addEventListener("hashchange", () => { pasos++; pantalla(); $("titulo").focus({ preventScroll: true }); });
-$("volver").addEventListener("click", () => { if (pasos > 0) { pasos -= 2; history.back(); } else ve(); });
+/* Cada pantalla lleva apuntado en el historial cuantas hay detras. Asi Volver no se pasa, se vuelva como se vuelva. */
+let hondo = (history.state && history.state.hondo) || 0;
+history.replaceState({ hondo }, "");
+addEventListener("hashchange", () => { if (history.state && Number.isInteger(history.state.hondo)) hondo = history.state.hondo; else history.replaceState({ hondo: ++hondo }, ""); pantalla(); $("titulo").focus({ preventScroll: true }); });
+$("volver").addEventListener("click", () => { if (hondo > 0) history.back(); else ve(); });
 RED.alCambiar = n => { $("leido").textContent = pesoEn(n) + " leídos"; };
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && !APARATO.app) navigator.serviceWorker.register("sw.js").catch(() => {});
 pantalla();
