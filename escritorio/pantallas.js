@@ -2,14 +2,14 @@
 /* Cada pantalla recibe el panel vacio y lo que venga en la direccion. */
 const ICONOS = {
   archivos: ["Archivos", "M6 12h13l4 5h19v21H6z"], escribir: ["Escribir", "M10 38l2-9L32 9l7 7-20 20zM28 13l7 7"],
-  navegar: ["Navegar", "M24 6a18 18 0 1 0 0 36 18 18 0 0 0 0-36M6 24h36M24 6c-7 5-7 31 0 36M24 6c7 5 7 31 0 36"],
-  periodico: ["Periódico", "M6 10h30v28H10a4 4 0 0 1-4-4zM36 18h6v16a4 4 0 0 1-4 4M12 17h18M12 24h8M12 30h8M25 24h5v6h-5z"],
-  medios: ["Audio y vídeo", "M6 9h36v25H6zM20 15l10 6.500-10 6.500zM16 41h16"],
   montar: ["Montar", "M8 8h14v14H8zM26 8h14v14H26zM8 26h14v14H8zM33 27v12M27 33h12"],
   sistema: ["Sistema", "M6 13h17M31 13h11M27 9v8M6 24h7M21 24h21M17 20v8M6 35h21M35 35h7M31 31v8"] };
+/* Los extras se encienden en Sistema. Lo ultimo son los archivos que necesita cada uno, por orden. */
+const EXTRAS = {
+  navegar: ["Navegar web", "M24 6a18 18 0 1 0 0 36 18 18 0 0 0 0-36M6 24h36M24 6c-7 5-7 31 0 36M24 6c7 5 7 31 0 36", ["Readability.js", "traductor.js", "rss_m4w.js", "extras.js"]],
+  periodico: ["Periódico", "M6 10h30v28H10a4 4 0 0 1-4-4zM36 18h6v16a4 4 0 0 1-4 4M12 17h18M12 24h8M12 30h8M25 24h5v6h-5z", ["traductor.js", "rss_m4w.js", "extras.js"]],
+  medios: ["Audio y vídeo", "M6 9h36v25H6zM20 15l10 6.500-10 6.500zM16 41h16", ["extras.js"]] };
 const DIBUJO_PROGRAMA = "M8 8h32v32H8zM8 16h32M20 22l10 6-10 6z";
-const PERIODICOS = [["Portada", "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada"], ["España", "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/espana/portada"],
-  ["Cultura", "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/cultura/portada"], ["Gente", "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/gente/portada"]];
 let vuelta = 0;                                              // cambia al cambiar de pantalla: lo que llega tarde se tira
 const PANTALLAS = {};
 
@@ -23,7 +23,8 @@ PANTALLAS.inicio = async panel => {
   for (const [k, [nombre, trazo]] of Object.entries(ICONOS)) caja.append(icono(nombre, trazo, () => ve(k)));
   const l = await discoLista(), pr = l.filter(seAbre), t = (await discoTarjetas()).reverse(); if (v !== vuelta) return;
   document.body.classList.add("casa");
-  panel.append(crea("div.lanzador", {}, pr.length ? crea("div.suyos", { role: "group", "aria-label": "Tus programas" }, ...pr.map(x => icono(x.nombre.replace(/\.html?$/i, ""), DIBUJO_PROGRAMA, () => ve("programa", x.id)))) : "", caja),
+  const ex = extrasPuestos().map(k => icono(EXTRAS[k][0], EXTRAS[k][1], () => ve(k)));
+  panel.append(crea("div.lanzador", {}, pr.length || ex.length ? crea("div.suyos", { role: "group", "aria-label": "Tus programas" }, ...ex, ...pr.map(x => icono(x.nombre.replace(/\.html?$/i, ""), DIBUJO_PROGRAMA, () => ve("programa", x.id)))) : "", caja),
     crea("section.trabajo", {}, crea("div.cabeza", {}, crea("h2", {}, t.length || !l.length ? "Cola" : "Tus archivos"), t.length || l.length ? crea("button", { "aria-label": t.length ? "Ver toda la cola" : "Ver todos los archivos", onclick: () => ve(t.length ? "cola" : "archivos") }, "Ver todo") : ""), t.length ? listaCola(t) : l.length ? listaArchivos(l.slice(0, 40)) : crea("p.nota", {}, "Aquí irá saliendo todo lo que hagas, para leerlo o deshacerlo.")));
   if (APARATO.tele) { document.documentElement.classList.add("con-mando"); panel.querySelector(".icono").focus(); } // con el mando se empieza por lo primero
 };

@@ -1,91 +1,54 @@
 "use strict";
-/* Navegar, periodico, audio y video, y el cambio de pantalla. */
-const PERIODICO_TXT = "periodicos.txt";                     // los tuyos: una linea por periodico, "Nombre | direccion"
+/* Leer paginas M4W de casa, encender los extras y cambiar de pantalla. */
 function abrirDireccion(d, fuera) {
-  if (m4wDireccion(d) === "web" && (fuera || /\.(apk|zip|pdf)$/i.test(new URL(d).pathname))) { window.open(d, "_blank", "noopener"); return; }
-  ve("navegar", d);
+  const c = m4wDireccion(d);
+  if (c === "web" && (fuera || !extraPuesto("navegar") || /\.(apk|zip|pdf)$/i.test(new URL(d).pathname))) { window.open(d, "_blank", "noopener"); return; }
+  ve(c === "web" ? "navegar" : "leer", d);
 }
 
-PANTALLAS.navegar = async (panel, dir, modo) => {
-  const v = vuelta, entra = crea("input", { type: "text", inputmode: "url", autocapitalize: "none", spellcheck: false, placeholder: "Dirección de una web o página .m4w", "aria-label": "Dirección" }), sitio = crea("div");
-  const ir = () => { let d = entra.value.trim(); if (!d) return; if (!m4wDireccion(d)) d = "https://" + d.replace(/^http:\/\//i, ""); if (!m4wDireccion(d)) { avisa(FALLOS.DIRECCION_MALA); return; } if (d === dir) pantalla(); else ve("navegar", d); };
-  entra.value = dir === "portada.m4w" ? "" : dir || "";
-  entra.addEventListener("keydown", e => { if (e.key === "Enter") ir(); });
-  panel.append(crea("div.buscar", {}, entra, crea("button.si", { onclick: ir }, "Ir")), sitio);
-  dir = dir || "portada.m4w";
-  sitio.append(crea("p.nota", {}, "Leyendo…"));
-  try {
-    const clase = m4wDireccion(dir); let r, dice = "", texto;
-    if (clase === "local") {
-      const a = await discoPorNombre(dir);
-      if (a && typeof a.datos !== "string") { history.replaceState(history.state, "", "#/ver/" + a.id); if (v === vuelta) pantalla(); return; }
-      texto = a ? a.datos : await (await redBajar("paginas/" + encodeURIComponent(dir), { tope: 2000000 })).blob.text();
-      r = { pagina: m4wLeer(texto).pagina };
-    } else if (clase === "web") {
-      const w = await redWeb(dir);
-      if (/^\s*(\uFEFF)?=== M4W ===/.test(w.texto)) { r = { pagina: m4wLeer(w.texto).pagina }; texto = w.texto; }
-      else { r = /^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<(rss|feed)\b/.test(w.texto) ? { pagina: rssAM4w(w.texto, 40, w.url) } : htmlAM4w(w.texto, w.url, modo || "auto"); texto = m4wEscribir(r.pagina);
-        dice = "La página original traía " + pesoEn(w.original) + " de HTML" + (w.cortada ? " y se ha cortado por larga" : "") + ". En M4W son " + pesoEn(new TextEncoder().encode(texto).length) + ", sin contar las fotos."; }
-    } else throw new ErrorRed("DIRECCION_MALA");
-    if (v !== vuelta) return;
-    sitio.replaceChildren();
-    if (clase === "web") {
-      const otro = r.leida === "articulo" ? "portada" : "articulo";
-      sitio.append(crea("p.nota", {}, dice), crea("div.fila", {}, crea("a.boton", { href: dir, target: "_blank", rel: "noopener noreferrer" }, "Abrir la original"),
-        crea("button", { onclick: intenta(async () => { const n = await discoHacer("DESCARGAR", null, { nombre: (r.pagina.titulo.replace(/[\/\\:*?"<>|#\]\[]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60).trim() || "pagina") + ".m4w", clase: "m4w", datos: texto }); avisa("Guardada: " + n.nombre); }) }, "Guardar en M4W"),
-        r.leida ? crea("button", { onclick: () => ve("navegar", dir, otro) }, otro === "portada" ? "Ver solo los enlaces" : "Leer como artículo") : ""));
-      if (r.vacia) sitio.append(crea("p", {}, "De esta web no se saca texto. Suele pasar con las que se dibujan con programas o piden cuenta. Ábrela en la original."));
-    }
-    sitio.append(pintaPagina(r.pagina, abrirDireccion));
-    if (r.pagina.titulo && dir !== "portada.m4w") $("titulo").textContent = r.pagina.titulo;
-  } catch (e) {
-    if (v !== vuelta) return;
-    sitio.replaceChildren(crea("p", {}, falloEn(e)), m4wDireccion(dir) === "web" ? crea("div.fila", {}, crea("a.boton", { href: dir, target: "_blank", rel: "noopener noreferrer" }, "Abrir la web normal")) : "");
+/* Una guia del escritorio o una pagina tuya con ese nombre: si la tienes, manda la tuya. */
+async function paginaDeCasa(dir) {
+  const a = await discoPorNombre(dir);
+  if (a && typeof a.datos !== "string") return a.id;          // una foto o un video: se ve en su sitio
+  return m4wLeer(a ? a.datos : await (await redBajar("paginas/" + encodeURIComponent(dir), { tope: 2000000 })).blob.text()).pagina;
+}
+PANTALLAS.leer = async (panel, dir) => {
+  const v = vuelta; if (m4wDireccion(dir || "") !== "local") throw new ErrorRed("DIRECCION_MALA");
+  const p = await paginaDeCasa(dir); if (v !== vuelta) return;
+  if (typeof p === "number") { cambiaDireccion("ver", p); return; }
+  panel.append(pintaPagina(p, abrirDireccion)); if (p.titulo) $("titulo").textContent = p.titulo;
+};
+const cambiaDireccion = (...p) => { history.replaceState(history.state, "", "#/" + p.map(encodeURIComponent).join("/")); return pantalla(); };
+
+/* ---- Extras: apagados no salen en el inicio ni se cargan ---- */
+const extrasPuestos = () => { try { const l = JSON.parse(localStorage.getItem("m4-extras")); return Array.isArray(l) ? Object.keys(EXTRAS).filter(k => l.includes(k)) : []; } catch { return []; } };
+const extraPuesto = k => extrasPuestos().includes(k);
+function extraPon(k, si) { localStorage.setItem("m4-extras", JSON.stringify([...extrasPuestos().filter(x => x !== k), ...(si ? [k] : [])])); }
+const cargados = new Map();
+function carga(src) {
+  if (!cargados.has(src)) cargados.set(src, new Promise((si, no) => { const s = document.createElement("script"); s.src = src; s.onload = si;
+    s.onerror = () => { s.remove(); cargados.delete(src); no(new ErrorRed("SIN_RED")); }; document.head.append(s); }));
+  return cargados.get(src);
+}
+async function abreExtra(panel, k, ...resto) {
+  if (k === "navegar" && resto[0] && m4wDireccion(resto[0]) === "local") return cambiaDireccion("leer", resto[0]); // direcciones de antes de la 0.2.3
+  if (!extraPuesto(k)) {
+    panel.append(crea("p", {}, EXTRAS[k][0] + " está apagado."), crea("div.fila", {}, crea("button.si", { onclick: () => { extraPon(k, true); pantalla(); } }, "Encender")));
+    return;
   }
-};
-
-PANTALLAS.periodico = async (panel, cual) => {
-  const v = vuelta, suyo = await discoPorNombre(PERIODICO_TXT), l = [...PERIODICOS.map(([n, u]) => [n, u, "El País: " + n]), ...(suyo && typeof suyo.datos === "string" ? suyo.datos : "").split("\n").map(x => x.split("|").map(y => y.trim())).filter(x => x[0] && m4wDireccion(x[1] || "") === "web")]; if (v !== vuelta) return;
-  const i = Math.min(l.length - 1, Math.max(0, +cual || 0)), sitio = crea("div", {}, crea("p.nota", {}, "Leyendo…"));
-  const nombre = crea("input", { placeholder: "Nombre", "aria-label": "Nombre del periódico", maxlength: "30" }), dir = crea("input", { placeholder: "Dirección de su RSS (https://…)", "aria-label": "Dirección RSS", inputmode: "url", autocapitalize: "none" });
-  const nuevo = crea("div.buscar", { hidden: true }, nombre, dir, crea("button.si", { onclick: intenta(async () => {
-    const n = nombre.value.replace(/[|\n]/g, " ").trim(), d = dir.value.trim(); if (!n || m4wDireccion(d) !== "web") { avisa(n ? FALLOS.DIRECCION_MALA : "Ponle un nombre."); return; }
-    await rssDe(d); const y = await discoPorNombre(PERIODICO_TXT);  // si no se deja leer, no se apunta
-    await discoHacer(y ? "CAMBIAR" : "CREAR", y ? y.id : null, { nombre: PERIODICO_TXT, clase: "texto", datos: (y ? y.datos.replace(/\n*$/, "\n") : "") + n + " | " + d + "\n" }); if (v === vuelta) ve("periodico", l.length); }) }, "Poner"));
-  panel.append(crea("div.fila", {}, ...l.map(([n], k) => crea("button", { "aria-pressed": String(k === i), onclick: () => ve("periodico", k) }, n)), crea("button", { onclick: () => { nuevo.hidden = !nuevo.hidden; if (!nuevo.hidden) nombre.focus(); } }, "Añadir otro"), suyo ? crea("button", { onclick: () => ve("ver", suyo.id) }, "Mi lista") : ""), nuevo, sitio);
-  const { p, leidos } = await rssDe(l[i][1]).catch(e => { if (v === vuelta) sitio.replaceChildren(); throw e; }); if (v !== vuelta) return;
-  p.titulo = l[i][2] || l[i][0];
-  sitio.replaceChildren(crea("p.nota", {}, "Leídos " + pesoEn(leidos) + " de titulares. Las fotos se bajan solo si las tocas."), pintaPagina(p, abrirDireccion));
-};
-/* Un RSS: primero directo y, si la web no deja, por la puerta. */
-async function rssDe(u) {
-  let t, leidos;
-  try { const r = await redBajar(u, { tope: 6000000 }); t = textoDeBytes(new Uint8Array(await r.blob.arrayBuffer()), r.mime); leidos = r.leidos; }
-  catch (e) { if (e.clave !== "CERRADA") throw e; const w = await redWeb(u); t = w.texto; leidos = w.original; }
-  return { p: rssAM4w(t, 30, u), leidos };
+  const v = vuelta; for (const f of EXTRAS[k][2]) await carga(f);
+  if (v === vuelta) return PANTALLAS[k](panel, ...resto);
 }
-/* Audio y video. De momento solo se buscan videos. */
-PANTALLAS.medios = async (panel, que) => {
-  const v = vuelta, entra = crea("input", { type: "search", placeholder: "Vídeos de…", "aria-label": "Qué buscar" }), sitio = crea("div");
-  const ir = () => { const q = entra.value.trim(); if (q) { if (q === que) pantalla(); else ve("medios", q); } };
-  entra.value = que || ""; entra.addEventListener("keydown", e => { if (e.key === "Enter") ir(); });
-  const suyos = (await discoLista()).filter(x => x.clase === "video"); if (v !== vuelta) return;
-  panel.append(crea("div.buscar", {}, entra, crea("button.si", { onclick: ir }, "Buscar")), sitio);
-  if (!que) { sitio.append(crea("p.nota", {}, "Los vídeos se buscan en Wikimedia Commons, el almacén libre de Wikipedia. Mira la licencia antes de usarlos para algo tuyo. El audio todavía no está: llegará en otra versión."), suyos.length ? crea("h2.aparte", {}, "Guardados") : "", suyos.length ? listaArchivos(suyos) : ""); return; }
-  sitio.append(crea("p.nota", {}, "Buscando…"));
-  const f = await mediosBuscar(que); if (v !== vuelta) return;
-  sitio.replaceChildren(f.length ? crea("div.pagina", {}, ...f.map(huecoMedio)) : crea("p", {}, "No hay nada con esas palabras. Prueba con menos, o en inglés."));
-};
 
 /* ---- Cambiar de pantalla ---- */
 async function pantalla() {
   const v = ++vuelta, [k, ...resto] = location.hash.replace(/^#\/?/, "").split("/").map(s => { try { return decodeURIComponent(s); } catch { return ""; } });
-  const cual = Object.hasOwn(PANTALLAS, k) ? k : "inicio", panel = crea("div");
+  const extra = Object.hasOwn(EXTRAS, k), cual = extra || Object.hasOwn(PANTALLAS, k) ? k : "inicio", panel = crea("div");
   marcha = null; if (document.body.classList.contains("completa")) progCompleta(false); document.body.classList.remove("corre", "casa");
   for (const u of abiertas) URL.revokeObjectURL(u); abiertas.clear();
-  $("titulo").textContent = cual === "inicio" ? "Escritorio M4" : cual === "cola" ? "Cola" : (ICONOS[cual] || ["Archivo"])[0];
+  $("titulo").textContent = cual === "inicio" ? "Escritorio M4" : cual === "cola" ? "Cola" : (ICONOS[cual] || EXTRAS[cual] || ["Archivo"])[0];
   $("volver").hidden = cual === "inicio"; $("panel").replaceChildren(panel); scrollTo(0, 0);
-  try { await PANTALLAS[cual](panel, ...resto); } catch (e) { if (v === vuelta) panel.append(crea("p", {}, falloEn(e))); }
+  try { await (extra ? abreExtra(panel, k, ...resto) : PANTALLAS[cual](panel, ...resto)); } catch (e) { if (v === vuelta) panel.append(crea("p", {}, falloEn(e))); }
 }
 /* Cada pantalla lleva apuntado en el historial cuantas hay detras. Asi Volver no se pasa, se vuelva como se vuelva. */
 let hondo = (history.state && history.state.hondo) || 0;

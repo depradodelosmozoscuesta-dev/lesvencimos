@@ -89,7 +89,11 @@ PANTALLAS.sistema = async panel => {
     if (f && (!M4.esRemitente(f) || ["CLAUDE", "GEMINI", "GROK_BOT"].includes(f))) { avisa("Esa firma no vale. Usa letras y números, de 2 a 20, y no el nombre de una IA."); return; }
     localStorage.setItem("m4-firma", f); firma.value = f; avisa(f ? "Desde ahora firmas como " + f + "." : "Desde ahora firma ESCRITORIO."); });
   firma.addEventListener("keydown", e => { if (e.key === "Enter") ponFirma(); });
-  panel.append(crea("h2.aparte", { style: "margin-top:0" }, "Tus datos"), crea("p", {}, "Todo lo tuyo está solo en este aparato. Si lo pierdes o borras sus datos, se va. Haz una copia de vez en cuando."),
+  const llaves = Object.entries(EXTRAS).map(([k, [nombre]]) => {
+    const b = crea("button", { onclick: () => { const si = !extraPuesto(k); extraPon(k, si); dice(si); avisa(nombre + (si ? ": encendido. Ya sale en el inicio." : ": apagado.")); } });
+    const dice = si => { b.textContent = nombre + ": " + (si ? "encendido" : "apagado"); b.setAttribute("aria-pressed", String(si)); }; dice(extraPuesto(k)); return b; });
+  panel.append(crea("h2.aparte", { style: "margin-top:0" }, "Extras"), crea("p", {}, "Toca uno para encenderlo o apagarlo. Encendido, sale en el inicio junto a tus programas."), crea("div.fila", {}, ...llaves),
+    crea("h2.aparte", {}, "Tus datos"), crea("p", {}, "Todo lo tuyo está solo en este aparato. Si lo pierdes o borras sus datos, se va. Haz una copia de vez en cuando."),
     crea("div.fila", {}, crea("button.si", { disabled: l.length === medios.length, onclick: intenta(async () => { const c = await copiaHacer(null, "fuera"), t = await sacar("copia-escritorio-" + dia + ".m4", new Blob([c.texto], { type: "text/plain" })); if (t) avisa(t); }) }, "Copia ligera (M4)"),
       crea("button", { disabled: !l.length, onclick: intenta(async () => { const c = await copiaHacer(null, "aparte"), t = await sacar("copia-escritorio-" + dia + ".zip", await zipHacer([{ nombre: "copia.m4", datos: new Blob([c.texto]) }, ...c.aparte])); if (t) avisa(t); }) }, "Copia completa (ZIP)"), botonTraer("Recuperar una copia")),
     crea("p.nota", {}, "La ligera lleva textos, páginas, mensajes, programas y partidas. La completa, también tus fotos y vídeos" + (medios.length ? " (" + medios.length + ", " + pesoEn(medios.reduce((s, x) => s + x.peso, 0)) + ")" : "") + ". Recuperar no pisa nada: lo que falta entra con su tarjeta."),
@@ -100,7 +104,7 @@ PANTALLAS.sistema = async panel => {
     crea("div.fila", {}, n ? botonSeguro("Vaciar la cola", "Toca otra vez: no tiene vuelta", async () => { const x = await discoVaciar(); avisa("Cola vacía. Se han liberado " + pesoEn(x) + "."); if (v === vuelta) pantalla(); }) : crea("p.nota", {}, "La cola está vacía.")),
     crea("h2.aparte", {}, "Acerca de"), crea("p", {}, "Escritorio M4 " + VERSION_ESCRITORIO + "."),
     crea("label", { for: "firma", style: "margin-top:16px" }, "Tu firma en los mensajes M4 de la cola"), crea("div.buscar", {}, firma, crea("button", { onclick: ponFirma }, "Poner")),
-    crea("div.fila", {}, ...[["Ayuda", "ayuda.m4w"], ["Instalar", "instalar.m4w"], ["Normas de publicidad", "publicidad.m4w"]].map(([t, d]) => crea("button", { onclick: () => ve("navegar", d) }, t))));
+    crea("div.fila", {}, ...[["Ayuda", "ayuda.m4w"], ["Instalar", "instalar.m4w"], ["Normas de publicidad", "publicidad.m4w"]].map(([t, d]) => crea("button", { onclick: () => ve("leer", d) }, t))));
 };
 PANTALLAS.copias = PANTALLAS.sistema;                        // la direccion de antes
 const diceCopia = q => (q.nuevos ? q.nuevos === 1 ? "Ha entrado 1 archivo." : "Han entrado " + q.nuevos + " archivos." : "No había nada nuevo.") + (q.iguales ? " " + q.iguales + " ya estaba" + (q.iguales > 1 ? "n" : "") + " igual." : "")

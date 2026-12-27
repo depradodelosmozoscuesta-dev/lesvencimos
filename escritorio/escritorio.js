@@ -1,6 +1,6 @@
 "use strict";
-/* Las pantallas del escritorio. La direccion (#/navegar/...) dice que pantalla se ve, y por eso el boton Atras funciona. */
-const VERSION_ESCRITORIO = "0.2.2";
+/* Las pantallas del escritorio. La direccion (#/archivos/...) dice que pantalla se ve, y por eso el boton Atras funciona. */
+const VERSION_ESCRITORIO = "0.2.3";
 const $ = id => document.getElementById(id);
 const FALLOS = {
   SIN_RED: "No hay internet ahora mismo.", CERRADA: "Esa web no deja traer esto desde aquí.", LLENO: "El servidor está ocupado. Prueba dentro de un minuto.",
