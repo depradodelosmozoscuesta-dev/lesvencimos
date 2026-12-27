@@ -38,16 +38,25 @@ async function copiaMeter(texto, delZip) {
   const r = M4.leer({ ruta: "copia.m4", datos: M4.codificar(texto) }), piezas = new Map((r.mensaje ? r.mensaje.piezas : []).map(p => [Number(p.num), p.texto]));
   let lista; try { lista = JSON.parse(piezas.get(1)); } catch {}
   if (r.errores.length || r.mensaje.campo("CLAVE_PROGRAMA") !== CLAVE_COPIA || !Array.isArray(lista) || !lista.every(x => x && typeof x.nombre === "string" && Object.hasOwn(CLASES, x.clase) && (x.va === "zip" ? delZip && delZip.has(x.ruta) && esMedio(x) : piezas.has(x.pieza)))) throw new Error("COPIA_ROTA");
-  let nuevos = 0, iguales = 0;
+  let nuevos = 0, iguales = 0, partidas = 0, otras = 0;
   for (const x of lista) {
     const t = piezas.get(x.pieza), blob = esMedio(x);
     const datos = x.va === "texto" && !blob ? t : blob ? new Blob([x.va === "zip" ? await delZip.get(x.ruta)() : deB64(t)], { type: /^(image|video)\/[\w.+-]+$/.test(x.tipo) ? x.tipo : "" }) : new TextDecoder("utf-8", { ignoreBOM: true }).decode(deB64(t));
+    const partida = x.partida && typeof x.partida === "object" ? Object.fromEntries(Object.entries(x.partida).filter(([, v]) => typeof v === "string")) : null;
     const nombre = nombreLimpio(x.nombre) || "archivo", ya = await discoPorNombre(nombre);
-    if (ya && ya.clase === x.clase && await mismos(ya.datos, datos)) { iguales++; continue; }
+    if (ya && ya.clase === x.clase && await mismos(ya.datos, datos)) {
+      iguales++;
+      if (partida) {                                          // el programa ya estaba: su partida entra solo si aqui no hay otra
+        const aqui = await partidaLeer(ya.id), k = Object.keys(aqui);
+        if (!k.length) { await partidaPoner(ya.id, partida); partidas++; }
+        else if (k.length !== Object.keys(partida).length || k.some(c => aqui[c] !== partida[c])) otras++;
+      }
+      continue;
+    }
     const h = await discoHacer("CREAR", null, { nombre, clase: x.clase, datos }); nuevos++;
-    if (x.partida && typeof x.partida === "object") await partidaPoner(h.id, Object.fromEntries(Object.entries(x.partida).filter(([, v]) => typeof v === "string")));
+    if (partida) await partidaPoner(h.id, partida);
   }
-  return { nuevos, iguales };
+  return { nuevos, iguales, partidas, otras };
 }
 async function mismos(a, b) {
   if (typeof a !== typeof b) return false; if (typeof a === "string") return a === b; if (a.size !== b.size) return false;

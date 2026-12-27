@@ -69,30 +69,36 @@ const buscador = clase => async (panel, que) => {
   const ir = () => { const q = entra.value.trim(); if (q) { if (q === que) pantalla(); else ve(clase === "video" ? "videos" : "imagenes", q); } };
   entra.value = que || ""; entra.addEventListener("keydown", e => { if (e.key === "Enter") ir(); });
   const suyos = (await discoLista()).filter(x => x.clase === clase); if (v !== vuelta) return;
-  panel.append(crea("div.buscar", {}, entra, crea("button.si", { onclick: ir }, "Buscar")), sitio);
+  panel.append(crea("div.fila", { role: "group", "aria-label": "Qué medios" }, ...[["imagenes", "Imágenes", "imagen"], ["videos", "Vídeos", "video"]].map(([k, n, c]) => crea("button", { "aria-pressed": String(c === clase), onclick: () => ve(k, ...(que ? [que] : [])) }, n))),
+    crea("div.buscar", {}, entra, crea("button.si", { onclick: ir }, "Buscar")), sitio);
   if (!que) { sitio.append(crea("p.nota", {}, "Se busca en Wikimedia Commons, la fototeca libre de Wikipedia. Mira la licencia antes de usarlas para algo tuyo."), suyos.length ? crea("h2", { style: "margin-top:24px" }, "Guardados") : "", suyos.length ? listaArchivos(suyos) : ""); return; }
   sitio.append(crea("p.nota", {}, "Buscando…"));
   const f = await mediosBuscar(clase, que); if (v !== vuelta) return;
   sitio.replaceChildren(f.length ? crea("div.pagina", {}, ...f.map(huecoMedio)) : crea("p", {}, "No hay nada con esas palabras. Prueba con menos, o en inglés."));
 };
 PANTALLAS.imagenes = buscador("imagen"); PANTALLAS.videos = buscador("video");
+PANTALLAS.medios = PANTALLAS.imagenes;                       // un solo icono: dentro se elige entre imagenes y videos
 
 const ACCIONES = { CREAR: "Crear", CAMBIAR: "Cambiar", BORRAR: "Borrar", DESCARGAR: "Descargar" };
+/* La lista de tarjetas, la ultima arriba. Tocar una abre su archivo; el boton la deshace con las que arrastra. */
+function listaCola(t, tope) {
+  const v = vuelta, lis = new Map(), lista = crea("ul.lista"); let elegida = 0;
+  const apaga = () => { elegida = 0; for (const [n, l] of lis) { l.classList.remove("cae"); const b = l.querySelector("button.girar"); if (b) b.textContent = b.dataset.t; } };
+  for (const c of t.slice(0, tope)) {
+    const palabra = c.hecha ? "Deshacer" : "Rehacer";
+    const b = c.caducada ? null : crea("button.girar", { "data-t": palabra, onclick: intenta(async () => {
+      if (elegida !== c.n) { apaga(); const van = discoArrastra(t, c.n); if (van.length > 1) { elegida = c.n; for (const x of van) if (lis.has(x.n)) lis.get(x.n).classList.add("cae"); b.textContent = palabra + " las " + van.length; avisa("Se iluminan las que van con ella. Toca otra vez para seguir."); return; } }
+      const van = await discoGirar(c.n); avisa((c.hecha ? "Deshecho: " : "Rehecho: ") + (van.length === 1 ? "tarjeta " + van[0] : van.length + " tarjetas") + "."); if (v === vuelta) pantalla(); }) }, palabra);
+    const l = crea("li.tarjeta" + (c.hecha ? "" : ".deshecha"), {}, crea("span.num", {}, String(c.n)), crea("button.que", { onclick: () => ve("ver", c.archivo) }, crea("b", {}, ACCIONES[c.accion] + " " + c.nombre), crea("span", {}, horaEn(c.hora) + (c.hecha ? "" : c.caducada ? " · deshecha, ya no vuelve" : " · deshecha"))), b || "");
+    lis.set(c.n, l); lista.append(l);
+  }
+  if (t.length > tope) lista.append(crea("li", {}, crea("button.que", { onclick: () => ve("cola") }, "Ver las " + t.length + " tarjetas")));
+  return lista;
+}
 PANTALLAS.cola = async panel => {
   const v = vuelta, t = (await discoTarjetas()).reverse(), ocupa = await discoOcupa(); if (v !== vuelta) return;
   if (!t.length) { panel.append(crea("p.nota", {}, "Aquí irá saliendo todo lo que hagas, para poder deshacerlo.")); return; }
-  const lis = new Map(), lista = crea("ul.lista");
-  let elegida = 0;
-  const apaga = () => { elegida = 0; for (const [n, l] of lis) { l.classList.remove("cae"); const b = l.querySelector("button.girar"); if (b) b.textContent = b.dataset.t; } };
-  for (const c of t) {
-    const palabra = c.hecha ? "Deshacer" : "Rehacer";
-    const b = c.caducada ? null : crea("button.girar", { "data-t": palabra, onclick: intenta(async () => {
-      if (elegida !== c.n) { apaga(); const van = discoArrastra(t, c.n); if (van.length > 1) { elegida = c.n; for (const x of van) lis.get(x.n).classList.add("cae"); b.textContent = palabra + " las " + van.length; avisa("Se iluminan las que van con ella. Toca otra vez para seguir."); return; } }
-      const van = await discoGirar(c.n); avisa((c.hecha ? "Deshecho: " : "Rehecho: ") + (van.length === 1 ? "tarjeta " + van[0] : van.length + " tarjetas") + "."); if (v === vuelta) pantalla(); }) }, palabra);
-    const l = crea("li.tarjeta" + (c.hecha ? "" : ".deshecha"), {}, crea("span.num", {}, String(c.n)), crea("div.que", {}, crea("b", {}, ACCIONES[c.accion] + " " + c.nombre), crea("span", {}, horaEn(c.hora) + (c.hecha ? "" : c.caducada ? " · deshecha, ya no vuelve" : " · deshecha"))), b || "");
-    lis.set(c.n, l); lista.append(l);
-  }
-  panel.append(crea("p.nota", {}, "Tus archivos ocupan " + pesoEn(ocupa.vivo) + ". Lo guardado para poder deshacer, " + pesoEn(ocupa.total - ocupa.vivo) + "."), lista,
+  panel.append(crea("p.nota", {}, "Tus archivos ocupan " + pesoEn(ocupa.vivo) + ". Lo guardado para poder deshacer, " + pesoEn(ocupa.total - ocupa.vivo) + "."), listaCola(t, Infinity),
     crea("div.fila", {}, botonSeguro("Vaciar la cola", "Toca otra vez: ya no se podrá deshacer nada", async () => { const n = await discoVaciar(); avisa("Cola vacía. Se han liberado " + pesoEn(n) + "."); if (v === vuelta) pantalla(); })));
 };
 
@@ -100,9 +106,9 @@ PANTALLAS.cola = async panel => {
 async function pantalla() {
   const v = ++vuelta, [k, ...resto] = location.hash.replace(/^#\/?/, "").split("/").map(s => { try { return decodeURIComponent(s); } catch { return ""; } });
   const cual = Object.hasOwn(PANTALLAS, k) ? k : "inicio", panel = crea("div");
-  marcha = null; if (document.body.classList.contains("completa")) progCompleta(false); document.body.classList.toggle("corre", false);
+  marcha = null; if (document.body.classList.contains("completa")) progCompleta(false); document.body.classList.remove("corre", "casa");
   for (const u of abiertas) URL.revokeObjectURL(u); abiertas.clear();
-  $("titulo").textContent = cual === "inicio" ? "Escritorio M4" : (ICONOS[cual] || ["Archivo"])[0];
+  $("titulo").textContent = cual === "inicio" ? "Escritorio M4" : cual === "imagenes" || cual === "videos" ? "Medios" : (ICONOS[cual] || ["Archivo"])[0];
   $("volver").hidden = cual === "inicio"; $("panel").replaceChildren(panel); scrollTo(0, 0);
   try { await PANTALLAS[cual](panel, ...resto); } catch (e) { if (v === vuelta) panel.append(crea("p", {}, falloEn(e))); }
 }

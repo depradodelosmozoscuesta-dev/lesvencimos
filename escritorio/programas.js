@@ -34,6 +34,16 @@ function dentroDelMarco(guardado, archivos) {
   pone("sessionStorage", window, { configurable: true, value: almacen({}) });
   let galletas = ""; pone("cookie", document, { configurable: true, get: () => galletas, set: v => { galletas = String(v).split(";")[0]; } });
   for (const n of ["RTCPeerConnection", "webkitRTCPeerConnection", "M4Android"]) { try { delete window[n]; } catch {} pone(n, window, { value: undefined }); }
+  // Un programa que saca avisos sin parar dejaria la tele bloqueada: al sexto seguido se le corta.
+  let seguidos = 0, cerrado = 0;
+  for (const n of ["alert", "confirm", "prompt"]) {
+    const de = window[n].bind(window);
+    window[n] = (...a) => {
+      seguidos = Date.now() - cerrado < 400 ? seguidos + 1 : 1;
+      if (seguidos > 5) { cerrado = Date.now(); throw new Error("Demasiados avisos seguidos"); }
+      try { return de(...a); } finally { cerrado = Date.now(); }
+    };
+  }
   const pide = window.fetch;
   window.fetch = (q, o) => {
     const n = String(q && q.url || q).split(/[?#]/)[0].split("/").pop();
@@ -61,7 +71,8 @@ function progPagina(p, guardado, mando) {
       if (/\sdefer\b/i.test(at)) { tardios.push(s); return ""; } return s; })
     .replace(/<link\b[^>]*>/gi, todo => { const r = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(todo), n = r && de(r[1] ?? r[2] ?? r[3]);
       if (/\srel\s*=\s*["']?stylesheet/i.test(todo)) return n ? "<style>" + css(p.archivos[n]).replace(/<\/style/gi, "<\\/style") + "</style>" : todo;
-      return n || /\srel\s*=\s*["']?(manifest|icon|apple-touch-icon|shortcut)/i.test(todo) ? "" : todo; })
+      return n || /\srel\s*=\s*["']?(manifest|icon|apple-touch-icon|shortcut|dns-prefetch|preconnect|prefetch|preload|modulepreload|prerender)/i.test(todo) ? "" : todo; })
+    .replace(/<meta\b[^>]*\shttp-equiv\s*=\s*["']?refresh[^>]*>/gi, "")
     .replace(/(<(?:img|audio|video|source)\b[^>]*?\ssrc\s*=\s*)(?:"([^"]*)"|'([^']*)')/gi, (todo, a, r1, r2) => { const n = de(r1 ?? r2); return n ? a + '"' + enDatos(n) + '"' : todo; });
   const primero = "<script>(" + cierra(dentroDelMarco.toString()) + ")(" + json(guardado) + "," + json(p.archivos) + ");document.currentScript.remove()</script>";
   const doc = /^(\s|<!--[\s\S]*?-->)*<!doctype[^>]*>/i.exec(h), corte = doc ? doc[0].length : 0;
@@ -79,7 +90,7 @@ addEventListener("message", async e => {
   const m = e.data && e.data.m4;
   if (!marcha || !m || typeof m !== "object" || !marcha.marco.contentWindow || e.source !== marcha.marco.contentWindow.frames[0]) return;
   if (m.guarda && typeof m.guarda === "object") {
-    const g = {}; let n = 0; for (const [k, v] of Object.entries(m.guarda)) if (typeof v === "string") { g[k] = v; n += k.length + v.length; }
+    const g = Object.create(null); let n = 0; for (const [k, v] of Object.entries(m.guarda)) if (typeof v === "string") { g[k] = v; n += k.length + v.length; }
     if (n <= 1000000) partidaPoner(marcha.id, g).catch(x => avisa(falloEn(x)));
   } else if (typeof m.falta === "string" && !marcha.falta) { marcha.falta = true; avisa("Este programa pide algo de internet" + (/^https?:/.test(m.falta) ? " (" + m.falta.split("/")[2] + ")" : "") + " y en la caja cerrada no hay. Puede fallar."); }
   else if (typeof m.fallo === "string" && !marcha.falta) avisa("El programa ha dado un error" + (m.linea ? " (línea " + (+m.linea || 0) + ")" : "") + ": " + m.fallo);

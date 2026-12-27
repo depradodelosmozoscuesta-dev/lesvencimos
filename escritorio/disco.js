@@ -22,11 +22,11 @@ async function discoAbrir() {
 
 /* Todo lo de dentro pasa entero o no pasa nada. */
 async function discoTodo(modo, hacer) {
-  const bd = await discoAbrir(), t = bd.transaction(["archivos", "versiones", "tarjetas"], modo);
+  const bd = await discoAbrir(), t = bd.transaction(["archivos", "versiones", "tarjetas", "partidas"], modo);
   const acaba = new Promise((si, no) => { t.oncomplete = si; t.onabort = () => no(t.error || new Error("NO_GUARDADO")); t.onerror = () => {}; });
   acaba.catch(() => {});
   let sale;
-  try { sale = await hacer(t.objectStore("archivos"), t.objectStore("versiones"), t.objectStore("tarjetas")); }
+  try { sale = await hacer(t.objectStore("archivos"), t.objectStore("versiones"), t.objectStore("tarjetas"), t.objectStore("partidas")); }
   catch (e) { try { t.abort(); } catch {} throw e; }
   await acaba;
   return sale;
@@ -112,12 +112,14 @@ const discoGirar = n => discoTodo("readwrite", async (a, v, t) => {
   return van.map(y => y.n);
 });
 
-/* Tira para siempre lo que ya no esta a la vista: versiones viejas, borrados y deshechos. */
-const discoVaciar = () => discoTodo("readwrite", async (a, v, t) => {
+/* Tira para siempre lo que ya no esta a la vista: versiones viejas, borrados, deshechos y sus partidas. */
+const discoVaciar = () => discoTodo("readwrite", async (a, v, t, g) => {
   const usadas = new Set();
   for (const x of await pedir(a.getAll())) if (x.version === null) await pedir(a.delete(x.id)); else usadas.add(x.version);
   let tirado = 0;
   for (const w of await pedir(v.getAll())) if (!usadas.has(w.v)) { tirado += w.peso; await pedir(v.delete(w.v)); }
+  const quedan = new Set(await pedir(a.getAllKeys()));
+  for (const id of await pedir(g.getAllKeys())) if (!quedan.has(id)) await pedir(g.delete(id));
   await pedir(t.clear());
   return tirado;
 });

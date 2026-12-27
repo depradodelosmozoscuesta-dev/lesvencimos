@@ -84,4 +84,5 @@ PANTALLAS.copias = async panel => {
     crea("h2.aparte", {}, "Pasar a otro aparato"), crea("div.fila", {}, crea("button", { disabled: l.length === medios.length, onclick: intenta(() => pasarFuera(null, sitio)) }, "Dejar una copia ligera en el Buzón")), sitio,
     crea("div.buscar", {}, entra, crea("button.si", { onclick: recoge }, "Recoger")));
 };
-const diceCopia = q => (q.nuevos ? q.nuevos === 1 ? "Ha entrado 1 archivo." : "Han entrado " + q.nuevos + " archivos." : "No había nada nuevo.") + (q.iguales ? " " + q.iguales + " ya estaba" + (q.iguales > 1 ? "n" : "") + " igual." : "");
+const diceCopia = q => (q.nuevos ? q.nuevos === 1 ? "Ha entrado 1 archivo." : "Han entrado " + q.nuevos + " archivos." : "No había nada nuevo.") + (q.iguales ? " " + q.iguales + " ya estaba" + (q.iguales > 1 ? "n" : "") + " igual." : "")
+  + (q.partidas ? " Partidas recuperadas: " + q.partidas + "." : "") + (q.otras ? " Hay " + q.otras + (q.otras > 1 ? " partidas distintas" : " partida distinta") + " en la copia, y se queda la de aquí. Para usar la otra, borra esta en el programa y recupera otra vez." : "");

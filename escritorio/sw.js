@@ -1,6 +1,6 @@
 "use strict";
 /* Para abrir el escritorio sin internet: primero se intenta la red y, si no hay, lo ultimo que se vio. */
-const CAJA = "escritorio-m4", PIEZAS = ["./", "escritorio.css", "mando.js", "Readability.js", "m4w.js", "nucleo.js", "hojas.js", "puente.js", "copia.js", "programas.js", "caja.html", "disco.js", "traductor.js", "rss_m4w.js", "buscar_m4w.js", "medios.js", "escritorio.js", "pantallas.js", "pantallas2.js", "pantallas3.js", "manifest.json", "paginas/portada.m4w", "paginas/ayuda.m4w", "paginas/instalar.m4w"];
+const CAJA = "escritorio-m4", PIEZAS = ["./", "escritorio.css", "mando.js", "Readability.js", "m4w.js", "nucleo.js", "hojas.js", "puente.js", "copia.js", "programas.js", "caja.html", "disco.js", "traductor.js", "rss_m4w.js", "buscar_m4w.js", "medios.js", "escritorio.js", "pantallas.js", "pantallas2.js", "pantallas3.js", "manifest.json", "paginas/portada.m4w", "paginas/ayuda.m4w", "paginas/instalar.m4w", "paginas/publicidad.m4w"];
 addEventListener("install", e => e.waitUntil(caches.open(CAJA).then(c => c.addAll(PIEZAS)).then(() => skipWaiting())));
 addEventListener("activate", e => e.waitUntil(clients.claim()));
 addEventListener("fetch", e => {

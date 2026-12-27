@@ -4,9 +4,9 @@ const ICONOS = {
   archivos: ["Archivos", "M6 12h13l4 5h19v21H6z"], escribir: ["Escribir", "M10 38l2-9L32 9l7 7-20 20zM28 13l7 7"],
   navegar: ["Navegar", "M24 6a18 18 0 1 0 0 36 18 18 0 0 0 0-36M6 24h36M24 6c-7 5-7 31 0 36M24 6c7 5 7 31 0 36"],
   periodico: ["Periódico", "M6 10h30v28H10a4 4 0 0 1-4-4zM36 18h6v16a4 4 0 0 1-4 4M12 17h18M12 24h8M12 30h8M25 24h5v6h-5z"],
-  imagenes: ["Imágenes", "M6 10h36v28H6zM6 32l10-10 8 8 6-5 12 10M32 16a2.500 2.500 0 1 0 .1 0"],
+  medios: ["Medios", "M6 10h36v28H6zM6 32l10-10 8 8 6-5 12 10M32 16a2.500 2.500 0 1 0 .1 0"],
   montar: ["Montar", "M8 8h14v14H8zM26 8h14v14H26zM8 26h14v14H8zM33 27v12M27 33h12"],
-  videos: ["Vídeos", "M6 11h36v26H6zM20 18v12l10-6z"], cola: ["Cola", "M6 12h28M6 24h20M6 36h20M34 22l-6 6 6 6M28 28h9a5 5 0 0 0 0-10h-3"],
+  cola: ["Cola", "M6 12h28M6 24h20M6 36h20M34 22l-6 6 6 6M28 28h9a5 5 0 0 0 0-10h-3"],
   copias: ["Copias", "M8 14h24v26H8zM14 14V8h26v26h-8M20 21v12M15 28l5 5 5-5"] };
 const DIBUJO_PROGRAMA = "M8 8h32v32H8zM8 16h32M20 22l10 6-10 6z";
 const PERIODICOS = [["Portada", "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/portada"], ["España", "https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/espana/portada"],
@@ -14,6 +14,7 @@ const PERIODICOS = [["Portada", "https://feeds.elpais.com/mrss-s/pages/ep/site/e
 let vuelta = 0;                                              // cambia al cambiar de pantalla: lo que llega tarde se tira
 const PANTALLAS = {};
 
+/* El inicio cabe entero en la pantalla: iconos arriba (o a la izquierda si hay ancho) y la cola en el resto. */
 PANTALLAS.inicio = async panel => {
   const v = vuelta, caja = crea("div.iconos"), icono = (nombre, trazo, ir) => {
     const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -21,10 +22,11 @@ PANTALLAS.inicio = async panel => {
     return crea("button.icono", { onclick: ir }, s, crea("span", {}, nombre));
   };
   for (const [k, [nombre, trazo]] of Object.entries(ICONOS)) caja.append(icono(nombre, trazo, () => ve(k)));
-  const l = await discoLista(), u = l.slice(0, 5), pr = l.filter(seAbre); if (v !== vuelta) return;
-  if (pr.length) panel.append(crea("div.iconos.suyos", {}, ...pr.map(x => icono(x.nombre.replace(/\.html?$/i, ""), DIBUJO_PROGRAMA, () => ve("programa", x.id)))));
-  panel.append(caja);
-  if (u.length) panel.append(crea("section.ultimos", {}, crea("h2", {}, "Lo último"), listaArchivos(u)));
+  const l = await discoLista(), pr = l.filter(seAbre), t = (await discoTarjetas()).reverse(); if (v !== vuelta) return;
+  document.body.classList.add("casa");
+  panel.append(crea("div.lanzador", {}, pr.length ? crea("div.suyos", { role: "group", "aria-label": "Tus programas" }, ...pr.map(x => icono(x.nombre.replace(/\.html?$/i, ""), DIBUJO_PROGRAMA, () => ve("programa", x.id)))) : "", caja),
+    crea("section.trabajo", {}, crea("h2", {}, t.length || !l.length ? "Cola" : "Tus archivos"), t.length ? listaCola(t, 40) : l.length ? listaArchivos(l.slice(0, 40)) : crea("p.nota", {}, "Aquí irá saliendo todo lo que hagas, para abrirlo o deshacerlo.")));
+  if (APARATO.tele) { document.documentElement.classList.add("con-mando"); panel.querySelector(".icono").focus(); } // con el mando se empieza por lo primero
 };
 
 const CLASES = { texto: "Texto", m4w: "Página M4W", imagen: "Imagen", video: "Vídeo", programa: "Programa" };
