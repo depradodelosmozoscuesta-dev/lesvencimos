@@ -44,10 +44,10 @@ async function abreExtra(panel, k, ...resto) {
 async function pantalla() {
   const v = ++vuelta, [k, ...resto] = location.hash.replace(/^#\/?/, "").split("/").map(s => { try { return decodeURIComponent(s); } catch { return ""; } });
   const extra = Object.hasOwn(EXTRAS, k), cual = extra || Object.hasOwn(PANTALLAS, k) ? k : "inicio", panel = crea("div");
-  marcha = null; if (document.body.classList.contains("completa")) progCompleta(false); document.body.classList.remove("corre", "casa");
+  const deja = progDeja(); marcha = null; if (document.body.classList.contains("completa")) progCompleta(false); document.body.classList.remove("corre", "casa");
   for (const u of abiertas) URL.revokeObjectURL(u); abiertas.clear();
   $("titulo").textContent = cual === "inicio" ? "Escritorio M4" : cual === "cola" ? "Cola" : (ICONOS[cual] || EXTRAS[cual] || ["Archivo"])[0];
-  $("volver").hidden = cual === "inicio"; $("panel").replaceChildren(panel); scrollTo(0, 0);
+  $("volver").hidden = cual === "inicio"; $("sistema").hidden = cual !== "inicio"; $("leido").hidden = cual === "inicio"; for (const h of [...$("panel").children]) if (h !== deja) h.remove(); $("panel").append(panel); suenaDice(); scrollTo(0, 0);
   try { await (extra ? abreExtra(panel, k, ...resto) : PANTALLAS[cual](panel, ...resto)); } catch (e) { if (v === vuelta) panel.append(crea("p", {}, falloEn(e))); }
 }
 /* Cada pantalla lleva apuntado en el historial cuantas hay detras. Asi Volver no se pasa, se vuelva como se vuelva. */
@@ -55,7 +55,9 @@ let hondo = (history.state && history.state.hondo) || 0;
 history.replaceState({ hondo }, "");
 addEventListener("hashchange", () => { if (history.state && Number.isInteger(history.state.hondo)) hondo = history.state.hondo; else history.replaceState({ hondo: ++hondo }, ""); pantalla(); $("titulo").focus({ preventScroll: true }); });
 $("volver").addEventListener("click", () => { if (hondo > 0) history.back(); else ve(); });
+$("sistema").prepend(trazo(ICONOS.sistema[1])); $("sistema").addEventListener("click", () => ve("sistema"));
 RED.alCambiar = n => { $("leido").textContent = pesoEn(n) + " leídos"; };
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 if ("serviceWorker" in navigator && !APARATO.app) navigator.serviceWorker.register("sw.js").catch(() => {});
 pantalla();
+if (hayAlmacen()) carpetaPronto();

@@ -1,6 +1,6 @@
 "use strict";
 /* Las pantallas del escritorio. La direccion (#/archivos/...) dice que pantalla se ve, y por eso el boton Atras funciona. */
-const VERSION_ESCRITORIO = "0.2.3";
+const VERSION_ESCRITORIO = "0.4.7";
 const $ = id => document.getElementById(id);
 const FALLOS = {
   SIN_RED: "No hay internet ahora mismo.", CERRADA: "Esa web no deja traer esto desde aquí.", LLENO: "El servidor está ocupado. Prueba dentro de un minuto.",
@@ -9,9 +9,9 @@ const FALLOS = {
   OTRO_TIPO: "Eso no es una página de texto.", PUERTA: "La puerta para leer webs normales no está abierta todavía.", DIRECCION_MALA: "La dirección no vale. Tiene que ser de una web con https.",
   NO_CONTESTA: "Esa web no contesta.", DA_VUELTAS: "Esa web manda de un sitio a otro y no acaba.", RSS_ROTO: "Ese periódico no se entiende.", FOTO: "Esa foto no se puede abrir.",
   NO_ESTA: "Ese archivo ya no está.", NO_SE_PUEDE: "Esa acción ya no se puede cambiar.",
-  PROGRAMA_ROTO: "Ese programa está dañado.", COPIA_VACIA: "Todavía no hay nada que copiar.", COPIA_ROTA: "Esa copia está dañada o no es del escritorio.", ZIP_ROTO: "Ese ZIP está dañado o tiene contraseña.",
+  PAQUETE_ROTO: "Ese paquete está dañado o no es un M4X ni un M4Q.", PROGRAMA_ROTO: "Ese programa está dañado.", COPIA_VACIA: "Todavía no hay nada que copiar.", COPIA_ROTA: "Esa copia está dañada o no es del escritorio.", ZIP_ROTO: "Ese ZIP está dañado o tiene contraseña.",
   NO_CABE_PASAR: "Por el Buzón caben 10 MB ya comprimidos. Usa la copia en archivo.", CODIGO_NADA: "Con ese código no hay nada. Revísalo, o puede que ya se haya recogido.", NO_COPIA: "El aparato no ha dejado copiarlo. Prueba a sacarlo.", NO_SACA: "El aparato no ha dejado guardarlo.", NO_TEXTO: "Ese tipo de archivo todavía no se abre aquí." };
-const falloEn = e => e && e.name === "QuotaExceededError" ? "No queda sitio en el aparato para guardarlo." :
+const falloEn = e => e && e.codigo ? e.message : e && e.name === "QuotaExceededError" ? "No queda sitio en el aparato para guardarlo." :
   FALLOS[e && (e.clave || e.message)] || (/^ESTADO_/.test(e && e.clave || "") ? "Esa web contesta con un error (" + e.clave.slice(7) + "). Puede que no deje leerla desde fuera." : "No ha salido bien. Vuelve a intentarlo.");
 const pesoEn = n => n < 1000 ? n + " B" : n < 1e6 ? (n / 1e3).toLocaleString("es-ES", { maximumFractionDigits: 1 }) + " kB" : (n / 1e6).toLocaleString("es-ES", { maximumFractionDigits: 2 }) + " MB";
 const tiempoEn = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
@@ -28,6 +28,12 @@ function crea(que, cosas, ...hijos) {
 }
 let relojAviso;
 function avisa(t) { $("aviso").textContent = t; clearTimeout(relojAviso); relojAviso = setTimeout(() => { $("aviso").textContent = ""; }, 4500); }
+/* Un plegado que no pinta lo de dentro hasta que se abre. dentro() devuelve la lista de lo que lleva. */
+function desplegable(clase, titulo, dentro) {
+  const d = crea("details" + clase, {}, crea("summary", {}, ...titulo));
+  d.addEventListener("toggle", () => { if (d.open && d.childElementCount === 1) d.append(...dentro()); });
+  return d;
+}
 const intenta = f => async ev => { const b = ev && ev.currentTarget; if (b && b.disabled) return; if (b) b.disabled = true; try { await f(ev); } catch (e) { if (e.name !== "AbortError") avisa(falloEn(e)); } finally { if (b) b.disabled = false; } };
 const ve = (...p) => { location.hash = "#/" + p.map(encodeURIComponent).join("/"); };
 
@@ -46,7 +52,7 @@ function urlDe(blob) { const u = URL.createObjectURL(blob); abiertas.add(u); ret
 const nombreDe = (f, blob) => {
   const ext = { "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif", "video/webm": ".webm", "video/mp4": ".mp4", "video/ogg": ".ogv" }[blob.type] || (f.tipo === "VIDEO" ? ".webm" : ".jpg");
   let base = f.campos.TITULO || f.texto || ""; if (!base) { try { base = decodeURIComponent(new URL(f.campos.DIRECCION).pathname.split("/").pop()).replace(/\.\w+$/, ""); } catch {} }
-  return (base.replace(/[\/\\:*?"<>|#\]\[]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60).trim() || "archivo") + ext;
+  return (nombreLimpio(base) || "archivo") + ext;
 };
 function huecoMedio(f) {
   const video = f.tipo === "VIDEO", c = f.campos, local = m4wDireccion(c.DIRECCION || "") === "local";

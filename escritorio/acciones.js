@@ -42,9 +42,8 @@ function pintaCambios(l) {
     if (l[i][0] === " ") {                                    // tres lineas iguales a cada lado; el resto, plegado
       const de = i ? i + 3 : i, a = f < l.length ? f - 3 : f;
       if (a - de > 1) {
-        const medio = l.slice(de, a), d = crea("details", {}, crea("summary", {}, medio.length + " líneas iguales"));
-        d.addEventListener("toggle", () => { if (d.open && d.childElementCount === 1) d.append(...medio.slice(0, TOPE_LINEAS).map(x => fila(" ", x[1]))); });
-        caja.append(...l.slice(i, de).map(x => fila(" ", x[1])), d, ...l.slice(a, f).map(x => fila(" ", x[1])));
+        const medio = l.slice(de, a);
+        caja.append(...l.slice(i, de).map(x => fila(" ", x[1])), desplegable("", [medio.length + " líneas iguales"], () => medio.slice(0, TOPE_LINEAS).map(x => fila(" ", x[1]))), ...l.slice(a, f).map(x => fila(" ", x[1])));
       } else caja.append(...l.slice(i, f).map(x => fila(" ", x[1])));
     } else {
       const q = l.slice(i, f).slice(0, TOPE_LINEAS), menos = q.filter(x => x[0] === "-"), mas = q.filter(x => x[0] === "+"); puestas += f - i;
@@ -96,9 +95,7 @@ async function mensajeAccion(d) {
     for (let i = p.length; i < va.length; i++) pon(i + 1, n, "ELIMINAR", "", "esta parte ya no hace falta");
   }
   for (const [n, f] of a) if (!b.has(n)) { if (f.texto === undefined) notas.push("QUITADO: " + n + "."); else (await piezasDe(f)).forEach((t, i) => pon(i + 1, n, "ELIMINAR", "", "se quita el archivo " + n)); }
-  const { fecha, hora } = horaM4(new Date(d.hora));
-  return ["=== ENCABEZADO ===", "ID: " + d.id, "RESPONDE_A: " + (d.responde || "NINGUNO"), "PROYECTO: Entorno_M4", "CLAVE_PROGRAMA: " + CLAVE_ACCIONES, "DE: " + d.firma, "PARA: TODOS", "FECHA: " + fecha, "HORA: " + hora, "ORIGEN: INICIATIVA_PROPIA", "ESTADO: PROPUESTA", "ASUNTO: " + d.titulo,
-    "=== EXPLICACION ===", ...["RESUMEN: " + d.titulo + ". Hecho en el Escritorio M4.", ...notas].map((t, i) => "[E-" + String(i + 1).padStart(2, "0") + "] " + t), "=== CODIGO ===", ...pz, "=== FIN_MENSAJE ===", ""].join("\n");
+  return hazM4({ ID: d.id, RESPONDE_A: d.responde, CLAVE_PROGRAMA: CLAVE_ACCIONES, DE: d.firma, ASUNTO: d.titulo, fecha: new Date(d.hora) }, ["RESUMEN: " + d.titulo + ". Hecho en el Escritorio M4.", ...notas], pz);
 }
 async function mensajeDeTarjeta(c, t) {
   const previa = c.antes === null ? null : t.find(x => x.despues === c.antes);
@@ -120,14 +117,22 @@ function pintaMensaje(texto) {
 /* Ir a otra vista sin apilarla en el historial: Volver sale a donde estabas. */
 async function cambiaVista(etiqueta, ...p) { history.replaceState(history.state, "", "#/" + p.map(encodeURIComponent).join("/")); await pantalla(); const b = [...document.querySelectorAll("#panel button")].find(x => x.textContent === etiqueta && !x.disabled); (b || $("titulo")).focus({ preventScroll: true }); }
 
+/* Lo que se dice de un archivo que no se puede comparar por lineas. x es lo de antes e y lo de ahora; puede faltar uno. */
+function diceSinTexto(x, y) {
+  const dice = f => pesoEn(f.texto === undefined ? f.peso : new Blob([f.texto]).size) + (f.tipo ? ", " + f.tipo : ""), nada = ". No es texto, así que no hay líneas que comparar.";
+  if (!x) return "Entra: " + dice(y) + nada;
+  if (!y) return "Se quita: " + dice(x) + nada;
+  return x.texto === undefined && y.texto === undefined && x.peso === y.peso ? "El contenido es el mismo." : "Antes: " + dice(x) + ". Ahora: " + dice(y) + ".";
+}
 PANTALLAS.accion = async (panel, n, modo) => {
   const v = vuelta, t = await discoTarjetas(), c = t.find(x => x.n === +n); if (v !== vuelta) return;
   if (!c) { panel.append(crea("p", {}, "Esa acción ya no está en la cola.")); return; }
   const suyas = t.filter(x => x.archivo === c.archivo), i = suyas.indexOf(c), antes = await discoVersion(c.antes), despues = await discoVersion(c.despues), vivo = (await discoLista()).some(x => x.id === c.archivo); if (v !== vuelta) return;
   const otra = (etiqueta, x) => crea("button", { disabled: !x, onclick: () => cambiaVista(etiqueta, "accion", x.n, ...(modo ? [modo] : [])) }, etiqueta);
   $("titulo").textContent = "Acción " + c.n;
-  panel.append(crea("h2.accion" + (c.hecha ? "" : ".deshecha"), {}, ACCIONES[c.accion] + " " + c.nombre),
-    crea("p.nota", {}, horaEn(c.hora) + " · versión " + verDe(c, t) + (suyas.length > 1 ? " · acción " + (i + 1) + " de " + suyas.length + " de este archivo" : "") + (c.hecha ? "" : c.caducada ? " · deshecha, ya no vuelve" : " · deshecha")),
+  const x = queEs(c, (await discoFichas()).get(c.archivo)), m4 = versionM4(c, x); if (m4) await leeAsuntos([m4]).catch(() => {}); if (v !== vuelta) return; const as = ASUNTOS.get(m4);
+  panel.append(crea("div.quien", {}, iconoDeArchivo(x), crea("h2.accion" + (c.hecha ? "" : ".deshecha"), {}, ACCIONES[c.accion] + " " + c.nombre)), as ? crea("p", {}, as.asunto) : "",
+    crea("p.nota", {}, horaEn(c.hora) + (c.de ? " · desde la carpeta" : "") + " · versión " + verDe(c, t) + (suyas.length > 1 ? " · acción " + (i + 1) + " de " + suyas.length + " de este archivo" : "") + (c.hecha ? "" : c.caducada ? " · deshecha, ya no vuelve" : " · deshecha")),
     crea("div.fila", {}, otra("Anterior", suyas[i - 1]), otra("Siguiente", suyas[i + 1]), vivo ? crea("button", { onclick: () => ve("ver", c.archivo) }, "Abrir el archivo") : "", c.caducada ? "" : botonGira(c, t)),
     crea("div.fila", { role: "group", "aria-label": "Qué ver" }, crea("button", { "aria-pressed": String(modo !== "m4"), onclick: () => cambiaVista("Qué ha cambiado", "accion", c.n) }, "Qué ha cambiado"), crea("button", { "aria-pressed": String(modo === "m4"), onclick: () => cambiaVista("Código M4", "accion", c.n, "m4") }, "Código M4")));
   if (modo === "m4") { const m = await mensajeDeTarjeta(c, t); if (v === vuelta) panel.append(...pintaMensaje(m)); return; }
@@ -138,7 +143,7 @@ PANTALLAS.accion = async (panel, n, modo) => {
     const tx = x ? x.texto : "", ty = y ? y.texto : "";
     if (x && y && (tx !== undefined ? tx === ty : x.igual === y.igual)) { iguales++; continue; }
     if (varios) panel.append(crea("h2.aparte", {}, nombre));
-    if (tx === undefined || ty === undefined) { const dice = f => pesoEn(f.texto === undefined ? f.peso : new Blob([f.texto]).size) + (f.tipo ? ", " + f.tipo : ""); panel.append(crea("p", {}, x && y ? tx === undefined && ty === undefined && x.peso === y.peso ? "El contenido es el mismo." : "Antes: " + dice(x) + ". Ahora: " + dice(y) + "." : (y ? "Entra: " + dice(y) : "Se quita: " + dice(x)) + ". No es texto, así que no hay líneas que comparar.")); continue; }
+    if (tx === undefined || ty === undefined) { panel.append(crea("p", {}, diceSinTexto(x, y))); continue; }
     const r = comparaLineas(tx, ty), mas = r.l.filter(q => q[0] === "+").length, menos = r.l.filter(q => q[0] === "-").length, lin = (k, p) => k + (k === 1 ? " línea " + p : " líneas " + p + "s");
     panel.append(crea("p.nota", {}, r.bruto ? "Es muy largo para compararlo línea a línea: sale el trozo entero que ha cambiado." : mas || menos ? [mas && lin(mas, "nueva"), menos && lin(menos, "quitada")].filter(Boolean).join(" y ") + "." : tx === ty ? "Está vacío." : "Solo cambia el salto de línea del final."), mas || menos ? pintaCambios(r.l) : "");
   }
@@ -160,24 +165,60 @@ function botonGira(c, t, elige) {
   const b = crea("button.girar", { "data-k": "g" + c.n, onclick: intenta(async () => {
     const van = discoArrastra(t, c.n);
     if (van.length > 1 && !listo && !(elige && elige.es(c))) { if (elige) elige.pon(c, van); else { listo = true; b.textContent = palabra + " las " + van.length; } avisa(elige ? "Se iluminan las que van con ella. Toca otra vez para seguir." : "Van con ella las acciones " + van.map(x => x.n).join(", ") + ". Toca otra vez para seguir."); return; }
-    const h = await discoGirar(c.n); avisa((c.hecha ? "Deshecho: " : "Rehecho: ") + (h.length === 1 ? "acción " + h[0] : h.length + " acciones") + "."); if (v === vuelta) pantalla(); }) }, elige && elige.es(c) ? palabra + " las " + discoArrastra(t, c.n).length : palabra);
+    const h = await discoGirar(c.n); avisa((c.hecha ? "Deshecho: " : "Rehecho: ") + c.nombre + (h.length === 1 ? "" : ", " + h.length + " acciones") + "."); if (v === vuelta) pantalla(); }) }, elige && elige.es(c) ? palabra + " las " + discoArrastra(t, c.n).length : palabra);
   return b;
 }
+/* Que es y que le paso a cada archivo de la cola, dicho para reconocerlo de un vistazo. */
+const LE_PASO = { CREAR: "Se creó", CAMBIAR: "Se cambió", BORRAR: "Se borró", DESCARGAR: "Se descargó" }, PASO_PROGRAMA = { CREAR: "Se instaló", CAMBIAR: "Se puso al día", BORRAR: "Se quitó" };
+const SOBRE = "M6 12h36v24H6zM6 13l18 14 18-14", CANDADO = "M11 21h26v20H11zM16 21v-6a8 8 0 0 1 16 0v6M24 29v5", CAJA = "M7 15l17-8 17 8v18l-17 8-17-8zM7 15l17 8 17-8M24 23v18";
+const queEs = (c, x) => ({ id: c.archivo, version: null, clase: "texto", ...x, nombre: c.nombre });
+const lePaso = (c, x) => (x.clase === "programa" && PASO_PROGRAMA[c.accion]) || LE_PASO[c.accion];
+function iconoDeArchivo(x) {
+  if (seAbre(x)) { const s = iconosLee(ICONOS_SUYOS)[x.id]; return iconoPrograma({ ...x, version: x.version === null && s ? s.v : x.version }); }  // borrado, conserva el suyo
+  const d = { nota: ICONOS.escribir[1], m4: ICONOS.montar[1], m4w: EXTRAS.navegar[1], m4c: SOBRE, m4s: CANDADO, imagen: DIBUJOS.camara[1], video: EXTRAS.medios[1], paquete: CAJA };
+  return ficha(null, trazo(d[tipoDe(x) || x.clase] || ICONOS.archivos[1]));
+}
+/* El asunto de los mensajes M4: su nombre de archivo no dice de que tratan. Una version no cambia nunca, asi que se lee una vez. */
+const ASUNTOS = new Map();
+const asuntoDe = t => { const campo = k => (new RegExp("^" + k + ": (.+)$", "m").exec(t.split("=== EXPLICACION ===")[0]) || ["", ""])[1].trim(); return campo("ASUNTO") ? { asunto: campo("ASUNTO"), de: campo("DE"), clave: campo("CLAVE_PROGRAMA") } : null; };
+const leeAsuntos = vs => discoTodo("readonly", async (a, v) => { for (const k of vs) if (!ASUNTOS.has(k)) { const w = await pedir(v.get(k)); ASUNTOS.set(k, w && typeof w.datos === "string" ? asuntoDe(w.datos) : null); } });
+const versionM4 = (c, x) => tipoDe(x) === "m4" ? c.despues || c.antes : 0;
+
 /* La cola por dias y horas, lo ultimo arriba. Se recuerda que esta abierto mientras el escritorio lo este. */
 const PLIEGUES = new Map();
 const claveDia = h => new Date(h).toLocaleDateString("sv"), cuantas = n => n + (n === 1 ? " acción" : " acciones");
-function nombreDia(h) { const d = new Date(h), ayer = new Date(); ayer.setDate(ayer.getDate() - 1); const f = d.toLocaleDateString("es-ES", { day: "numeric", month: "short", ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: "numeric" }) }); return claveDia(h) === claveDia(Date.now()) ? "Hoy, " + f : claveDia(h) === claveDia(ayer) ? "Ayer, " + f : d.toLocaleDateString("es-ES", { weekday: "long" }).replace(/^./, x => x.toUpperCase()) + ", " + f; }
+function nombreDia(h) {
+  const d = new Date(h), hoy = new Date(), ayer = new Date(); ayer.setDate(ayer.getDate() - 1);
+  const f = d.toLocaleDateString("es-ES", { day: "numeric", month: "short", ...(d.getFullYear() === hoy.getFullYear() ? {} : { year: "numeric" }) });
+  if (claveDia(h) === claveDia(hoy)) return "Hoy, " + f;
+  if (claveDia(h) === claveDia(ayer)) return "Ayer, " + f;
+  return d.toLocaleDateString("es-ES", { weekday: "long" }).replace(/^./, x => x.toUpperCase()) + ", " + f;
+}
 function enGrupos(l, clave) { const r = []; for (const x of l) { const k = clave(x), u = r.at(-1); if (u && u.k === k) u.l.push(x); else r.push({ k, l: [x] }); } return r; }
-function listaCola(tarjetas) {                               // tarjetas: de la ultima a la primera
-  const lista = crea("ul.lista"); let elegida = 0, caen = new Set();
+function listaCola(tarjetas, fichas) {                       // tarjetas: de la ultima a la primera. fichas: las de discoFichas
+  const lista = crea("ul.lista"), v = vuelta, es = c => queEs(c, fichas.get(c.archivo)), sale = new Map(tarjetas.filter(c => c.despues !== null).map(c => [c.despues, c.nombre])), iconos = new Map();
+  const icono = c => { const k = c.archivo + " " + c.nombre; if (!iconos.has(k)) { const f = iconoDeArchivo(es(c)); if (f.dataset.mira) return f; iconos.set(k, f); } return iconos.get(k).cloneNode(true); };
+  const nombre = x => seAbre(x) ? x.nombre.replace(/\.html?$/i, "") : x.nombre;
+  const titulo = (c, x) => { const k = versionM4(c, x), a = ASUNTOS.get(k); return crea("b", k ? { "data-m4": String(k) } : {}, a ? a.asunto : nombre(x)); };
+  const clase = (c, x) => { const k = versionM4(c, x), a = ASUNTOS.get(k), s = crea("span", k ? { "data-de": String(k) } : {}, a ? diceDe(a) : claseEn(x)); return s; };
+  const diceDe = a => "Mensaje M4 de " + a.de + (a.clave ? " para " + a.clave : "");
+  const asuntos = async () => { const faltan = [...new Set([...lista.querySelectorAll("[data-m4]")].map(b => +b.dataset.m4))].filter(k => !ASUNTOS.has(k)); if (!faltan.length) return; await leeAsuntos(faltan); if (v !== vuelta) return;
+    for (const e of lista.querySelectorAll("[data-m4], [data-de]")) { const a = ASUNTOS.get(+(e.dataset.m4 || e.dataset.de)); if (a) e.textContent = e.dataset.m4 ? a.asunto : diceDe(a); } };
+  const antesDe = c => c.antes === null || c.despues === null ? c.nombre : sale.get(c.antes) || c.nombre;       // como se llamaba
+  let elegida = 0, caen = new Set();
   const abierto = (k, si) => PLIEGUES.has(k) ? PLIEGUES.get(k) : si;
   const dias = enGrupos(tarjetas, c => claveDia(c.hora)).map((d, i) => ({ ...d, k: "d" + d.k, i, horas: enGrupos(d.l, c => "h" + claveDia(c.hora) + "-" + new Date(c.hora).getHours() + "-" + new Date(c.hora).getTimezoneOffset()).map(h => ({ ...h,
-    tandas: enGrupos(h.l, c => [c.archivo, c.accion === "CAMBIAR", c.hecha, c.caducada].join()).flatMap(g => g.l.length > 2 && g.l[0].accion === "CAMBIAR" ? [{ k: "r" + g.l.at(-1).n, l: g.l }] : g.l.map(c => ({ c }))) })) }));
+    tandas: enGrupos(h.l, c => [c.archivo, c.accion === "CAMBIAR", c.hecha, c.caducada, antesDe(c) === c.nombre ? "" : c.n].join()).flatMap(g => g.l.length > 2 && g.l[0].accion === "CAMBIAR" ? [{ k: "r" + g.l.at(-1).n, l: g.l }] : g.l.map(c => ({ c }))) })) }));
   const elige = { es: c => elegida === c.n, pon: (c, van) => { elegida = c.n; caen = new Set(van.map(x => x.n));
     for (const d of dias) if (d.l.some(x => caen.has(x.n))) { PLIEGUES.set(d.k, true); for (const h of d.horas) if (h.l.some(x => caen.has(x.n))) { PLIEGUES.set(h.k, true); for (const r of h.tandas) if (r.k && r.l.some(x => caen.has(x.n))) PLIEGUES.set(r.k, true); } }
     pinta("g" + c.n); } };
-  const cabeza = (clase, k, si, texto, n) => crea("li.grupo" + clase, {}, crea("button", { "data-k": k, "aria-expanded": String(abierto(k, si)), onclick: () => { PLIEGUES.set(k, !abierto(k, si)); pinta(k); } }, crea("b", {}, texto), crea("span", {}, n)));
-  const tarjeta = c => crea("li.tarjeta" + (c.hecha ? "" : ".deshecha") + (caen.has(c.n) ? ".cae" : ""), {}, crea("span.num", {}, String(c.n)), crea("button.que", { "data-k": "q" + c.n, onclick: () => ve("accion", c.n) }, crea("b", {}, ACCIONES[c.accion] + " " + c.nombre), crea("span", {}, horaEn(c.hora) + (c.hecha ? "" : c.caducada ? " · deshecha, ya no vuelve" : " · deshecha"))), c.caducada ? "" : botonGira(c, tarjetas, elige));
+  const cabeza = (clase, k, si, texto, n, ...delante) => crea("li.grupo" + clase, {}, crea("button", { "data-k": k, "aria-expanded": String(abierto(k, si)), onclick: () => { PLIEGUES.set(k, !abierto(k, si)); pinta(k); } }, ...delante, typeof texto === "string" ? crea("b", {}, texto) : texto, crea("span", {}, n)));
+  const tarjeta = c => { const x = es(c), antes = antesDe(c);
+    return crea("li.tarjeta" + (c.hecha ? "" : ".deshecha") + (caen.has(c.n) ? ".cae" : ""), {}, icono(c),
+    crea("button.que", { "data-k": "q" + c.n, onclick: () => ve("accion", c.n) }, titulo(c, x),
+      crea("span.paso", {}, crea("b", {}, antes === c.nombre ? lePaso(c, x) : "Antes se llamaba " + antes), (c.de ? ", desde la carpeta" : "") + (c.hecha ? "" : c.caducada ? " · deshecho, ya no vuelve" : " · deshecho")), clase(c, x),
+      crea("span", {}, horaEn(c.hora) + " · n.º ", crea("i.num", {}, String(c.n)))),
+    c.caducada ? "" : botonGira(c, tarjetas, elige)); };
   const pinta = foco => {
     const f = [], dos = x => String(x).padStart(2, "0");
     for (const d of dias) {
@@ -185,16 +226,21 @@ function listaCola(tarjetas) {                               // tarjetas: de la 
       d.horas.forEach((h, j) => {
         const si = !d.i && !j, hora = dos(new Date(h.l[0].hora).getHours());
         if (d.horas.length > 1) { f.push(cabeza(".hora", h.k, si, "De " + hora + ":00 a " + hora + ":59", cuantas(h.l.length))); if (!abierto(h.k, si)) return; }
-        for (const r of h.tandas) if (r.c) f.push(tarjeta(r.c)); else { f.push(cabeza(".tanda", r.k, false, "Cambiar " + r.l[0].nombre, r.l.length + " veces seguidas")); if (abierto(r.k, false)) f.push(...r.l.map(tarjeta)); }
+        for (const r of h.tandas) if (r.c) f.push(tarjeta(r.c)); else { f.push(cabeza(".tanda", r.k, false, titulo(r.l[0], es(r.l[0])), "Se cambió " + r.l.length + " veces seguidas", icono(r.l[0]))); if (abierto(r.k, false)) f.push(...r.l.map(tarjeta)); }
       });
     }
-    const alto = lista.scrollTop; lista.replaceChildren(...f); lista.scrollTop = alto;
+    const alto = lista.scrollTop; lista.replaceChildren(...f); lista.scrollTop = alto; asuntos().catch(() => {});
     if (foco) { const b = lista.querySelector('[data-k="' + foco + '"]'); if (b) b.focus({ preventScroll: true }); }
   };
   pinta(); return lista;
 }
 PANTALLAS.cola = async panel => {
-  const v = vuelta, t = (await discoTarjetas()).reverse(); if (v !== vuelta) return;
-  if (!t.length) { panel.append(crea("p.nota", {}, "Aquí irá saliendo todo lo que hagas, para leerlo o deshacerlo.")); return; }
-  panel.append(crea("p.nota", {}, "Toca una acción para leer su código M4 y ver qué cambió."), listaCola(t));
+  const v = vuelta, t = (await discoTarjetas()).reverse(), fichas = await discoFichas(); if (v !== vuelta) return;
+  if (!t.length) panel.append(crea("p.nota", {}, "Aquí irá saliendo todo lo que hagas, para leerlo o deshacerlo."));
+  else {
+    const guarda = crea("button", { onclick: intenta(async () => {
+      const n = await colaEnM4q(); avisa(n === 1 ? "Guardado un día en Archivos, en M4Q." : "Guardados " + n + " días en Archivos, en M4Q."); if (v === vuelta) ve("archivos", "Paquetes"); }) }, "Guardar la cola en M4Q");
+    panel.append(crea("p.nota", {}, "Toca una acción para leer su código M4 y ver qué cambió."), carpetaPuesta() ? "" : crea("div.fila", {}, guarda), listaCola(t, fichas)); iconosMira(v).catch(() => {});
+  }
+  const dias = await carpetaDias(); if (v === vuelta && dias.length) panel.append(crea("h2.aparte", {}, "Días guardados en la carpeta"), crea("ul.lista", {}, ...dias.map(d => crea("li", {}, crea("button.que", { onclick: () => ve("dia", d.ruta) }, crea("b", {}, d.nombre), crea("span", {}, pesoEn(d.peso)))))));
 };

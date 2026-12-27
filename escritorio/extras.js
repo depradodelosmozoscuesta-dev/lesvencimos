@@ -64,7 +64,7 @@ PANTALLAS.navegar = async (panel, dir, modo) => {
     if (dir) {
       const otro = r.leida === "articulo" ? "portada" : "articulo";
       sitio.append(crea("p.nota", {}, dice), crea("div.fila", {}, crea("a.boton", { href: dir, target: "_blank", rel: "noopener noreferrer" }, "Abrir la original"),
-        crea("button", { onclick: intenta(async () => { const n = await discoHacer("DESCARGAR", null, { nombre: (r.pagina.titulo.replace(/[\/\\:*?"<>|#\]\[]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60).trim() || "pagina") + ".m4w", clase: "m4w", datos: r.texto }); avisa("Guardada: " + n.nombre); }) }, "Guardar en M4W"),
+        crea("button", { onclick: intenta(async () => { const n = await discoHacer("DESCARGAR", null, { nombre: (nombreLimpio(r.pagina.titulo) || "pagina") + ".m4w", clase: "m4w", datos: r.texto }); avisa("Guardada: " + n.nombre); }) }, "Guardar en M4W"),
         r.leida ? crea("button", { onclick: () => ve("navegar", dir, otro) }, otro === "portada" ? "Ver solo los enlaces" : "Leer como artículo") : ""));
       if (r.vacia) sitio.append(crea("p", {}, "De esta web no se saca texto. Suele pasar con las que se dibujan con programas o piden cuenta. Ábrela en la original."));
     }
@@ -84,7 +84,7 @@ PANTALLAS.periodico = async (panel, cual) => {
   const nuevo = crea("div.buscar", { hidden: true }, nombre, dir, crea("button.si", { onclick: intenta(async () => {
     const n = nombre.value.replace(/[|\n]/g, " ").trim(), d = dir.value.trim(); if (!n || m4wDireccion(d) !== "web") { avisa(n ? FALLOS.DIRECCION_MALA : "Ponle un nombre."); return; }
     await rssDe(d); const y = await discoPorNombre(PERIODICO_TXT);  // si no se deja leer, no se apunta
-    await discoHacer(y ? "CAMBIAR" : "CREAR", y ? y.id : null, { nombre: PERIODICO_TXT, clase: "texto", datos: (y ? y.datos.replace(/\n*$/, "\n") : "") + n + " | " + d + "\n" }); if (v === vuelta) ve("periodico", l.length); }) }, "Poner"));
+    await discoHacer(y ? "CAMBIAR" : "CREAR", y ? y.id : null, { nombre: PERIODICO_TXT, clase: "texto", datos: (y && typeof y.datos === "string" ? y.datos.replace(/\n*$/, "\n") : "") + n + " | " + d + "\n" }); if (v === vuelta) ve("periodico", l.length); }) }, "Poner"));
   panel.append(crea("div.fila", {}, ...l.map(([n], k) => crea("button", { "aria-pressed": String(k === i), onclick: () => ve("periodico", k) }, n)), crea("button", { onclick: () => { nuevo.hidden = !nuevo.hidden; if (!nuevo.hidden) nombre.focus(); } }, "Añadir otro"), suyo ? crea("button", { onclick: () => ve("ver", suyo.id) }, "Mi lista") : ""), nuevo, sitio);
   const { p, leidos } = await rssDe(l[i][1]).catch(e => { if (v === vuelta) sitio.replaceChildren(); throw e; }); if (v !== vuelta) return;
   p.titulo = l[i][2] || l[i][0];

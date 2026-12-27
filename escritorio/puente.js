@@ -3,7 +3,7 @@
  * Android da una llave a esta pagina al cargarla; sin ella su puente no hace nada, y a los programas no les llega. */
 const APARATO = { app: /EscritorioM4\//.test(navigator.userAgent), tele: /EscritorioM4\/\S+ tele/.test(navigator.userAgent),
   iphone: /iPhone|iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1), llave: null };
-function m4Llave(t) { APARATO.llave = t; }
+function m4Llave(t) { APARATO.llave = t; if (typeof carpetaPronto === "function") carpetaPronto(); }
 if (APARATO.tele) document.documentElement.classList.add("tele");
 const conPuente = () => APARATO.app && APARATO.llave && window.M4Android;
 
@@ -22,6 +22,13 @@ async function sacar(nombre, blob) {
   const l = crea("a", { href: urlDe(blob), download: nombre }); document.body.append(l); l.click(); l.remove(); return "Mira en las descargas del aparato.";
 }
 const apCompleta = si => { const p = conPuente(); if (p) p.completa(APARATO.llave, si); };
+
+/* Ofrecer un texto a las otras aplicaciones del aparato: WhatsApp, correo... En la tele no hay a quien. */
+const puedeCompartir = () => APARATO.app ? !APARATO.tele && !!conPuente() && typeof conPuente().comparte === "function" : !!navigator.share;
+async function comparte(asunto, texto) {
+  if (APARATO.app) { conPuente().comparte(APARATO.llave, asunto, texto); return; }
+  try { await navigator.share({ title: asunto, text: texto }); } catch (e) { if (e.name !== "AbortError") throw e; }
+}
 
 /* El boton Atras del mando o del movil, en la aplicacion. false: ya no hay adonde volver. */
 function m4Atras() {

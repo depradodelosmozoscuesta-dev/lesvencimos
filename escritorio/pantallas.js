@@ -9,29 +9,31 @@ const EXTRAS = {
   navegar: ["Navegar web", "M24 6a18 18 0 1 0 0 36 18 18 0 0 0 0-36M6 24h36M24 6c-7 5-7 31 0 36M24 6c7 5 7 31 0 36", ["Readability.js", "traductor.js", "rss_m4w.js", "extras.js"]],
   periodico: ["Periódico", "M6 10h30v28H10a4 4 0 0 1-4-4zM36 18h6v16a4 4 0 0 1-4 4M12 17h18M12 24h8M12 30h8M25 24h5v6h-5z", ["traductor.js", "rss_m4w.js", "extras.js"]],
   medios: ["Audio y vídeo", "M6 9h36v25H6zM20 15l10 6.500-10 6.500zM16 41h16", ["extras.js"]] };
-const DIBUJO_PROGRAMA = "M8 8h32v32H8zM8 16h32M20 22l10 6-10 6z";
 let vuelta = 0;                                              // cambia al cambiar de pantalla: lo que llega tarde se tira
 const PANTALLAS = {};
 
 /* El inicio cabe entero en la pantalla: iconos arriba (o a la izquierda si hay ancho) y la cola en el resto. */
 PANTALLAS.inicio = async panel => {
-  const v = vuelta, caja = crea("div.iconos"), icono = (nombre, trazo, ir) => {
-    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    s.setAttribute("viewBox", "0 0 48 48"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", trazo); s.append(p);
-    return crea("button.icono", { onclick: ir }, s, crea("span", {}, nombre));
-  };
-  for (const [k, [nombre, trazo]] of Object.entries(ICONOS)) caja.append(icono(nombre, trazo, () => ve(k)));
-  const l = await discoLista(), pr = l.filter(seAbre), t = (await discoTarjetas()).reverse(); if (v !== vuelta) return;
+  const v = vuelta, caja = crea("div.iconos"), icono = (nombre, dibujo, ir) => crea("button.icono", { onclick: ir }, dibujo, crea("span", {}, nombre));
+  for (const [k, [nombre, d]] of Object.entries(ICONOS)) if (k !== "sistema") caja.append(icono(nombre, trazo(d), () => ve(k))); // Sistema va arriba, en la barra
+  const l = await discoLista(), pr = l.filter(seAbre), t = (await discoTarjetas()).reverse(), fichas = await discoFichas(); if (v !== vuelta) return;
   document.body.classList.add("casa");
-  const ex = extrasPuestos().map(k => icono(EXTRAS[k][0], EXTRAS[k][1], () => ve(k)));
-  panel.append(crea("div.lanzador", {}, pr.length || ex.length ? crea("div.suyos", { role: "group", "aria-label": "Tus programas" }, ...ex, ...pr.map(x => icono(x.nombre.replace(/\.html?$/i, ""), DIBUJO_PROGRAMA, () => ve("programa", x.id)))) : "", caja),
-    crea("section.trabajo", {}, crea("div.cabeza", {}, crea("h2", {}, t.length || !l.length ? "Cola" : "Tus archivos"), t.length || l.length ? crea("button", { "aria-label": t.length ? "Ver toda la cola" : "Ver todos los archivos", onclick: () => ve(t.length ? "cola" : "archivos") }, "Ver todo") : ""), t.length ? listaCola(t) : l.length ? listaArchivos(l.slice(0, 40)) : crea("p.nota", {}, "Aquí irá saliendo todo lo que hagas, para leerlo o deshacerlo.")));
+  const ex = extrasPuestos().map(k => icono(EXTRAS[k][0], ficha(null, trazo(EXTRAS[k][1])), () => ve(k)));
+  panel.append(crea("div.lanzador", {}, pr.length || ex.length ? crea("div.suyos", { role: "group", "aria-label": "Tus programas" }, ...ex, ...pr.map(x => icono(x.nombre.replace(/\.html?$/i, ""), iconoPrograma(x), () => ve("programa", x.id)))) : "", caja),
+    crea("section.trabajo", {}, crea("div.cabeza", {}, crea("h2", {}, t.length || !l.length ? "Cola" : "Tus archivos"),
+        t.length || l.length ? crea("button", { "aria-label": t.length ? "Ver toda la cola" : "Ver todos los archivos", onclick: () => ve(t.length ? "cola" : "archivos") }, "Ver todo") : ""),
+      t.length ? listaCola(t, fichas) : l.length ? listaArchivos(l.slice(0, 40)) : crea("p.nota", {}, "Aquí irá saliendo todo lo que hagas, para leerlo o deshacerlo.")));
   if (APARATO.tele) { document.documentElement.classList.add("con-mando"); panel.querySelector(".icono").focus(); } // con el mando se empieza por lo primero
+  iconosMira(v).catch(() => {});
 };
 
-const CLASES = { texto: "Texto", m4w: "Página M4W", imagen: "Imagen", video: "Vídeo", programa: "Programa" };
-const TIPOS = { Todo: () => true, Programas: x => seAbre(x), "Páginas": x => x.clase === "m4w", M4: x => /\.m4$/i.test(x.nombre), Textos: x => x.clase === "texto" && !esWeb(x.nombre) && !/\.m4$/i.test(x.nombre), Fotos: x => x.clase === "imagen", "Vídeos": x => x.clase === "video" };
-const listaArchivos = (l, trozos) => crea("ul.lista", {}, ...l.map(x => crea("li", {}, crea("button.que", { onclick: () => ve("ver", x.id) }, crea("b", {}, x.nombre), crea("span", {}, CLASES[x.clase] + " · " + pesoEn(x.peso) + " · " + horaEn(x.hora)), trozos && trozos.get(x.id) ? crea("span", {}, trozos.get(x.id)) : ""))));
+const CLASES = { texto: "Texto", m4w: "M4 de internet", imagen: "Imagen", video: "Vídeo", paquete: "Paquete", programa: "Programa" };
+const TIPOS = { Todo: () => true, Programas: x => seAbre(x), Textos: x => tipoDe(x) === "nota" && !esWeb(x.nombre), M4: x => tipoDe(x) === "m4", Internet: x => tipoDe(x) === "m4w", Mensajes: x => tipoDe(x) === "m4c", Secretos: x => tipoDe(x) === "m4s", Fotos: x => x.clase === "imagen", "Vídeos": x => x.clase === "video", Paquetes: x => x.clase === "paquete" };
+const claseEn = x => ["m4", "m4c", "m4s"].includes(tipoDe(x)) ? EDITA[tipoDe(x)][0] : CLASES[x.clase];
+const listaArchivos = (l, trozos, adonde) => crea("ul.lista", {}, ...l.map(x => crea("li", {}, crea("button.que", { onclick: () => ve(adonde || "ver", x.id) }, crea("b", {}, x.nombre), crea("span", {}, claseEn(x) + " · " + pesoEn(x.peso) + " · " + horaEn(x.hora)), trozos && trozos.get(x.id) ? crea("span", {}, trozos.get(x.id)) : ""))));
+
+/* Los botones para ver solo un tipo de archivo: el que esta puesto y los que tienen algo. */
+const filaTipos = (l, tipo, alTocar) => crea("div.fila", { role: "group", "aria-label": "Tipo de archivo" }, ...Object.keys(TIPOS).filter(t => t === tipo || l.some(TIPOS[t])).map(t => crea("button", { "aria-pressed": String(t === tipo), onclick: e => alTocar(t, e.currentTarget) }, t)));
 
 PANTALLAS.archivos = async (panel, tipo) => {
   tipo = Object.hasOwn(TIPOS, tipo) ? tipo : "Todo";
@@ -39,12 +41,12 @@ PANTALLAS.archivos = async (panel, tipo) => {
   let textos = null, turno = 0, reloj;                      // los textos se leen una vez, al empezar a buscar
   const pinta = async q => {
     const t = ++turno, trozos = new Map(); let s = l;
-    if (q.trim()) { textos = textos || await discoTextos(); if (t !== turno) return;
+    if (q.trim()) { textos = textos || [...await discoTextos(), ...await textosDePaquetes(todos)]; if (t !== turno) return;
       s = buscarM4w(textos, q).map(r => { trozos.set(r.id, r.trozo); return l.find(x => x.id === r.id); }).filter(Boolean); }
     sitio.replaceChildren(s.length ? listaArchivos(s, trozos) : crea("p.nota", {}, q.trim() ? "No hay nada con esas palabras." : todos.length ? "No hay nada de este tipo." : "Todavía no hay archivos. Escribe uno o trae uno de este aparato."));
   };
-  panel.append(crea("div.fila", {}, crea("button.si", { onclick: () => ve("escribir") }, "Escribir uno nuevo"), botonTraer("Traer de este aparato")),
-    todos.length > 1 ? crea("div.fila", { role: "group", "aria-label": "Tipo de archivo" }, ...Object.keys(TIPOS).filter(t => t === tipo || todos.some(TIPOS[t])).map(t => crea("button", { "aria-pressed": String(t === tipo), onclick: () => ve("archivos", t) }, t))) : "",
+  panel.append(crea("div.fila", {}, crea("button.si", { onclick: () => ve("escribir") }, "Escribir uno nuevo"), botonTraer("Traer de este aparato"), todos.length > 1 ? crea("button", { onclick: () => ve("agrupar") }, "Agrupar") : ""), carpetaNota(),
+    todos.length > 1 ? filaTipos(todos, tipo, t => ve("archivos", t)) : "",
     l.length > 1 ? crea("input", { type: "search", placeholder: "Buscar en tus archivos", "aria-label": "Buscar en tus archivos", oninput: e => { clearTimeout(reloj); reloj = setTimeout(() => pinta(e.target.value).catch(x => avisa(falloEn(x))), 200); } }) : "", sitio);
   pinta("");
 };
@@ -61,13 +63,15 @@ function botonTraer(texto) {
 }
 /* Los mensajes .m4 se apuntan en m4 para meterlos juntos. Las copias y los ZIP se abren aqui mismo. */
 async function traerArchivo(a, m4) {
-  const nombre = nombreArchivo(a.name);
+  let nombre = nombreArchivo(a.name);
+  if (esPaquete(nombre)) return traerPaquete(a, nombre);
   if (a.type.startsWith("image/") && a.type !== "image/svg+xml") { const b = await fotoReducida(a); return discoHacer("CREAR", null, { nombre: nombre.replace(/\.\w+$/, "") + ".jpg", clase: "imagen", datos: b }); }
   if (a.type.startsWith("video/")) { if (a.size > MAX_VIDEO) throw new ErrorRed("PESA_MUCHO"); return discoHacer("CREAR", null, { nombre, clase: "video", datos: new Blob([await a.arrayBuffer()], { type: a.type }) }); }
   if (/\.zip$/i.test(nombre)) return traerZip(a, m4);
   if (a.size > (/\.m4$/i.test(nombre) ? 60000000 : 20000000)) throw new ErrorRed("PESA_MUCHO");
   let t; try { t = deTexto(await a.arrayBuffer()); } catch { t = "\0"; }
   if (t.includes("\0")) throw new Error("NO_TEXTO");
+  const suyo = m4Tipo(t); if (suyo !== "nota" && extM4(nombre) !== suyo) nombre = nombre.replace(/(\.m4[wcs]?)?\.(txt|bin|html?)$|\.m4[wcs]?$/i, "") + "." + suyo; // al mandarlos, muchas aplicaciones les cambian el final
   if (/\.m4$/i.test(nombre)) { if (esCopia(t)) return diceCopia(await copiaMeter(t)); m4.push({ nombre, texto: t }); return null; }
   return discoHacer("CREAR", null, { nombre, clase: /\.m4w$/i.test(nombre) ? "m4w" : "texto", datos: t });
 }
@@ -88,60 +92,38 @@ async function traerZip(zip, m4) {
   return n ? "Del ZIP: " + n + (n === 1 ? " archivo." : " archivos.") : null;
 }
 
-PANTALLAS.ver = async (panel, id) => {
+PANTALLAS.ver = async (panel, id, manda) => {
   const v = vuelta, a = await discoLeer(+id); if (v !== vuelta) return;
   if (!a) { panel.append(crea("p", {}, "Ese archivo ya no está. En la cola puedes recuperarlo.")); return; }
   $("titulo").textContent = a.nombre;
   const texto = typeof a.datos === "string", prog = a.clase === "programa" ? paqueteDe(a) : null, sitio = crea("div", { "aria-live": "polite" });
-  const blob = () => prog ? new Blob([M4.zip(Object.entries(prog.archivos).map(([nombre, t]) => ({ nombre, datos: /^data:[^,]*;base64,/.test(t) ? deB64(t.slice(t.indexOf(",") + 1)) : M4.codificar(t) })))], { type: "application/zip" }) : texto ? new Blob([a.datos], { type: "text/plain" }) : a.datos;
-  const abre = seAbre(a), nuevo = crea("input", { "aria-label": "Nombre nuevo", maxlength: "80", autocomplete: "off" }); nuevo.value = a.nombre;
+  const blob = () => texto ? new Blob([a.datos], { type: "text/plain" }) : a.datos;
+  const abre = seAbre(a), guarda = abre ? await guardadosPeso(a.id) : {}, tipo = tipoDe(a), nuevo = crea("input", { "aria-label": "Nombre nuevo", maxlength: "80", autocomplete: "off" }); nuevo.value = a.nombre;
   const renombra = crea("div.buscar", { hidden: true }, nuevo, crea("button.si", { onclick: intenta(async () => {
     let n = nombreArchivo(nuevo.value); const ext = /\.\w{1,5}$/.exec(a.nombre); if (!prog && ext && !/\.\w{1,5}$/.test(n)) n += ext[0];
     if (n === a.nombre) { renombra.hidden = true; return; }
+    if (texto && !prog && nombreMiente(n, a.datos)) { avisa("Ese final de nombre no es de este tipo de archivo."); return; }
     const r = await discoHacer("CAMBIAR", a.id, { nombre: n, clase: a.clase === "texto" || a.clase === "m4w" ? /\.m4w$/i.test(n) ? "m4w" : "texto" : a.clase, datos: a.datos }); avisa("Ahora se llama " + r.nombre + "."); if (v === vuelta) pantalla(); }) }, "Poner"));
-  panel.append(crea("div.fila", {}, abre ? crea("button.si", { onclick: () => ve("programa", id) }, "Abrir") : "", texto && !prog ? crea(abre ? "button" : "button.si", { onclick: () => ve("escribir", id) }, "Cambiar") : "",
-    crea("button", { onclick: () => { renombra.hidden = !renombra.hidden; if (!renombra.hidden) nuevo.focus(); } }, "Cambiar nombre"),
-    crea("button", { onclick: intenta(async () => { const t = await sacar(prog ? a.nombre + ".zip" : a.nombre, blob()); if (t) avisa(t); }) }, "Sacar al aparato"),
-    crea("button", { onclick: intenta(() => verEnM4(a)) }, "Ver en M4"), crea("button", { onclick: intenta(() => pasarFuera([a.id], sitio)) }, "Pasar a otro aparato"),
+  panel.append(crea("div.fila", {}, abre ? crea("button.si", { onclick: () => ve("programa", id) }, "Abrir") : "", tipo === "m4c" ? crea("button.si", { onclick: () => responde(a.datos) }, "Responder") : "", texto && !prog ? crea(abre || tipo === "m4c" ? "button" : "button.si", { onclick: () => ve("escribir", id) }, tipo === "m4s" ? "Abrir con la clave" : "Cambiar") : "",
+    crea("button", { onclick: () => { renombra.hidden = !renombra.hidden; if (!renombra.hidden) nuevo.focus(); } }, "Cambiar nombre"), abre ? crea("button", { onclick: () => ve("icono", id) }, "Cambiar icono") : "",
+    crea("button", { onclick: intenta(async () => { const t = await sacar(prog ? a.nombre + ".m4x" : a.nombre, prog ? await programaAM4x(a) : blob()); if (t) avisa(t); }) }, "Sacar al aparato"),
+    crea("button", { onclick: intenta(() => verEnM4(a)) }, "Ver en M4"), crea("button", { onclick: intenta(() => pasarFuera([a.id], sitio, tipo === "m4c" || tipo === "m4s")) }, tipo === "m4c" || tipo === "m4s" ? "Mandar con un código" : "Pasar a otro aparato"),
+    tipo === "m4c" ? crea("button", { onclick: intenta(() => copiaTexto(a.datos)) }, "Copiar") : "",
+    tipo === "m4c" && puedeCompartir() ? crea("button", { onclick: intenta(() => comparteCarta(a.datos)) }, "WhatsApp, correo…") : "", tipo === "m4" && claveM4(a.datos) ? crea("button", { onclick: () => ve("montar", claveM4(a.datos)) }, "Ver sus piezas") : "",
     abre && Object.keys(await partidaLeer(a.id)).length ? botonSeguro("Borrar la partida", "¿Seguro? No se recupera", async () => { await partidaPoner(a.id, null); avisa("Partida borrada."); if (v === vuelta) pantalla(); }) : "",
+    guarda.cuantos ? botonSeguro("Borrar lo que guarda (" + pesoEn(guarda.peso) + ")", "¿Seguro? No se recupera", async () => { await guardadosBorra(a.id); avisa("Borrado."); if (v === vuelta) pantalla(); }) : "",
     crea("button.no", { onclick: intenta(async () => { await discoHacer("BORRAR", a.id, null); avisa("Borrado. En la cola puedes deshacerlo."); ve("archivos"); }) }, "Borrar")), renombra, sitio);
   if (abre) panel.append(crea("p.nota", {}, prog && prog.mensajes.length ? "Montado aquí con " + prog.mensajes.join(", ") + "." : "Viene de fuera, sin tarjetas M4 revisadas aquí. Se abre en una caja cerrada."));
-  if (prog) { panel.append(...Object.entries(prog.archivos).map(([n, t]) => { const d = crea("details.hoja", {}, crea("summary", {}, crea("b", {}, n), crea("span", {}, pesoEn(new Blob([t]).size)))); d.addEventListener("toggle", () => { if (d.open && d.childElementCount === 1) d.append(crea("pre", { tabindex: "0" }, t.slice(0, 200000) + (t.length > 200000 ? "\n…" : ""))); }); return d; })); return; }
+  if (prog) {
+    panel.append(...Object.entries(prog.archivos).map(([n, t]) => desplegable(".hoja", [crea("b", {}, n), crea("span", {}, pesoEn(new Blob([t]).size))], () => [crea("pre", { tabindex: "0" }, t.slice(0, 200000) + (t.length > 200000 ? "\n…" : ""))])));
+    return;
+  }
   if (a.clase === "m4w") { const er = m4wLeer(a.datos).errores; if (er.length) panel.append(crea("p", {}, "Esta página tiene líneas mal escritas:"), crea("ul.errores", {}, ...er.slice(0, 20).map(e => crea("li", {}, "Línea " + e.linea + ": " + e.aviso)))); }
   if (a.clase === "m4w") panel.append(pintaPagina(m4wLeer(a.datos).pagina, abrirDireccion));
+  else if (tipo === "m4c") panel.append(...pintaCarta(a.datos));
+  else if (tipo === "m4s") panel.append(crea("p.nota", {}, "Está cerrado. Aquí solo hay letras sin sentido hasta que pongas la clave. Puedes mandarlo a otra persona y decirle la clave por otro camino, por ejemplo en persona. Quien tenga las dos cosas podrá leerlo siempre."));
   else if (texto) panel.append(crea("pre" + (/\.(txt|md)$/i.test(a.nombre) ? ".prosa" : ""), { tabindex: "0" }, a.datos.slice(0, 500000) || "(vacío)", a.datos.length > 500000 ? "\n… (sigue: sácalo al aparato para verlo entero)" : ""));
+  else if (a.clase === "paquete") await pintaPaquete(panel, a.datos, a.id);
   else { const u = urlDe(a.datos); panel.append(crea("div.hueco", {}, a.clase === "video" ? crea("video", { controls: true, src: u }) : crea("img", { src: u, alt: a.nombre }), crea("p.nota", {}, pesoEn(a.peso)))); }
-};
-
-const PLANTILLAS = { Texto: "[F-NN | TEXTO | TITULO: Título]\nEscribe aquí.\n[/F-NN]", Imagen: "[F-NN | IMAGEN | DIRECCION: foto.jpg]\nQué se ve en la foto.\n[/F-NN]", Vídeo: "[F-NN | VIDEO | DIRECCION: video.webm]\nDe qué va el vídeo.\n[/F-NN]",
-  Enlace: "[F-NN | ENLACE | TITULO: Adónde va | DIRECCION: https://]\n[/F-NN]", Publicidad: "[F-NN | PUBLICIDAD | TITULO: Quién se anuncia | DIRECCION: https://]\nHasta 200 letras.\n[/F-NN]" };
-PANTALLAS.escribir = async (panel, id) => {
-  const v = vuelta, clave = "m4-borrador-" + (id || "nuevo"), a = id ? await discoLeer(+id) : null;
-  let borrador = null; try { borrador = JSON.parse(localStorage.getItem(clave)); } catch {}
-  const nombre = crea("input", { id: "nombre", autocomplete: "off", maxlength: "80" }), texto = crea("textarea", { id: "texto", spellcheck: true });
-  nombre.value = (borrador || a || { nombre: "" }).nombre || "nota.txt"; texto.value = borrador ? borrador.texto : a ? a.datos : "";
-  const vista = crea("div"), herr = crea("div.fila", {}), esM4w = () => /\.m4w$/i.test(nombre.value.trim());
-  const apunta = () => { try { localStorage.setItem(clave, JSON.stringify({ nombre: nombre.value, texto: texto.value })); } catch {} };
-  const pone = () => {
-    herr.replaceChildren();
-    if (esM4w()) { herr.append(crea("span.nota", {}, "Añadir ficha:")); for (const [k, p] of Object.entries(PLANTILLAS)) herr.append(crea("button", { onclick: () => {
-      const n = Math.max(0, ...[...texto.value.matchAll(/^\[F-(\d+)/gm)].map(m => +m[1])) + 1, t = p.replaceAll("NN", String(n).padStart(2, "0")), f = texto.value.lastIndexOf("=== FIN_M4W ===");
-      texto.value = f < 0 ? texto.value + "\n" + t : texto.value.slice(0, f) + t + "\n" + texto.value.slice(f); apunta(); avisa("Ficha añadida al final."); } }, k)); }
-    else herr.append(crea("button", { onclick: () => { const base = nombre.value.trim().replace(/\.\w+$/, "") || "pagina", t = texto.value.trim();
-      nombre.value = base + ".m4w"; texto.value = m4wEscribir({ titulo: base, fichas: [{ tipo: "TEXTO", campos: {}, texto: t || "Escribe aquí." }] }); apunta(); pone(); } }, "Convertir en página M4W"));
-    bVer.hidden = !esM4w();
-  };
-  const revisa = () => { const r = m4wLeer(texto.value); return r.errores.length ? crea("ul.errores", {}, ...r.errores.slice(0, 20).map(e => crea("li", {}, "Línea " + e.linea + ": " + e.aviso))) : null; };
-  const bVer = crea("button", { onclick: () => { vista.replaceChildren(revisa() || "", pintaPagina(m4wLeer(texto.value).pagina, abrirDireccion)); vista.scrollIntoView(); } }, "Ver cómo queda");
-  const bGuardar = crea("button.si", { onclick: intenta(async () => {
-    let n = nombre.value.trim().replace(/[\/\\:|\]\[]/g, " "); if (!n) { avisa("Ponle un nombre."); nombre.focus(); return; }
-    if (!/\.\w{1,5}$/.test(n)) n += ".txt";
-    if (a && n === a.nombre && texto.value === a.datos) { avisa("No hay nada nuevo que guardar."); return; }
-    const r = await discoHacer(a ? "CAMBIAR" : "CREAR", a ? a.id : null, { nombre: n, clase: /\.m4w$/i.test(n) ? "m4w" : "texto", datos: texto.value });
-    localStorage.removeItem(clave); avisa("Guardado como " + r.nombre + "."); if (v === vuelta) { history.replaceState(history.state, "", "#/ver/" + r.id); pantalla(); } }) }, "Guardar");
-  nombre.addEventListener("input", () => { apunta(); pone(); }); texto.addEventListener("input", apunta);
-  panel.append(crea("label", { for: "nombre" }, "Nombre"), nombre, herr, crea("label", { for: "texto" }, "Texto"), texto,
-    crea("div.fila", {}, bGuardar, bVer, borrador ? botonSeguro("Tirar lo no guardado", "¿Seguro? No se recupera", async () => { localStorage.removeItem(clave); if (v === vuelta) pantalla(); }) : ""), vista);
-  if (borrador) avisa("Sigue donde lo dejaste: esto no estaba guardado.");
-  pone();
+  if (manda === "mandar") { history.replaceState(history.state, "", "#/ver/" + id); await pasarFuera([a.id], sitio, true); }
 };

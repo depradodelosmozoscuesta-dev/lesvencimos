@@ -3,12 +3,19 @@
  * La completa es un ZIP con ese mismo mensaje (copia.m4) y los medios al lado, sin meterlos en memoria.
  * Lo que es texto va tal cual, si no se confunde con las marcas del M4. Lo demas, en base64. */
 const CLAVE_COPIA = "COPIA_ESCRITORIO", MAX_COPIA = 40000000;
-const esMedio = x => x.clase === "imagen" || x.clase === "video";
+const esMedio = x => x.clase === "imagen" || x.clase === "video" || x.clase === "paquete"; // lo que se guarda tal cual, sin ser texto
 async function aB64(blob) { const r = new FileReader(); return new Promise((si, no) => { r.onload = () => si(r.result.slice(r.result.indexOf(",") + 1)); r.onerror = () => no(r.error); r.readAsDataURL(blob); }); }
 function deB64(t) { const s = atob(t.replace(/\s+/g, "")), b = new Uint8Array(s.length); for (let i = 0; i < b.length; i++) b[i] = s.charCodeAt(i); return b; }
 const cabeTalCual = t => t.isWellFormed?.() !== false && !/[\r\uFEFF]/.test(t) && !t.split("\n").some(l => { l = M4.strip(l); return M4.BLOQUES.includes(l) || M4.RE_CIERRE.test(l) || M4.RE_APERTURA.test(l); });
 
 /* La fecha y la hora como las quiere el M4: CET en invierno y CEST en verano. */
+/* Un mensaje M4 entero. c: { ID, RESPONDE_A, PROYECTO, CLAVE_PROGRAMA, DE, ORIGEN, ASUNTO, fecha }. Las notas se numeran solas. */
+function hazM4(c, notas, codigo) {
+  const { fecha, hora } = horaM4(c.fecha || new Date());
+  return ["=== ENCABEZADO ===", "ID: " + c.ID, "RESPONDE_A: " + (c.RESPONDE_A || "NINGUNO"), "PROYECTO: " + (c.PROYECTO || "ENTORNO_M4"), "CLAVE_PROGRAMA: " + c.CLAVE_PROGRAMA, "DE: " + (c.DE || firmaDe()), "PARA: TODOS",
+    "FECHA: " + fecha, "HORA: " + hora, "ORIGEN: " + (c.ORIGEN || "INICIATIVA_PROPIA"), "ESTADO: PROPUESTA", "ASUNTO: " + c.ASUNTO,
+    "=== EXPLICACION ===", ...notas.map((t, i) => "[E-" + String(i + 1).padStart(2, "0") + "] " + t), "=== CODIGO ===", ...codigo, "=== FIN_MENSAJE ===", ""].join("\n");
+}
 function horaM4(d) {
   const n2 = n => String(n).padStart(2, "0"), verano = d.getTimezoneOffset() < Math.max(new Date(d.getFullYear(), 0, 1).getTimezoneOffset(), new Date(d.getFullYear(), 6, 1).getTimezoneOffset());
   return { fecha: d.getFullYear() + "-" + n2(d.getMonth() + 1) + "-" + n2(d.getDate()), hora: n2(d.getHours()) + ":" + n2(d.getMinutes()) + (verano ? " CEST" : " CET") };
@@ -29,12 +36,11 @@ async function copiaHacer(ids, medios) {
     lista.push({ pieza: piezas.length + 2, nombre: a.nombre, clase: a.clase, va: sirve ? "texto" : "base64", tipo: txt ? "" : a.datos.type, ...(Object.keys(partida).length ? { partida } : {}) });
     piezas.push(cuerpo);
   }
-  const d = new Date(), n2 = n => String(n).padStart(2, "0"), num = n => String(n).padStart(3, "0"), cuando = horaM4(d);
+  const d = new Date(), n2 = n => String(n).padStart(2, "0"), num = n => String(n).padStart(3, "0");
   const abre = (n, a) => "[C-" + num(n) + " | ARCHIVO: " + (nombreLimpio(a) || "archivo") + " | VERSION: 1 | ACCION: CREAR]";
-  const texto = ["=== ENCABEZADO ===", "ID: M-JOR-" + [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()].map(n2).join(""), "RESPONDE_A: NINGUNO", "PROYECTO: Entorno_M4", "CLAVE_PROGRAMA: " + CLAVE_COPIA, "DE: JORGE", "PARA: TODOS",
-    "FECHA: " + cuando.fecha, "HORA: " + cuando.hora, "ORIGEN: ENCARGO_JORGE", "ESTADO: PROPUESTA", "ASUNTO: Copia del Escritorio M4 (" + lista.length + (lista.length === 1 ? " archivo)" : " archivos)"),
-    "=== EXPLICACION ===", "[E-01] Copia hecha por el Escritorio M4. Para recuperarla: Archivos, Traer del aparato.", "[E-02] C-001 es la lista. Las demas piezas son los archivos, en ese orden. Donde pone base64, el archivo va codificado.",
-    "=== CODIGO ===", abre(1, "copia_m4.json"), JSON.stringify(lista, null, 1), "[/C-001]", ...piezas.flatMap((c, i) => [abre(i + 2, lista.find(x => x.pieza === i + 2).nombre), c, "[/C-" + num(i + 2) + "]"]), "=== FIN_MENSAJE ===", ""].join("\n");
+  const texto = hazM4({ ID: "M-JOR-" + [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()].map(n2).join(""), CLAVE_PROGRAMA: CLAVE_COPIA, DE: "JORGE", ORIGEN: "ENCARGO_JORGE", ASUNTO: "Copia del Escritorio M4 (" + lista.length + (lista.length === 1 ? " archivo)" : " archivos)"), fecha: d },
+    ["Copia hecha por el Escritorio M4. Para recuperarla: Archivos, Traer del aparato.", "C-001 es la lista. Las demas piezas son los archivos, en ese orden. Donde pone base64, el archivo va codificado."],
+    [abre(1, "copia_m4.json"), JSON.stringify(lista, null, 1), "[/C-001]", ...piezas.flatMap((c, i) => [abre(i + 2, lista.find(x => x.pieza === i + 2).nombre), c, "[/C-" + num(i + 2) + "]"])]);
   return { texto, van: lista.length, fuera: l.length - van.length, aparte };
 }
 
@@ -46,7 +52,7 @@ async function copiaMeter(texto, delZip) {
   let nuevos = 0, iguales = 0, partidas = 0, otras = 0;
   for (const x of lista) {
     const t = piezas.get(x.pieza), blob = esMedio(x);
-    const datos = x.va === "texto" && !blob ? t : blob ? new Blob([x.va === "zip" ? await delZip.get(x.ruta)() : deB64(t)], { type: /^(image|video)\/[\w.+-]+$/.test(x.tipo) ? x.tipo : "" }) : new TextDecoder("utf-8", { ignoreBOM: true }).decode(deB64(t));
+    const datos = x.va === "texto" && !blob ? t : blob ? new Blob([x.va === "zip" ? await delZip.get(x.ruta)() : deB64(t)], { type: /^(image|video|application)\/[\w.+-]+$/.test(x.tipo) ? x.tipo : "" }) : new TextDecoder("utf-8", { ignoreBOM: true }).decode(deB64(t));
     const partida = x.partida && typeof x.partida === "object" ? Object.fromEntries(Object.entries(x.partida).filter(([, v]) => typeof v === "string")) : null;
     const nombre = nombreLimpio(x.nombre) || "archivo", ya = await discoPorNombre(nombre);
     if (ya && ya.clase === x.clase && await mismos(ya.datos, datos)) {
@@ -71,14 +77,20 @@ const esCopia = t => /^CLAVE_PROGRAMA:\s*COPIA_ESCRITORIO\s*$/m.test(t.slice(0, 
 
 /* ---- ZIP: para la copia completa y para traer los que baja Drive ---- */
 const TABLA_CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let i = 0; i < 8; i++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n; });
-async function zipHacer(lista) {                              // lista: [{ nombre, datos: Blob }], sin comprimir
+async function crcDe(blob) {
+  let c = 0xFFFFFFFF; for (let i = 0; i < blob.size; i += 4000000) for (const b of new Uint8Array(await blob.slice(i, i + 4000000).arrayBuffer())) c = TABLA_CRC[(c ^ b) & 255] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+/* Comprime, si el aparato sabe y sale a cuenta. Si no, null. */
+async function menguar(blob) { try { const z = await new Response(blob.stream().pipeThrough(new CompressionStream("deflate-raw"))).blob(); return z.size < blob.size ? z : null; } catch { return null; } }
+async function zipHacer(lista) {                              // lista: [{ nombre, datos: Blob, comprime }]
   const en = new TextEncoder(), partes = [], indice = []; let sitio = 0;
   const cab = (firma, campos) => { const v = new DataView(new ArrayBuffer(campos.reduce((s, [t]) => s + t, 4))); v.setUint32(0, firma, true); let p = 4; for (const [t, n] of campos) { t === 2 ? v.setUint16(p, n, true) : v.setUint32(p, n, true); p += t; } return v.buffer; };
   for (const a of lista) {
-    let c = 0xFFFFFFFF; for (let i = 0; i < a.datos.size; i += 4000000) for (const b of new Uint8Array(await a.datos.slice(i, i + 4000000).arrayBuffer())) c = TABLA_CRC[(c ^ b) & 255] ^ (c >>> 8);
-    const n = en.encode(a.nombre), t = a.datos.size, comun = [[2, 20], [2, 0x800], [2, 0], [2, 0], [2, 0x21], [4, (c ^ 0xFFFFFFFF) >>> 0], [4, t], [4, t], [2, n.length], [2, 0]];
+    const c = await crcDe(a.datos), z = a.comprime ? await menguar(a.datos) : null, va = z || a.datos;
+    const n = en.encode(a.nombre), t = va.size, comun = [[2, 20], [2, 0x800], [2, z ? 8 : 0], [2, 0], [2, 0x21], [4, c], [4, t], [4, a.datos.size], [2, n.length], [2, 0]];
     if (sitio + t > 4e9) throw new ErrorRed("PESA_MUCHO");
-    indice.push(cab(0x02014b50, [[2, 20], ...comun, [2, 0], [2, 0], [2, 0], [4, 0], [4, sitio]]), n); partes.push(cab(0x04034b50, comun), n, a.datos); sitio += 30 + n.length + t;
+    indice.push(cab(0x02014b50, [[2, 20], ...comun, [2, 0], [2, 0], [2, 0], [4, 0], [4, sitio]]), n); partes.push(cab(0x04034b50, comun), n, va); sitio += 30 + n.length + t;
   }
   const largo = indice.reduce((s, x) => s + x.byteLength, 0);
   return new Blob([...partes, ...indice, cab(0x06054b50, [[2, 0], [2, 0], [2, lista.length], [2, lista.length], [4, largo], [4, sitio], [2, 0]])], { type: "application/zip" });

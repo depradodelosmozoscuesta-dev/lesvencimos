@@ -4,7 +4,13 @@
 const esWeb = n => /\.html?$/i.test(n);
 const seAbre = a => a.clase === "programa" || (a.clase === "texto" && esWeb(a.nombre));
 const deTexto = d => new TextDecoder("utf-8", { fatal: true }).decode(d);
+/* Los nombres se limpian y se numeran aqui para todo el escritorio. */
 const nombreLimpio = t => t.replace(/[\/\\:*?"<>|#\]\[\x00-\x1f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60).trim();
+function nombreLibre(nombre, usado) {
+  if (!usado(nombre)) return nombre;
+  const m = /^(.*?)(\.[^.]*)?$/.exec(nombre);
+  for (let i = 2; ; i++) { const n = m[1] + " " + i + (m[2] || ""); if (!usado(n)) return n; }
+}
 function paqueteDe(a) {
   if (a.clase !== "programa") return { programa: 1, clave: "", entrada: a.nombre, mensajes: [], archivos: { [a.nombre]: a.datos } };
   const p = JSON.parse(a.datos);
@@ -28,6 +34,11 @@ function dentroDelMarco(guardado, archivos) {
       has: (t, k) => k in api || m.has(k), ownKeys: () => [...m.keys()],
       getOwnPropertyDescriptor: (t, k) => m.has(k) ? { value: m.get(k), enumerable: true, configurable: true, writable: true } : undefined });
   };
+  // Archivos grandes que se quedan para la proxima vez: M4Archivos.lista(), lee(nombre), guarda(nombre, archivo, nota), apunta(nombre, nota) y borra(nombre).
+  const esperan = new Map(); let turno = 0;
+  addEventListener("message", e => { const r = e.source === fuera && e.data && e.data.m4 && e.data.m4.cajon, w = r && esperan.get(r.n); if (!w) return; esperan.delete(r.n); if (r.fallo) w[1](new Error(r.fallo)); else w[0](r.da); });
+  const cajon = que => (...con) => new Promise((si, no) => { const n = ++turno; esperan.set(n, [si, no]); try { manda({ cajon: { n, que, con } }); } catch (e) { esperan.delete(n); no(e); } });
+  Object.defineProperty(window, "M4Archivos", { value: Object.freeze(Object.fromEntries(["lista", "lee", "guarda", "apunta", "borra"].map(q => [q, cajon(q)]))) });
   let espera = false;
   const pone = (que, donde, valor) => { try { Object.defineProperty(donde, que, valor); } catch {} };
   pone("localStorage", window, { configurable: true, value: almacen(guardado, m => { if (espera) return; espera = true; queueMicrotask(() => { espera = false; manda({ guarda: Object.fromEntries(m) }); }); }) });
@@ -44,6 +55,14 @@ function dentroDelMarco(guardado, archivos) {
       try { return de(...a); } finally { cerrado = Date.now(); }
     };
   }
+  // Saber si suena algo largo, para que el escritorio pregunte al salir. Los efectos cortos y la musica de fondo de un juego no cuentan.
+  const oidos = new Set(); let sonaba = false, luego = 0;
+  const cuenta = a => !a.paused && !a.ended && !a.muted && a.volume > 0 && !(a.duration < 20) && !(a.loop && a.duration < 180);
+  const mira = () => { clearTimeout(luego); luego = setTimeout(() => { const si = [...oidos].some(cuenta); if (si !== sonaba) manda({ suena: sonaba = si }); }, 1000); }; // entre cancion y cancion hay un hueco
+  const oye = a => { if (oidos.has(a)) return; oidos.add(a); for (const n of ["playing", "pause", "ended", "emptied", "volumechange", "durationchange"]) a.addEventListener(n, mira); mira(); };
+  const toca = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { oye(this); return toca.call(this); };
+  document.addEventListener("play", e => { if (e.target instanceof HTMLMediaElement) oye(e.target); }, true);
+  addEventListener("message", e => { if (e.source === fuera && e.data && e.data.m4 === "calla") for (const a of oidos) a.pause(); });
   const pide = window.fetch;
   window.fetch = (q, o) => {
     const n = String(q && q.url || q).split(/[?#]/)[0].split("/").pop();
@@ -83,39 +102,49 @@ function progPagina(p, guardado, mando) {
 
 /* ---- Lo que un programa deja guardado (partidas, ajustes): aparte de las tarjetas, por archivo ---- */
 const partidaLeer = async id => { const bd = await discoAbrir(), x = await pedir(bd.transaction("partidas").objectStore("partidas").get(id)); return x ? x.datos : {}; };
-const partidaPoner = async (id, datos) => { const bd = await discoAbrir(), s = bd.transaction("partidas", "readwrite").objectStore("partidas"); await pedir(datos ? s.put({ id, datos }) : s.delete(id)); };
+const partidaPoner = async (id, datos) => { const bd = await discoAbrir(), s = bd.transaction("partidas", "readwrite").objectStore("partidas"); await pedir(datos ? s.put({ id, datos }) : s.delete(id)); if (DISCO.alCambiar) DISCO.alCambiar(); };
 
 let marcha = null;                                            // el programa que esta abierto
 addEventListener("message", async e => {
   const m = e.data && e.data.m4;
-  if (!marcha || !m || typeof m !== "object" || !marcha.marco.contentWindow || e.source !== marcha.marco.contentWindow.frames[0]) return;
+  const x = m && typeof m === "object" && [marcha, fondo].find(y => y && y.marco.contentWindow && e.source === y.marco.contentWindow.frames[0]); if (!x) return;
+  if (typeof m.suena === "boolean") { progSuena(x, m.suena); return; }
+  if (m.cajon && typeof m.cajon === "object") { guardadosAtiende(x, m.cajon); return; }
   if (m.guarda && typeof m.guarda === "object") {
     const g = Object.create(null); let n = 0; for (const [k, v] of Object.entries(m.guarda)) if (typeof v === "string") { g[k] = v; n += k.length + v.length; }
-    if (n <= 1000000) partidaPoner(marcha.id, g).catch(x => avisa(falloEn(x)));
-  } else if (typeof m.falta === "string" && !marcha.falta) { marcha.falta = true; avisa("Este programa pide algo de internet" + (/^https?:/.test(m.falta) ? " (" + m.falta.split("/")[2] + ")" : "") + " y en la caja cerrada no hay. Puede fallar."); }
+    if (n <= 1000000) partidaPoner(x.id, g).catch(f => avisa(falloEn(f)));
+  } else if (x !== marcha) return;                            // el que suena detras no da avisos
+  else if (typeof m.falta === "string" && !marcha.falta) { marcha.falta = true; avisa("Este programa pide algo de internet" + (/^https?:/.test(m.falta) ? " (" + m.falta.split("/")[2] + ")" : "") + " y en la caja cerrada no hay. Puede fallar."); }
   else if (typeof m.fallo === "string" && !marcha.falta) avisa("El programa ha dado un error" + (m.linea ? " (línea " + (+m.linea || 0) + ")" : "") + ": " + m.fallo);
   else if (typeof m.enlace === "string") avisa("Quiere abrir una web, y desde un programa no se sale: " + m.enlace.slice(0, 120));
 });
+/* Salir asoma tres segundos en el centro de arriba y se queda en una pestana pequena, para no tapar los botones del programa. */
+let relojSalir = 0;
+function asomaSalir() { $("salir").classList.remove("chico"); clearTimeout(relojSalir); relojSalir = setTimeout(() => $("salir").classList.add("chico"), 3000); }
 function progCompleta(si) {
+  if (si) asomaSalir();
   document.body.classList.toggle("completa", si); if (typeof apCompleta === "function") apCompleta(si);
   if (marcha) marcha.marco.contentWindow.frames[0] && marcha.marco.contentWindow.frames[0].focus();
 }
 PANTALLAS.programa = async (panel, id) => {
   const v = vuelta, a = await discoLeer(+id); if (!a || !seAbre(a)) throw new Error("NO_ESTA");
+  if (progRecupera(a)) { panel.remove(); $("titulo").textContent = a.nombre; document.body.classList.add("corre"); return; }
   const p = paqueteDe(a), [guardado, mando] = await Promise.all([partidaLeer(a.id), fetch("mando.js").then(r => r.text())]); if (v !== vuelta) return;
   $("titulo").textContent = a.nombre;
   const marco = crea("iframe.programa", { title: a.nombre, src: "caja.html" });
   marco.addEventListener("load", () => { if (v === vuelta) marco.contentWindow.abre(progPagina(p, guardado, mando), a.nombre); }, { once: true });
-  marcha = { id: a.id, marco, falta: false };
+  marcha = { id: a.id, marco, falta: false, version: a.version, nombre: a.nombre.replace(/\.html?$/i, ""), suena: false, sigue: false };
   document.body.classList.add("corre"); panel.append(marco);
 };
-$("completa").addEventListener("click", () => progCompleta(true)); $("salir").addEventListener("click", () => progCompleta(false));
+$("completa").addEventListener("click", () => progCompleta(true)); $("salir").addEventListener("click", () => { if ($("salir").classList.contains("chico")) asomaSalir(); else progCompleta(false); });
 
 /* ---- Meter un programa en el escritorio: si ya estaba, la tarjeta es CAMBIAR y se puede volver atras ---- */
 async function progInstalar(p, nombre) {
-  let id = null, ya = nombre;
+  let id = null, ya = nombre, tocado = false;
   if (p.clave) for (const x of await discoLista()) if (x.clase === "programa") { const s = await discoLeer(x.id); try { if (paqueteDe(s).clave === p.clave) { id = x.id; ya = x.nombre; if (s.datos === JSON.stringify(p)) return { id, nombre: ya, igual: true }; break; } } catch {} }
-  return discoHacer(id ? "CAMBIAR" : "CREAR", id, { nombre: ya, clase: "programa", datos: JSON.stringify(p) });
+  // si lo ultimo que le paso fue un cambio hecho fuera, en la carpeta, montar encima lo tapa: se avisa y queda en la cola
+  if (id) { const u = (await discoTarjetas()).filter(c => c.archivo === id && c.hecha).sort((a, b) => b.n - a.n)[0]; tocado = !!u && u.de === "carpeta"; }
+  return { ...await discoHacer(id ? "CAMBIAR" : "CREAR", id, { nombre: ya, clase: "programa", datos: JSON.stringify(p) }), tocado };
 }
 function progTitulo(p) { const t = new DOMParser().parseFromString(p.archivos[p.entrada], "text/html").title; return nombreLimpio(t) || nombreLimpio(p.clave.replace(/_/g, " ")) || nombreLimpio(p.entrada.replace(/\.\w+$/, "")) || "Programa"; }
 const progEntrada = nombres => { const w = nombres.filter(esWeb); return w.find(n => /^index\.html?$/i.test(n)) || w[0] || null; };
