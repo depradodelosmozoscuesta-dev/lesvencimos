@@ -42,7 +42,8 @@ async function guardarItem(item) {
     if (!antes && estadoTv.agenda.length >= MAX_AGENDA) { mostrarAviso("La agenda está llena: borra algo antes"); return false; }
     // Lo que se apunta despues de su hora no suena hasta el dia siguiente.
     item.creada = antes && antes.hora === item.hora ? antes.creada : Math.floor(Date.now() / 60000) * 60000;
-    item.id = item.id || "a" + Date.now();
+    // Si la familia manda dos cosas seguidas llegan en el mismo instante: cada una lleva su numero.
+    for (let n = Date.now(); !item.id; n++) { if (!estadoTv.agenda.some((a) => a.id === "a" + n)) item.id = "a" + n; }
     item.aqui = true;
     estadoTv.agenda = estadoTv.agenda.filter((a) => a.id !== item.id).concat(item);
     guardarAgendaAqui();

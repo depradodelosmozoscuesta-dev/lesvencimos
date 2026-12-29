@@ -107,19 +107,21 @@ function mensajeDeFamilia(x, cuando) {
   const fotos = (Array.isArray(x.fotos) ? x.fotos : []).filter(canalArchivoBueno).slice(0, MAX_FOTOS).map((f) => ({ a: f.a, n: f.n, tipo: f.tipo }));
   if ((!texto && !fotos.length) || (cid && estadoTv.mensajes.some((m) => m.cid === cid))) return;
   const m = ponerMensajeAqui(de, texto, false, cid, fotos, cuando);
-  if (canalClaveBuena(x.parchis)) { m.parchis = x.parchis; guardarMensajesAqui(); }
+  if (canalClaveBuena(x.parchis)) m.parchis = x.parchis;
+  if (ponerCarino(m, x) || m.parchis) guardarMensajesAqui();
   estadoFamilia.avisados.push(m);
 }
 
 // Lo que escribe Mery. Si no hay internet, se manda solo cuando vuelva.
-// parchis: la clave de una partida, si es una invitacion.
-function contestarFamilia(texto, parchis) {
+// parchis: la clave de una partida, si es una invitacion. gesto: un beso, un abrazo...
+function contestarFamilia(texto, parchis, gesto) {
   const cid = "tv-" + Date.now() + "-" + Math.random().toString(36).slice(2);
   const m = ponerMensajeAqui(NOMBRE_USUARIO, texto, true, cid);
+  if (gesto) { m.gesto = gesto; guardarMensajesAqui(); }
   if (!estadoFamilia.url) return;
   m.espera = true;
   if (parchis) m.parchis = parchis;
-  estadoFamilia.salida.push({ cid: cid, de: NOMBRE_USUARIO, texto: texto, propio: true, parchis: parchis });
+  estadoFamilia.salida.push({ cid: cid, de: NOMBRE_USUARIO, texto: texto, propio: true, parchis: parchis || undefined, gesto: gesto || undefined });
   guardar("familia_salida", estadoFamilia.salida);
   guardarMensajesAqui();
   vueltaFamilia();
@@ -127,13 +129,13 @@ function contestarFamilia(texto, parchis) {
 
 // ---- Aviso en grande: se queda en la pantalla hasta que Mery pulsa ----
 
-function avisarMensajes() {
+function avisarMensajes(aqui) {
   const n = estadoFamilia.avisados.length;
   // Una pastilla va antes que un mensaje. Con los mensajes delante, basta con decirlo.
   if (!n || estadoAvisos.actual) return;
   const m = estadoFamilia.avisados[n - 1], texto = textoMensaje(m);
   const titulo = n > 1 ? "Tienes " + n + " mensajes nuevos. El último, de " + m.de : "Mensaje de " + m.de;
-  if (pilaVentanas.length && pilaVentanas[pilaVentanas.length - 1].modal.id === "moduloMensajes") {
+  if (!aqui && pilaVentanas.length && pilaVentanas[pilaVentanas.length - 1].modal.id === "moduloMensajes") {
     estadoFamilia.avisados = [];
     mostrarAviso(titulo + ": " + texto);
     return;
@@ -148,12 +150,12 @@ function avisarMensajes() {
     document.body.appendChild(modal);
   }
   modal.dataset.clave = clave;
-  modal.innerHTML = '<div class="aviso-hora">' + esc(m.hora) + '</div><div class="aviso-tit">' + esc(titulo) + '</div><div class="aviso-txt">' + esc(texto) +
-    '</div><div class="ventana-botones"><button id="btnVerMensaje" class="btn-voz btn-grande focusable" tabindex="0">' + (m.parchis ? "Jugar" : m.fotos ? "Ver " + (m.tipo === "video" ? "el vídeo" : m.fotos.length > 1 ? "las fotos" : "la foto") : "Contestar") +
+  modal.innerHTML = dibujoCarino(m) + '<div class="aviso-hora">' + esc(m.hora) + '</div><div class="aviso-tit">' + esc(titulo) + '</div><div class="aviso-txt">' + esc(texto) +
+    '</div><div class="ventana-botones"><button id="btnVerMensaje" class="btn-voz btn-grande focusable" tabindex="0">' + (botonCarino(m) ? botonCarino(m) : m.parchis ? "Jugar" : m.fotos ? "Ver " + (m.tipo === "video" ? "el vídeo" : m.fotos.length > 1 ? "las fotos" : "la foto") : "Contestar") +
     '</button><button id="btnMensajeVale" class="btn-voz btn-grande btn-gris focusable" tabindex="0">Vale</button></div>';
   const abierto = Date.now();
   document.getElementById("btnMensajeVale").onclick = cerrarMensajeNuevo;
-  document.getElementById("btnVerMensaje").onclick = () => { cerrarMensajeNuevo(); if (m.parchis) { entrarRed(m.parchis); return; } abrirMensajes(); if (m.fotos) abrirMensaje(m); };
+  document.getElementById("btnVerMensaje").onclick = () => { cerrarMensajeNuevo(); if (m.parchis) { entrarRed(m.parchis); return; } if (abrirCarino(m, true)) return; abrirMensajes(); if (m.fotos) abrirMensaje(m); };
   bajarVolumen(true);
   abrirVentana(modal, "#btnMensajeVale", cerrarMensajeNuevo, () => Date.now() - abierto < GUARDA_PULSACION_MS);
   pitar();

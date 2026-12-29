@@ -6,6 +6,14 @@ const CANAL_TROZO = 1000000;
 const CANAL_MAX_TROZOS = 10;
 const CANAL_ESPERA_MS = 12000;
 const CANAL_ESPERA_ARCHIVO_MS = 90000;
+// Los carinos: dibujo, lo que dice la familia, lo que contesta Mery y como se llama.
+const CANAL_GESTOS = {
+  beso: ["💋", "Te mando un beso", "Un beso para ti", "el beso"],
+  abrazo: ["🤗", "Te mando un abrazo muy fuerte", "Un abrazo muy fuerte para ti", "el abrazo"],
+  quiero: ["❤️", "Te quiero mucho", "Yo también te quiero mucho", "el te quiero"],
+  dias: ["☀️", "Buenos días", "Buenos días, un beso", "los buenos días"],
+  noches: ["🌙", "Buenas noches, que descanses", "Buenas noches, un beso", "las buenas noches"]
+};
 
 function canalHex(b) { return Array.from(b).map((x) => x.toString(16).padStart(2, "0")).join(""); }
 
