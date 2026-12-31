@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Tenéis una carta</title>
+<meta name="description" content="Entregar en mano.">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
+<meta name="theme-color" content="#29170c">
+<meta name="apple-mobile-web-app-title" content="Donosti 1934">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:url" content="https://lesvencimos.com/sobre/">
+<meta property="og:title" content="Tenéis una carta">
+<meta property="og:description" content="Entregar en mano.">
+<meta property="og:image" content="https://lesvencimos.com/sobre/vista.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Un sobre cerrado con lacre rojo">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="icono-180.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icono-180.png">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#29170c;color:#f8eed8;-webkit-text-size-adjust:100%}
+body{display:flex;align-items:center;justify-content:center;padding:22px;font:19px/1.45 Georgia,"Noto Serif",serif;text-align:center;background:radial-gradient(ellipse at 50% 42%,rgba(255,196,110,.26),transparent 62%),repeating-linear-gradient(92deg,rgba(0,0,0,.13) 0 2px,transparent 2px 9px,rgba(255,220,170,.035) 9px 11px,transparent 11px 23px),linear-gradient(180deg,#4a2c18,#29170c)}
+.vuelve,.vuelve body{background:#071320}
+.vuelve #espera{opacity:0}
+p{margin:0 0 14px}
+main{max-width:430px;width:100%}
+[hidden]{display:none!important}
+#espera{animation:sale 1s ease 1.2s both}@keyframes sale{from{opacity:0}}
+.hoja{background:#f4ead0;color:#2a2013;border-radius:6px;padding:24px 20px;box-shadow:0 22px 44px rgba(0,0,0,.6)}
+.hoja b{display:block;font-size:24px;line-height:1.25;margin-bottom:10px}
+input,button{width:100%;min-height:54px;border-radius:9px;font:18px/1.2 Georgia,serif}
+input{border:1.5px solid #8a6a35;background:#fffdf6;color:#2a2013;padding:0 12px;text-align:center;margin-bottom:11px}
+button{border:1px solid #7a1e10;background:linear-gradient(180deg,#c42a1c,#8f1a10);color:#fff;font-weight:700;cursor:pointer}
+button:disabled{opacity:.6}
+#fallo{color:#8f1a10;font-weight:700;margin:12px 0 0}#fallo:empty{display:none}
+</style>
+</head>
+<body>
+<main>
+  <p id="espera" role="status">Os traen una carta…</p>
+  <form class="hoja" id="pide" hidden>
+    <b>Falta un trozo del enlace</b>
+    <p>Este sobre solo se abre con su enlace entero. Volved al mensaje de WhatsApp y tocadlo allí.</p>
+    <p>También podéis escribir las cinco palabras del final:</p>
+    <input id="palabras" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Las cinco palabras del enlace">
+    <button>Abrir el sobre</button>
+    <p id="fallo" role="alert"></p>
+  </form>
+  <div class="hoja" id="corte" hidden>
+    <b>La carta no ha llegado</b>
+    <p id="motivo">No hay conexión. Probad otra vez cuando tengáis cobertura.</p>
+    <button type="button" id="otra">Probar otra vez</button>
+  </div>
+  <noscript><p>Para abrir esta carta hace falta JavaScript.</p></noscript>
+</main>
+<script>
+(() => {
+  "use strict";
+  // La carta va cifrada (AES-GCM de 256 bits). La llave son las cinco palabras del enlace, que van detrás del # y no llegan al servidor.
+  const el = i => document.getElementById(i), GUARDA = "sobre_llave_v1";
+  const lee = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
+  const limpia = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
+  const trozo = () => { const t = location.hash.slice(1).split("~"); let a = t[0]; try { a = decodeURIComponent(a); } catch (e) {} return [limpia(a), t[1] || ""]; };
+  if (location.protocol === "http:" && !/^(127\.|localhost)/.test(location.hostname)) { location.protocol = "https:"; return; }
+  if (/"abierto":true/.test(lee("donosti_ruleta_1934_v1"))) document.documentElement.classList.add("vuelve");
+  const enseña = i => { for (const x of ["espera", "pide", "corte"]) el(x).hidden = x !== i; if (i !== "espera") document.documentElement.classList.remove("vuelve"); };
+
+  let carta = null;
+  async function trae() {
+    if (carta) return carta;
+    if (!window.crypto?.subtle) throw new Error("viejo");
+    const nueva = "DecompressionStream" in window; let b;
+    try { const q = await fetch(nueva ? "caso.bin" : "caso-0.bin", { cache: "no-cache" }); if (!q.ok) throw 0; b = new Uint8Array(await q.arrayBuffer()); } catch (e) { throw new Error("red"); }
+    return carta = { nueva, sal: b.slice(0, 16), iv: b.slice(16, 28), cuerpo: b.slice(28) };
+  }
+  async function abre(llave) {   // devuelve la página, o null si la llave no es esa
+    const c = await trae(), bruta = await crypto.subtle.importKey("raw", new TextEncoder().encode(llave), "PBKDF2", false, ["deriveKey"]);
+    const k = await crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: c.sal, iterations: 600000 }, bruta, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+    let z; try { z = await crypto.subtle.decrypt({ name: "AES-GCM", iv: c.iv }, k, c.cuerpo); } catch (e) { return null; }
+    return c.nueva ? new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream("gzip"))).text() : new TextDecoder().decode(z);
+  }
+  async function prueba(llaves, estado) {
+    for (const l of llaves) {
+      const t = await abre(l); if (t === null) continue;
+      try { localStorage.setItem(GUARDA, l); } catch (e) {}
+      history.replaceState(null, "", location.pathname + location.search + "#" + l + (estado ? "~" + estado : ""));
+      navigator.serviceWorker?.register("sw.js").catch(() => {});
+      document.open(); document.write(t); document.close(); return true;
+    }
+    return false;
+  }
+  async function empieza() {
+    enseña("espera"); const [h, estado] = trozo(), llaves = [...new Set([h, lee(GUARDA)])].filter(Boolean);
+    try { if (await prueba(llaves, estado)) return; enseña("pide"); }
+    catch (e) { el("motivo").textContent = e.message === "red" ? "No hay conexión. Probad otra vez cuando tengáis cobertura." : "Este navegador es demasiado antiguo para abrirla. Probad con Safari o con Chrome al día."; enseña("corte"); }
+  }
+  el("pide").addEventListener("submit", async e => {
+    e.preventDefault(); const l = limpia(el("palabras").value), b = el("pide").querySelector("button"); if (!l) return;
+    b.disabled = true; el("fallo").textContent = "";
+    try { if (!await prueba([l], "")) el("fallo").textContent = "Con esas palabras no se abre. Miradlas otra vez."; } catch (x) { el("fallo").textContent = x.message === "red" ? "No hay conexión. Probad otra vez." : "Este navegador es demasiado antiguo. Probad con Safari al día."; }
+    b.disabled = false;
+  });
+  el("otra").addEventListener("click", empieza);
+  empieza();
+})();
+</script>
+</body>
+</html>
